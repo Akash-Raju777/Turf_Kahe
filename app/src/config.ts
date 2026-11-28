@@ -9,6 +9,12 @@ declare const __DEV__: boolean;
 export const APP_NAME = "Kahe Turf";
 
 /**
+ * True only in a development build (Metro dev server / Expo Go).
+ * Used to hide developer-only affordances — never ship them to a store build.
+ */
+export const IS_DEV: boolean = typeof __DEV__ !== "undefined" ? __DEV__ : false;
+
+/**
  * Phase 1 staff test sign-in opens an admin session without a credential check.
  * It is therefore allowed only in development builds, unless explicitly enabled
  * with EXPO_PUBLIC_ENABLE_TEST_ADMIN_SIGN_IN=1. Release builds must use a real

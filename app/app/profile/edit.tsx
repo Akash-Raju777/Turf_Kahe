@@ -11,6 +11,7 @@ import {
   Banner,
   Card,
   Divider,
+  FadeSlideIn,
   InfoRow,
   Screen,
   TextField,
@@ -59,6 +60,7 @@ export default function EditProfile() {
         {notice ? <Banner tone="success" message={notice} /> : null}
         {error ? <Banner tone="error" message={error} /> : null}
 
+        <FadeSlideIn offset={12}>
         <Card style={{ gap: spacing.lg }}>
           <TextField
             label="Full Name"
@@ -73,7 +75,9 @@ export default function EditProfile() {
             Use the name printed on your college record. The sports office sees this name on bookings.
           </Text>
         </Card>
+        </FadeSlideIn>
 
+        <FadeSlideIn delay={70} offset={12}>
         <Card padded={false} flat style={{ paddingHorizontal: spacing.lg, paddingVertical: spacing.sm }}>
           <InfoRow label="Roll Number" value={user.rollNumber ?? user.studentId ?? "Not set"} icon="id-card-outline" />
           <Divider />
@@ -87,7 +91,9 @@ export default function EditProfile() {
             icon="calendar-outline"
           />
         </Card>
+        </FadeSlideIn>
 
+        <FadeSlideIn delay={140} offset={12}>
         <View
           style={{
             flexDirection: "row",
@@ -104,13 +110,16 @@ export default function EditProfile() {
             contact the KAHE Sports Office — they will verify and update your record.
           </Text>
         </View>
+        </FadeSlideIn>
 
-        <AppButton
-          label="Save Changes"
-          onPress={() => void save()}
-          loading={saving}
-          disabled={saving || name.trim().length < 3 || name.trim() === user.name}
-        />
+        <FadeSlideIn delay={200} offset={12}>
+          <AppButton
+            label="Save Changes"
+            onPress={() => void save()}
+            loading={saving}
+            disabled={saving || name.trim().length < 3 || name.trim() === user.name}
+          />
+        </FadeSlideIn>
       </View>
     </Screen>
   );

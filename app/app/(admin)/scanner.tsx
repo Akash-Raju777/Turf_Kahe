@@ -11,6 +11,7 @@ import {
   AdminNavBar,
   AppButton,
   Card,
+  FadeSlideIn,
   IconButton,
   InfoRow,
   Screen,
@@ -207,6 +208,7 @@ export default function AdminScanner() {
           ) : null}
 
           {result?.status === "success" ? (
+            <FadeSlideIn scaleFrom={0.96} offset={16}>
             <Card style={{ borderColor: colors.successSoft }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
                 <View
@@ -247,9 +249,11 @@ export default function AdminScanner() {
                 style={{ marginTop: spacing.md }}
               />
             </Card>
+            </FadeSlideIn>
           ) : null}
 
           {result?.status === "error" ? (
+            <FadeSlideIn scaleFrom={0.96} offset={16}>
             <Card style={{ borderColor: colors.errorSoft }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
                 <View
@@ -279,9 +283,11 @@ export default function AdminScanner() {
                 style={{ marginTop: spacing.md }}
               />
             </Card>
+            </FadeSlideIn>
           ) : null}
 
           {!result ? (
+            <FadeSlideIn delay={80} offset={12}>
             <Card flat>
               <Text style={[typography.titleMd, { color: colors.onSurface, marginBottom: spacing.xs }]}>
                 Before you scan
@@ -291,6 +297,7 @@ export default function AdminScanner() {
                 rejects cancelled, already checked-in, wrong-date and unrecognised passes.
               </Text>
             </Card>
+            </FadeSlideIn>
           ) : null}
         </View>
       </Screen>

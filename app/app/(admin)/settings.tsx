@@ -13,6 +13,7 @@ import {
   ConfirmDialog,
   Divider,
   ErrorState,
+  FadeSlideIn,
   InfoRow,
   InfoSheet,
   MenuRow,
@@ -107,6 +108,7 @@ export default function AdminSettings() {
             <ErrorState title="Settings unavailable" message={error} onRetry={() => void load()} />
           ) : (
             <>
+              <FadeSlideIn offset={12}>
               <View>
                 <SectionHeader title="Availability & Operations" />
                 <Card padded={false} flat style={{ overflow: "hidden" }}>
@@ -132,7 +134,9 @@ export default function AdminSettings() {
                   />
                 </Card>
               </View>
+              </FadeSlideIn>
 
+              <FadeSlideIn delay={70} offset={12}>
               <View>
                 <SectionHeader title="Account & Alerts" />
                 <Card padded={false} flat style={{ overflow: "hidden" }}>
@@ -158,7 +162,9 @@ export default function AdminSettings() {
                   />
                 </Card>
               </View>
+              </FadeSlideIn>
 
+              <FadeSlideIn delay={140} offset={12}>
               <View>
                 <SectionHeader title="Recent Admin Activity" caption="Newest audit entries (read-only)" />
                 <Card padded={false} flat style={{ overflow: "hidden" }}>
@@ -195,6 +201,7 @@ export default function AdminSettings() {
                   )}
                 </Card>
               </View>
+              </FadeSlideIn>
 
               <Text style={[typography.fine, { color: colors.onSurfaceMuted, textAlign: "center" }]}>
                 Booking is free for students. Audit entries cannot be edited or deleted from the app.

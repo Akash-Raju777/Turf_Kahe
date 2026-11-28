@@ -13,6 +13,7 @@ import {
   AdminNavBar,
   Card,
   ErrorState,
+  FadeSlideIn,
   IconButton,
   Pill,
   ProgressBar,
@@ -136,58 +137,64 @@ export default function AdminDashboard() {
           ) : (
             <>
               {/* Stats */}
-              <View style={{ flexDirection: "row", gap: spacing.sm }}>
-                <StatTile icon="calendar-outline" value={todays.length} label="Today's Bookings" note="All statuses" />
-                <StatTile icon="checkmark-done-outline" value={checkIns} label="Today's Check-ins" note="Via QR" />
-                <StatTile icon="football-outline" value={`${openTurfs}/${turfs.length}`} label="Active Turfs" note="Open" />
-              </View>
+              <FadeSlideIn offset={12}>
+                <View style={{ flexDirection: "row", gap: spacing.sm }}>
+                  <StatTile icon="calendar-outline" value={todays.length} label="Today's Bookings" note="All statuses" />
+                  <StatTile icon="checkmark-done-outline" value={checkIns} label="Today's Check-ins" note="Via QR" />
+                  <StatTile icon="football-outline" value={`${openTurfs}/${turfs.length}`} label="Active Turfs" note="Open" />
+                </View>
+              </FadeSlideIn>
 
               {/* Quick actions */}
-              <View>
-                <SectionHeader title="Quick Actions" caption="Day-to-day facility operations" />
-                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-                  {QUICK_ACTIONS.map((action) => (
-                    <Pressable
-                      key={action.label}
-                      onPress={() => router.push(action.href)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${action.label}. ${action.caption}`}
-                      style={({ pressed }) => ({
-                        flexBasis: "47%",
-                        flexGrow: 1,
-                        backgroundColor: colors.surface,
-                        borderWidth: 1,
-                        borderColor: colors.outlineVariant,
-                        borderRadius: radius.lg,
-                        padding: spacing.md,
-                        gap: 3,
-                        opacity: pressed ? 0.9 : 1,
-                      })}
-                    >
-                      <View
-                        style={{
-                          width: 32,
-                          height: 32,
-                          borderRadius: 10,
-                          alignItems: "center",
-                          justifyContent: "center",
-                          backgroundColor: colors.surfaceContainer,
-                          marginBottom: 3,
-                        }}
+              <FadeSlideIn delay={70} offset={12}>
+                <View>
+                  <SectionHeader title="Quick Actions" caption="Day-to-day facility operations" />
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+                    {QUICK_ACTIONS.map((action) => (
+                      <Pressable
+                        key={action.label}
+                        onPress={() => router.push(action.href)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${action.label}. ${action.caption}`}
+                        style={({ pressed }) => ({
+                          flexBasis: "47%",
+                          flexGrow: 1,
+                          backgroundColor: colors.surface,
+                          borderWidth: 1,
+                          borderColor: colors.outlineVariant,
+                          borderRadius: radius.lg,
+                          padding: spacing.md,
+                          gap: 3,
+                          opacity: pressed ? 0.9 : 1,
+                          transform: [{ scale: pressed ? 0.98 : 1 }],
+                        })}
                       >
-                        <Ionicons name={action.icon} size={16} color={colors.primary} />
-                      </View>
-                      <Text style={[typography.labelLg, { color: colors.onSurface, fontSize: 14 }]}>
-                        {action.label}
-                      </Text>
-                      <Text style={[typography.fine, { color: colors.onSurfaceMuted }]}>{action.caption}</Text>
-                    </Pressable>
-                  ))}
+                        <View
+                          style={{
+                            width: 32,
+                            height: 32,
+                            borderRadius: 10,
+                            alignItems: "center",
+                            justifyContent: "center",
+                            backgroundColor: colors.surfaceContainer,
+                            marginBottom: 3,
+                          }}
+                        >
+                          <Ionicons name={action.icon} size={16} color={colors.primary} />
+                        </View>
+                        <Text style={[typography.labelLg, { color: colors.onSurface, fontSize: 14 }]}>
+                          {action.label}
+                        </Text>
+                        <Text style={[typography.fine, { color: colors.onSurfaceMuted }]}>{action.caption}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
                 </View>
-              </View>
+              </FadeSlideIn>
 
               {/* Today's schedule */}
-              <View>
+              <FadeSlideIn delay={140} offset={12}>
+                <View>
                 <SectionHeader
                   title="Today's Schedule"
                   caption={`${schedule.length} of ${activeToday.length} active slots shown`}
@@ -243,8 +250,10 @@ export default function AdminDashboard() {
                   )}
                 </Card>
               </View>
+              </FadeSlideIn>
 
               {/* Turf overview */}
+              <FadeSlideIn delay={210} offset={12}>
               <View>
                 <SectionHeader
                   title="Turf Overview"
@@ -281,6 +290,7 @@ export default function AdminDashboard() {
                   })}
                 </View>
               </View>
+              </FadeSlideIn>
 
               {error ? <Text style={[typography.fine, { color: colors.error }]}>{error}</Text> : null}
             </>

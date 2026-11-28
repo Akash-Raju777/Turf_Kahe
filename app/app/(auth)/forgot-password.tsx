@@ -5,7 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { colors, spacing, typography } from "@/src/theme";
 import { ALLOWED_EMAIL_DOMAIN } from "@/src/config";
 import { isFirebaseConfigured, sendCollegePasswordReset } from "@/src/services/firebase";
-import { AppButton, Banner } from "@/src/ui";
+import { AppButton, Banner, FadeSlideIn } from "@/src/ui";
 import { AuthField, AuthHeader, AuthScreen, BrandMark } from "@/src/ui/auth";
 
 export default function ForgotPassword() {
@@ -47,6 +47,7 @@ export default function ForgotPassword() {
       busy={loading}
       busyLabel="Sending reset link…"
     >
+      <FadeSlideIn offset={12}>
       <BrandMark size={48} />
 
       <Text
@@ -151,6 +152,7 @@ export default function ForgotPassword() {
           </Text>
         </View>
       )}
+      </FadeSlideIn>
     </AuthScreen>
   );
 }

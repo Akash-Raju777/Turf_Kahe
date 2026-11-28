@@ -1,7 +1,7 @@
 import { View } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { colors, spacing } from "@/src/theme";
-import { ErrorState, Screen } from "@/src/ui";
+import { ErrorState, FadeSlideIn, Screen } from "@/src/ui";
 
 const ERRORS: Record<string, { title: string; body: string }> = {
   network: { title: "No network", body: "Check your internet connection and try again." },
@@ -28,12 +28,14 @@ export default function ErrorScreen() {
   return (
     <Screen bg={colors.surfaceTint}>
       <View style={{ flex: 1, justifyContent: "center", paddingVertical: spacing.huge }}>
-        <ErrorState
-          title={info.title}
-          message={info.body}
-          onRetry={() => router.back()}
-          retryLabel="Go back"
-        />
+        <FadeSlideIn offset={14}>
+          <ErrorState
+            title={info.title}
+            message={info.body}
+            onRetry={() => router.back()}
+            retryLabel="Go back"
+          />
+        </FadeSlideIn>
       </View>
     </Screen>
   );

@@ -21,6 +21,7 @@ import {
   ConfirmDialog,
   EmptyState,
   ErrorState,
+  FadeSlideIn,
   Pill,
   Screen,
   SearchField,
@@ -228,8 +229,9 @@ export default function AdminStudents() {
           ) : (
             <>
               <SectionHeader title="Registered Students" caption="Verify identity details or pause booking access" />
-              {shown.map((student) => (
-                <Card key={student.id} flat style={{ padding: spacing.md, gap: spacing.sm }}>
+              {shown.map((student, index) => (
+                <FadeSlideIn key={student.id} delay={Math.min(index, 8) * 55} offset={12}>
+                <Card flat style={{ padding: spacing.md, gap: spacing.sm }}>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
                     <Avatar name={student.name} size={42} />
                     <View style={{ flex: 1 }}>
@@ -308,6 +310,7 @@ export default function AdminStudents() {
                     />
                   </View>
                 </Card>
+                </FadeSlideIn>
               ))}
             </>
           )}

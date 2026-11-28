@@ -3,6 +3,7 @@ import { ScrollView, Text, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { getApi } from "@/src/services/api";
+import { IS_DEV } from "@/src/config";
 import { useSession } from "@/src/auth/session";
 import { INFO_DOCS } from "@/src/content";
 import { semesterLabel, yearLabel } from "@/src/academic/standing";
@@ -301,6 +302,22 @@ export default function Profile() {
               onPress={() => setLogoutOpen(true)}
               right={<Ionicons name="log-out-outline" size={17} color={colors.primaryDeep} />}
             />
+            {IS_DEV ? (
+              <>
+                <Divider style={{ marginLeft: 64 }} />
+                <MenuRow
+                  icon="refresh-outline"
+                  label="Reset Onboarding (DEV)"
+                  description="Replay the first-launch intro"
+                  onPress={() => {
+                    void getApi()
+                      .clearOnboardingSeen()
+                      .then(() => router.replace("/onboarding"))
+                      .catch(() => undefined);
+                  }}
+                />
+              </>
+            ) : null}
           </Card>
         </FadeSlideIn>
 

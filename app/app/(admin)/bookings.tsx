@@ -13,6 +13,7 @@ import {
   Chip,
   EmptyState,
   ErrorState,
+  FadeSlideIn,
   SearchField,
   SkeletonCard,
   formatDateLong,
@@ -137,7 +138,8 @@ export default function AdminBookings() {
           }}
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={
-            <View style={{ gap: spacing.md, marginBottom: spacing.sm }}>
+            <FadeSlideIn offset={10}>
+              <View style={{ gap: spacing.md, marginBottom: spacing.sm }}>
               <SearchField
                 value={query}
                 onChangeText={setQuery}
@@ -193,15 +195,18 @@ export default function AdminBookings() {
               </FilterRow>
 
               {error ? <Text style={[typography.fine, { color: colors.error }]}>{error}</Text> : null}
-            </View>
+              </View>
+            </FadeSlideIn>
           }
-          renderItem={({ item }) => (
-            <AdminBookingRow
-              booking={item}
-              onPress={() =>
-                router.push({ pathname: "/(admin)/admin-booking/[id]", params: { id: item.id } })
-              }
-            />
+          renderItem={({ item, index }) => (
+            <FadeSlideIn delay={Math.min(index, 8) * 45} offset={10}>
+              <AdminBookingRow
+                booking={item}
+                onPress={() =>
+                  router.push({ pathname: "/(admin)/admin-booking/[id]", params: { id: item.id } })
+                }
+              />
+            </FadeSlideIn>
           )}
           ListEmptyComponent={
             <EmptyState

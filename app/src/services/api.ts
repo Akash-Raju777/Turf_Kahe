@@ -85,6 +85,14 @@ export interface Api {
   logout(): Promise<void>;
   currentUser(): Promise<CurrentUserResult>;
 
+  // Local preferences (device-only, never sent to a server)
+  /** True once the first-launch onboarding has been completed or skipped. */
+  getOnboardingSeen(): Promise<boolean>;
+  /** Marks onboarding complete. Rejects if the write fails, so callers never claim success falsely. */
+  setOnboardingSeen(): Promise<void>;
+  /** Development-only reset so onboarding can be replayed. */
+  clearOnboardingSeen(): Promise<void>;
+
   // Turfs
   getTurfs(): Promise<Turf[]>;
   getTurf(id: string): Promise<Turf | null>;

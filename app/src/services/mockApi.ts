@@ -76,6 +76,7 @@ const AUDIT_KEY = "audit_log";
 const NOTIFICATIONS_KEY = "notifications";
 const SESSION_KEY = "session";
 const SEQUENCE_KEY = "booking_sequence";
+const ONBOARDING_KEY = "onboarding_seen";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -708,6 +709,31 @@ export class MockApi implements Api {
   async currentUser(): Promise<{ user: User } | { error: "not_authenticated" }> {
     const session = await this.getSession();
     return session?.mode === "authenticated" ? { user: session.user } : { error: "not_authenticated" };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Local preferences (device only — no server call exists for these)
+  // ---------------------------------------------------------------------------
+
+  /**
+   * A missing, unreadable or unparseable entry counts as "not seen": onboarding
+   * is cheap to show again and losing it never blocks the app.
+   */
+  async getOnboardingSeen(): Promise<boolean> {
+    try {
+      return (await storage.get<unknown>(ONBOARDING_KEY)) === true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Rejects on a failed write so the screen can report it instead of pretending it saved. */
+  async setOnboardingSeen(): Promise<void> {
+    await storage.set(ONBOARDING_KEY, true);
+  }
+
+  async clearOnboardingSeen(): Promise<void> {
+    await storage.remove(ONBOARDING_KEY);
   }
 
   // ---------------------------------------------------------------------------

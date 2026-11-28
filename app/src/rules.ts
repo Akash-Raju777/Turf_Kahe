@@ -261,6 +261,13 @@ export function canBook({
     return { allowed: false, reason: "This slot is not available." };
   }
 
+  // Past slot — checked before the booking window so a date that has already
+  // elapsed reports "past" rather than the misleading "too far ahead" message
+  // (the window check reads the real clock, the past check uses referenceNow).
+  if (isPastSlot(date, slot, referenceNow)) {
+    return { allowed: false, reason: "Past slots cannot be booked." };
+  }
+
   // Booking window
   if (!isWithinBookingWindow(date, settings)) {
     const windowDays = Number(
@@ -270,11 +277,6 @@ export function canBook({
       allowed: false,
       reason: `You can book up to ${windowDays} days ahead.`,
     };
-  }
-
-  // Past slot
-  if (isPastSlot(date, slot, referenceNow)) {
-    return { allowed: false, reason: "Past slots cannot be booked." };
   }
 
   // Booking closed (15 min before start)

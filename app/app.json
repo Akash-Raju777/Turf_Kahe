@@ -34,6 +34,13 @@
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": true
         }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#075B35",
+          "resizeMode": "contain"
+        }
       ]
     ]
   }

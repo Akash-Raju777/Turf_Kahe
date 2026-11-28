@@ -16,6 +16,7 @@ import {
   ConfirmDialog,
   Divider,
   ErrorState,
+  FadeSlideIn,
   InfoRow,
   Pill,
   Screen,
@@ -149,6 +150,22 @@ export default function AdminBookingDetails() {
           {notice ? <Banner tone="success" message={notice} /> : null}
           {error ? <Banner tone="error" message={error} /> : null}
 
+          <FadeSlideIn offset={12}>
+          <Card>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+              <StatusBadge status={booking.status} />
+              <View style={{ flex: 1 }} />
+              <Text selectable style={[typography.labelMd, { color: colors.onSurfaceMuted }]}>
+                {booking.id}
+              </Text>
+            </View>
+            <Text style={[typography.fine, { color: colors.onSurfaceDisabled, marginTop: spacing.sm }]}>
+              Created {formatDateTime(booking.createdAt)}
+            </Text>
+          </Card>
+          </FadeSlideIn>
+
+          <FadeSlideIn delay={70} offset={12}>
           <Card>
             <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
               <StatusBadge status={booking.status} />
@@ -185,7 +202,9 @@ export default function AdminBookingDetails() {
             <InfoRow label="Booking type" value="Student · Free" icon="person-outline" />
             <InfoRow label="Sport" value={booking.sport} icon="football-outline" />
           </Card>
+          </FadeSlideIn>
 
+          <FadeSlideIn delay={140} offset={12}>
           <Card>
             <SectionHeader title="Turf & Slot" />
             <View style={{ flexDirection: "row", gap: spacing.md, alignItems: "center" }}>
@@ -212,8 +231,10 @@ export default function AdminBookingDetails() {
               icon="shield-checkmark-outline"
             />
           </Card>
+          </FadeSlideIn>
 
           {isActive ? (
+            <FadeSlideIn delay={210} offset={12}>
             <Card style={{ alignItems: "center" }}>
               <SectionHeader title="Booking QR Ticket" />
               <View
@@ -230,6 +251,7 @@ export default function AdminBookingDetails() {
                 Valid for {formatDateLong(booking.date)} · {slotRange(booking.slotStart, booking.slotEnd)}
               </Text>
             </Card>
+            </FadeSlideIn>
           ) : null}
 
           {booking.cancelledAt ? (

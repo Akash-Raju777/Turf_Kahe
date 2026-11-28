@@ -16,5 +16,5 @@
     "types": ["node"]
   },
   "include": ["src/**/*.ts", "run-tests.ts"],
-  "exclude": ["node_modules", "dist", "App.tsx", "index.ts", "app.json", "src/ui"]
+  "exclude": ["node_modules", "dist", "App.tsx", "index.ts", "app.json", "src/ui", "src/features"]
 }

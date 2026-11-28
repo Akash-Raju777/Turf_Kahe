@@ -1,7 +1,12 @@
+import * as SplashScreen from "expo-splash-screen";
 import { Stack } from "expo-router";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { SessionProvider } from "@/src/auth/session";
 import { colors, motion } from "@/src/theme";
+
+// Keep the native (green) splash up until the first React frame is ready, so
+// there is no white flash between the OS splash and the animated splash.
+SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 /**
  * Root navigator.
@@ -24,6 +29,7 @@ export default function RootLayout() {
           }}
         >
           <Stack.Screen name="index" options={{ animation: "none" }} />
+          <Stack.Screen name="onboarding" options={{ animation: "fade", animationDuration: 220 }} />
           <Stack.Screen name="(auth)" options={{ animation: "fade", animationDuration: 220 }} />
           <Stack.Screen name="(tabs)" options={{ animation: "fade", animationDuration: 220 }} />
           <Stack.Screen name="(admin)" options={{ animation: "fade", animationDuration: 220 }} />

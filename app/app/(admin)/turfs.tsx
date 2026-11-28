@@ -16,6 +16,7 @@ import {
   Chip,
   ConfirmDialog,
   ErrorState,
+  FadeSlideIn,
   Pill,
   Screen,
   SectionHeader,
@@ -119,7 +120,7 @@ export default function ManageTurfs() {
           ) : error && turfs.length === 0 ? (
             <ErrorState title="Turfs unavailable" message={error} onRetry={() => void load()} />
           ) : (
-            turfs.map((turf) => {
+            turfs.map((turf, index) => {
               const booked = todays.filter(
                 (booking) =>
                   booking.turfId === turf.id &&
@@ -128,7 +129,8 @@ export default function ManageTurfs() {
               const available = Math.max(0, totalSlots - booked);
 
               return (
-                <Card key={turf.id} padded={false} flat style={{ overflow: "hidden" }}>
+                <FadeSlideIn key={turf.id} delay={index * 80} offset={14}>
+                <Card padded={false} flat style={{ overflow: "hidden" }}>
                   <View style={{ height: 118, backgroundColor: colors.surfaceContainer }}>
                     <Image
                       source={getTurfPhoto(turf)}
@@ -214,15 +216,18 @@ export default function ManageTurfs() {
                     />
                   </View>
                 </Card>
+                </FadeSlideIn>
               );
             })
           )}
 
-          <SectionHeader title="Facility notes" style={{ marginTop: spacing.sm }} />
-          <Text style={[typography.bodySm, { color: colors.onSurfaceMuted, lineHeight: 19 }]}>
-            Closing a turf stops new student bookings immediately. Existing bookings remain until an administrator
-            cancels or blocks the affected slots from Availability.
-          </Text>
+          <FadeSlideIn delay={160} offset={12}>
+            <SectionHeader title="Facility notes" style={{ marginTop: spacing.sm }} />
+            <Text style={[typography.bodySm, { color: colors.onSurfaceMuted, lineHeight: 19 }]}>
+              Closing a turf stops new student bookings immediately. Existing bookings remain until an administrator
+              cancels or blocks the affected slots from Availability.
+            </Text>
+          </FadeSlideIn>
         </View>
       </Screen>
 

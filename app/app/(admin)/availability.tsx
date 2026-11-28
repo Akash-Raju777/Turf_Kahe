@@ -15,6 +15,7 @@ import {
   Chip,
   ConfirmDialog,
   EmptyState,
+  FadeSlideIn,
   IconButton,
   Pill,
   Screen,
@@ -183,6 +184,7 @@ export default function AdminAvailability() {
           {notice ? <Banner tone="success" message={notice} /> : null}
           {error ? <Banner tone="error" message={error} /> : null}
 
+          <FadeSlideIn offset={10}>
           <View style={{ gap: 6 }}>
             <Text style={[typography.labelSm, { color: colors.onSurfaceMuted, textTransform: "uppercase" }]}>
               Turf
@@ -202,7 +204,9 @@ export default function AdminAvailability() {
               ))}
             </ScrollView>
           </View>
+          </FadeSlideIn>
 
+          <FadeSlideIn delay={60} offset={10}>
           <View style={{ gap: 6 }}>
             <Text style={[typography.labelSm, { color: colors.onSurfaceMuted, textTransform: "uppercase" }]}>
               Date · Asia/Kolkata
@@ -253,6 +257,7 @@ export default function AdminAvailability() {
               ))}
             </ScrollView>
           </View>
+          </FadeSlideIn>
 
           {wholeDayBlock ? (
             <Card tone="muted" flat style={{ borderColor: colors.errorSoft }}>
@@ -294,11 +299,12 @@ export default function AdminAvailability() {
               />
             ) : (
               <View style={{ gap: spacing.sm }}>
-                {slots.map((slot) => {
+                {slots.map((slot, index) => {
                   const status = statusFor(slot);
                   const block = blockFor(slot);
                   return (
-                    <Card key={slot.id} flat style={{ padding: spacing.md, gap: spacing.sm }}>
+                    <FadeSlideIn key={slot.id} delay={Math.min(index, 6) * 55} offset={12}>
+                    <Card flat style={{ padding: spacing.md, gap: spacing.sm }}>
                       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
                         <View
                           style={{
@@ -368,6 +374,7 @@ export default function AdminAvailability() {
                         </View>
                       ) : null}
                     </Card>
+                    </FadeSlideIn>
                   );
                 })}
               </View>

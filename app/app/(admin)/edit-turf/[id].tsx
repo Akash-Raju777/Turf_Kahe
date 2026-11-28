@@ -13,6 +13,7 @@ import {
   Card,
   Chip,
   ErrorState,
+  FadeSlideIn,
   PHOTO_OPTIONS,
   Screen,
   SectionHeader,
@@ -141,6 +142,7 @@ export default function EditTurf() {
         {notice ? <Banner tone="success" message={notice} /> : null}
         {error ? <Banner tone="error" message={error} /> : null}
 
+        <FadeSlideIn offset={12}>
         <Card>
           <SectionHeader title="Cover Photo" caption="Use supplied campus turf imagery" />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
@@ -187,7 +189,9 @@ export default function EditTurf() {
             Photos are chosen from the approved campus image set. Image upload is not part of Phase 1.
           </Text>
         </Card>
+        </FadeSlideIn>
 
+        <FadeSlideIn delay={70} offset={12}>
         <Card>
           <SectionHeader title="Turf Details" />
           <View style={{ gap: spacing.md }}>
@@ -210,7 +214,9 @@ export default function EditTurf() {
             />
           </View>
         </Card>
+        </FadeSlideIn>
 
+        <FadeSlideIn delay={140} offset={12}>
         <Card>
           <SectionHeader title="Available Sports" caption="Only the sports assigned to this turf" />
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
@@ -224,7 +230,9 @@ export default function EditTurf() {
             ))}
           </View>
         </Card>
+        </FadeSlideIn>
 
+        <FadeSlideIn delay={200} offset={12}>
         <Card>
           <SectionHeader title="Facilities & Amenities" />
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
@@ -238,7 +246,9 @@ export default function EditTurf() {
             ))}
           </View>
         </Card>
+        </FadeSlideIn>
 
+        <FadeSlideIn delay={260} offset={12}>
         <Card>
           <SectionHeader title="Opening Days" />
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
@@ -258,7 +268,9 @@ export default function EditTurf() {
             ))}
           </View>
         </Card>
+        </FadeSlideIn>
 
+        <FadeSlideIn delay={320} offset={12}>
         <Card>
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
             <View style={{ flex: 1 }}>
@@ -276,6 +288,7 @@ export default function EditTurf() {
             />
           </View>
         </Card>
+        </FadeSlideIn>
       </View>
     </Screen>
   );
