@@ -1,0 +1,350 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Slot Selection — KAHE TURF</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#14532D',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#166534',
+        'primary-accent': '#15803D',
+        'primary-bright': '#16A34A',
+        'surface': '#FFFFFF',
+        'surface-tint': '#F0FDF4',
+        'surface-container-low': '#F5FFF3',
+        'surface-container': '#DCFCE7',
+        'surface-container-high': '#EAF3E8',
+        'on-surface': '#00210D',
+        'on-surface-variant': '#166534',
+        'on-surface-muted': '#2E6A41',
+        'outline': '#619E71',
+        'outline-variant': '#DCE5DA',
+        'badge-bg': '#DCFCE7',
+        'on-badge': '#14532D',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '14px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Poppins"', 'sans-serif'],
+        'headline': ['"Poppins"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Poppins:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface-tint text-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-[390px] mx-auto bg-surface-tint flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Contextual Header -->
+    <header class="sticky top-0 z-30 bg-surface border-b border-outline-variant px-page-margin py-md flex items-center justify-between gap-md">
+      <div class="flex items-center gap-sm">
+        <a href="../turf-details/TurfDetails.html" aria-label="Back to Turf Details" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-tint border border-outline-variant text-primary hover:bg-surface-container transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+        </a>
+        <div>
+          <h1 class="font-headline text-title-lg text-on-surface" data-design-text-token="title-lg">Select Date &amp; Slot</h1>
+          <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">KAHE Main Arena Turf</p>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 px-page-margin pt-lg pb-28 flex flex-col gap-lg">
+
+      <!-- Full-Month Calendar Card -->
+      <section class="bg-surface rounded-xl border border-outline-variant p-lg flex flex-col gap-md">
+        <div class="flex items-center justify-between">
+          <h2 id="calendar-month-label" class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">November 2026</h2>
+          <div class="flex items-center gap-xs">
+            <button type="button" id="prev-month" aria-label="Previous month" class="w-8 h-8 rounded-full border border-outline-variant flex items-center justify-center text-primary hover:bg-surface-tint transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_left</span>
+            </button>
+            <button type="button" id="next-month" aria-label="Next month" class="w-8 h-8 rounded-full border border-outline-variant flex items-center justify-center text-primary hover:bg-surface-tint transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-7 gap-xs text-center">
+          <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">MON</span>
+          <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">TUE</span>
+          <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">WED</span>
+          <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">THU</span>
+          <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">FRI</span>
+          <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">SAT</span>
+          <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">SUN</span>
+        </div>
+
+        <div id="calendar-grid" class="grid grid-cols-7 gap-xs text-center"></div>
+
+        <div class="flex flex-wrap items-center gap-md pt-xs border-t border-outline-variant text-label-sm font-label">
+          <span class="inline-flex items-center gap-xs text-primary"><span class="w-2.5 h-2.5 rounded-full bg-primary inline-block"></span>Selected</span>
+          <span class="inline-flex items-center gap-xs text-on-surface"><span class="w-2.5 h-2.5 rounded-full bg-primary-bright inline-block"></span>Available</span>
+          <span class="inline-flex items-center gap-xs text-on-surface-muted"><span class="w-2.5 h-2.5 rounded-full bg-surface-container-high border border-outline-variant inline-block"></span>Past / Closed</span>
+        </div>
+      </section>
+
+      <!-- Duration Selector -->
+      <section class="bg-surface rounded-xl border border-outline-variant p-lg flex flex-col gap-sm">
+        <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Booking Duration</span>
+        <div role="tablist" aria-label="Duration" class="grid grid-cols-2 gap-sm p-xs rounded-md bg-surface-tint border border-outline-variant">
+          <button type="button" id="dur-1" class="dur-btn py-sm rounded-sm bg-primary text-on-primary font-label text-label-md" data-hours="1">1 Hour</button>
+          <button type="button" id="dur-2" class="dur-btn py-sm rounded-sm text-on-surface-muted font-label text-label-md hover:text-primary" data-hours="2">2 Hours</button>
+        </div>
+      </section>
+
+      <!-- Time Slots Grid -->
+      <section class="bg-surface rounded-xl border border-outline-variant p-lg flex flex-col gap-md">
+        <div class="flex items-center justify-between">
+          <h2 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Available Slots</h2>
+          <span class="font-label text-label-sm text-primary-accent" data-design-text-token="label-sm">Live Status</span>
+        </div>
+
+        <!-- Legend (Strictly Green & White) -->
+        <div class="flex flex-wrap items-center gap-md text-label-sm font-label">
+          <span class="inline-flex items-center gap-xs text-primary"><span class="w-3 h-3 rounded-sm bg-primary inline-block"></span>Selected</span>
+          <span class="inline-flex items-center gap-xs text-on-surface"><span class="w-3 h-3 rounded-sm bg-surface-tint border border-outline-variant inline-block"></span>Available</span>
+          <span class="inline-flex items-center gap-xs text-on-surface-muted"><span class="w-3 h-3 rounded-sm bg-surface-container-high inline-block"></span>Booked / Unavailable</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-sm">
+          <button type="button" disabled class="p-md rounded-md bg-surface-container-high border border-outline-variant text-left cursor-not-allowed">
+            <span class="block font-label text-label-md text-on-surface-muted tabular-nums">4:00 PM – 5:00 PM</span>
+            <span class="block font-body text-body-sm text-on-surface-muted">Booked</span>
+          </button>
+
+          <button type="button" class="slot-btn p-md rounded-md bg-surface-tint border border-outline-variant text-left hover:bg-surface-container transition-colors duration-state-change" data-slot="5:00 PM – 6:00 PM">
+            <span class="block font-label text-label-md text-on-surface tabular-nums">5:00 PM – 6:00 PM</span>
+            <span class="block font-body text-body-sm text-primary-accent">Available</span>
+          </button>
+
+          <button type="button" class="slot-btn p-md rounded-md bg-primary text-on-primary border border-primary text-left transition-colors duration-state-change" data-slot="6:00 PM – 7:00 PM">
+            <span class="block font-label text-label-md text-on-primary tabular-nums">6:00 PM – 7:00 PM</span>
+            <span class="block font-body text-body-sm text-on-primary/90">Selected</span>
+          </button>
+
+          <button type="button" class="slot-btn p-md rounded-md bg-surface-tint border border-outline-variant text-left hover:bg-surface-container transition-colors duration-state-change" data-slot="7:00 PM – 8:00 PM">
+            <span class="block font-label text-label-md text-on-surface tabular-nums">7:00 PM – 8:00 PM</span>
+            <span class="block font-body text-body-sm text-primary-accent">Available</span>
+          </button>
+
+          <button type="button" disabled class="p-md rounded-md bg-surface-container-high border border-outline-variant text-left cursor-not-allowed">
+            <span class="block font-label text-label-md text-on-surface-muted tabular-nums">8:00 PM – 9:00 PM</span>
+            <span class="block font-body text-body-sm text-on-surface-muted">Temporarily Held</span>
+          </button>
+
+          <button type="button" disabled class="p-md rounded-md bg-surface-container-high border border-outline-variant text-left cursor-not-allowed">
+            <span class="block font-label text-label-md text-on-surface-muted tabular-nums">9:00 PM – 10:00 PM</span>
+            <span class="block font-body text-body-sm text-on-surface-muted">Unavailable</span>
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Fixed Bottom Checkout Bar -->
+    <div class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] z-40 bg-surface border-t border-outline-variant px-page-margin py-md flex items-center justify-between gap-md">
+      <div>
+        <span id="summary-slot" class="block font-body text-body-sm text-on-surface-muted tabular-nums" data-design-text-token="body-sm">26 Nov · 6:00 PM – 7:00 PM</span>
+        <span id="summary-duration" class="font-headline text-title-md text-primary" data-design-text-token="title-md">1 Hour · Free Booking</span>
+      </div>
+      <a href="../checkout/Checkout.html" class="shrink-0 inline-flex items-center justify-center gap-xs px-lg py-md rounded-md bg-primary text-on-primary font-label text-label-lg hover:bg-primary-hover transition-colors duration-state-change">
+        <span data-design-text-token="label-lg">Checkout Slot</span>
+      </a>
+    </div>
+
+  </div>
+
+  <script>
+    const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+    // Today is 2026-11-26
+    const TODAY = new Date(2026, 10, 26);
+    const UNAVAILABLE_KEYS = new Set(['2026-10-29', '2026-11-6', '2026-11-13']);
+
+    let viewYear = 2026;
+    let viewMonth = 10; // 0-indexed: 10 = November
+    let selectedObj = new Date(2026, 10, 26);
+    let selectedSlot = '6:00 PM – 7:00 PM';
+    let hours = 1;
+
+    const monthLabel = document.getElementById('calendar-month-label');
+    const calendarGrid = document.getElementById('calendar-grid');
+    const summarySlot = document.getElementById('summary-slot');
+    const summaryDuration = document.getElementById('summary-duration');
+
+    function formatShortDate(d) {
+      return `${d.getDate()} ${SHORT_MONTHS[d.getMonth()]}`;
+    }
+
+    function updateSummary() {
+      summarySlot.textContent = `${formatShortDate(selectedObj)} · ${selectedSlot}`;
+      summaryDuration.textContent = `${hours} ${hours === 1 ? 'Hour' : 'Hours'} · Free Booking`;
+    }
+
+    function isSameDay(a, b) {
+      return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+    }
+
+    function renderCalendar() {
+      monthLabel.textContent = `${MONTH_NAMES[viewMonth]} ${viewYear}`;
+      calendarGrid.innerHTML = '';
+
+      const firstDay = new Date(viewYear, viewMonth, 1);
+      const startOffset = (firstDay.getDay() + 6) % 7; // Mon=0 .. Sun=6
+      const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+      const prevMonthDays = new Date(viewYear, viewMonth, 0).getDate();
+      const totalCells = Math.ceil((startOffset + daysInMonth) / 7) * 7;
+
+      for (let i = 0; i < totalCells; i++) {
+        const cell = document.createElement('button');
+        cell.type = 'button';
+
+        if (i < startOffset) {
+          // Previous month adjacent day
+          const dayNum = prevMonthDays - startOffset + i + 1;
+          cell.disabled = true;
+          cell.className = 'h-10 rounded-md bg-surface text-on-surface-muted font-body text-body-sm tabular-nums cursor-default';
+          cell.textContent = dayNum;
+        } else if (i >= startOffset + daysInMonth) {
+          // Next month adjacent day
+          const dayNum = i - (startOffset + daysInMonth) + 1;
+          cell.disabled = true;
+          cell.className = 'h-10 rounded-md bg-surface text-on-surface-muted font-body text-body-sm tabular-nums cursor-default';
+          cell.textContent = dayNum;
+        } else {
+          const dayNum = i - startOffset + 1;
+          const cellDate = new Date(viewYear, viewMonth, dayNum);
+          const key = `${viewYear}-${viewMonth}-${dayNum}`;
+          const isPast = cellDate < TODAY;
+          const isUnavailable = UNAVAILABLE_KEYS.has(key);
+          const isToday = isSameDay(cellDate, TODAY);
+          const isSelected = isSameDay(cellDate, selectedObj);
+
+          if (isPast || isUnavailable) {
+            cell.disabled = true;
+            cell.className = `h-10 rounded-md bg-surface-container-high text-on-surface-muted font-label text-label-md tabular-nums cursor-not-allowed ${isUnavailable ? 'line-through' : ''}`;
+            cell.textContent = dayNum;
+          } else if (isSelected) {
+            cell.className = 'h-10 rounded-md bg-primary text-on-primary font-label text-label-md tabular-nums flex flex-col items-center justify-center';
+            cell.innerHTML = `<span>${dayNum}</span>`;
+          } else {
+            const todayRing = isToday ? 'ring-2 ring-primary ring-offset-1' : '';
+            cell.className = `h-10 rounded-md bg-surface-tint text-on-surface border border-outline-variant font-label text-label-md tabular-nums hover:bg-surface-container transition-colors duration-state-change flex flex-col items-center justify-center gap-0.5 ${todayRing}`;
+            cell.innerHTML = `<span>${dayNum}</span><span class="w-1 h-1 rounded-full bg-primary-bright" aria-hidden="true"></span>`;
+            cell.addEventListener('click', () => {
+              selectedObj = cellDate;
+              renderCalendar();
+              updateSummary();
+            });
+          }
+        }
+        calendarGrid.appendChild(cell);
+      }
+    }
+
+    document.getElementById('prev-month').addEventListener('click', () => {
+      viewMonth--;
+      if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+      renderCalendar();
+    });
+
+    document.getElementById('next-month').addEventListener('click', () => {
+      viewMonth++;
+      if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+      renderCalendar();
+    });
+
+    document.querySelectorAll('.dur-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.dur-btn').forEach(b => {
+          b.className = 'dur-btn py-sm rounded-sm text-on-surface-muted font-label text-label-md hover:text-primary';
+        });
+        btn.className = 'dur-btn py-sm rounded-sm bg-primary text-on-primary font-label text-label-md';
+        hours = parseInt(btn.dataset.hours, 10);
+        updateSummary();
+      });
+    });
+
+    document.querySelectorAll('.slot-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.slot-btn').forEach(b => {
+          b.className = 'slot-btn p-md rounded-md bg-surface-tint border border-outline-variant text-left hover:bg-surface-container transition-colors duration-state-change';
+          b.children[0].className = 'block font-label text-label-md text-on-surface tabular-nums';
+          b.children[1].className = 'block font-body text-body-sm text-primary-accent';
+          b.children[1].textContent = 'Available';
+        });
+        btn.className = 'slot-btn p-md rounded-md bg-primary text-on-primary border border-primary text-left transition-colors duration-state-change';
+        btn.children[0].className = 'block font-label text-label-md text-on-primary tabular-nums';
+        btn.children[1].className = 'block font-body text-body-sm text-on-primary/90';
+        btn.children[1].textContent = 'Selected';
+        selectedSlot = btn.dataset.slot;
+        updateSummary();
+      });
+    });
+
+    renderCalendar();
+    updateSummary();
+  </script>
+
+
+</body></html>

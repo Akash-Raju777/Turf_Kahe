@@ -1,0 +1,322 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Booking Details — KAHE TURF Admin</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#14532D',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#166534',
+        'primary-accent': '#15803D',
+        'primary-bright': '#16A34A',
+        'surface': '#FFFFFF',
+        'surface-tint': '#F0FDF4',
+        'surface-container-low': '#F5FFF3',
+        'surface-container': '#DCFCE7',
+        'surface-container-high': '#EAF3E8',
+        'on-surface': '#00210D',
+        'on-surface-variant': '#166534',
+        'on-surface-muted': '#2E6A41',
+        'outline': '#619E71',
+        'outline-variant': '#DCE5DA',
+        'badge-bg': '#DCFCE7',
+        'on-badge': '#14532D',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '14px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Poppins"', 'sans-serif'],
+        'headline': ['"Poppins"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Poppins:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface-tint text-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-[390px] mx-auto bg-surface-tint flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Contextual Back Header -->
+    <header class="sticky top-0 z-30 bg-surface border-b border-outline-variant px-page-margin py-md flex items-center justify-between gap-md">
+      <div class="flex items-center gap-sm">
+        <a href="../admin-bookings/AdminBookings.html" aria-label="Back to Bookings" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-tint border border-outline-variant text-primary hover:bg-surface-container">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+        </a>
+        <div class="flex flex-col">
+          <span class="font-label text-label-sm text-primary-accent tabular-nums" data-design-text-token="label-sm">KAHE-2611-042</span>
+          <h1 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Booking Details</h1>
+        </div>
+      </div>
+      <span id="detail-status-pill" class="px-md py-xs rounded-full bg-surface-container text-primary font-label text-label-sm" data-design-text-token="label-sm">Booked</span>
+    </header>
+
+    <main class="flex-1 px-page-margin pt-lg pb-2xl flex flex-col gap-lg">
+
+      <!-- Cancellation Confirmation Banner (hidden until cancelled) -->
+      <section id="cancel-confirmation-card" class="hidden bg-surface rounded-xl border border-primary p-lg flex flex-col gap-sm">
+        <div class="flex items-center gap-sm text-primary">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">check_circle</span>
+          <h2 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Booking Cancelled</h2>
+        </div>
+        <p class="font-body text-body-sm text-on-surface-muted text-pretty" data-design-text-token="body-sm">
+          The student has been notified of this cancellation.
+        </p>
+        <div class="bg-surface-tint rounded-md p-md flex flex-col gap-xs border border-outline-variant">
+          <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Reason: <span id="cancel-record-reason"></span></span>
+          <span id="cancel-record-note" class="font-body text-body-sm text-on-surface-muted hidden" data-design-text-token="body-sm"></span>
+          <span class="font-body text-body-sm text-on-surface-muted tabular-nums" data-design-text-token="body-sm">Cancelled by: KAHE Sports Admin • 26 Nov 2026, 06:45 AM</span>
+        </div>
+      </section>
+
+      <!-- Student Verification Card -->
+      <section class="bg-surface rounded-xl border border-outline-variant p-lg shadow-[0_4px_14px_rgba(20,83,45,0.05)] flex flex-col gap-md">
+        <div class="flex items-center justify-between gap-sm">
+          <div class="flex items-center gap-md">
+            <span class="w-11 h-11 rounded-full bg-surface-container text-primary font-headline text-title-md flex items-center justify-center shrink-0">PR</span>
+            <div class="flex flex-col">
+              <h2 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Priyadharshini R.</h2>
+              <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">ID: 22EC108 • B.E. ECE</span>
+            </div>
+          </div>
+          <span class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-surface-container text-primary font-label text-label-sm" data-design-text-token="label-sm">
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">verified_user</span>
+            <span>Verified</span>
+          </span>
+        </div>
+        <div class="text-body-sm font-body text-on-surface-muted border-t border-outline-variant pt-sm flex flex-col gap-xs">
+          <span data-design-text-token="body-sm">Email: 22ec108@kahedu.edu.in</span>
+          <span data-design-text-token="body-sm">No-Show Count: 0 • Eligible for Booking</span>
+        </div>
+        <a href="../admin-student-access/AdminStudentAccess.html" class="w-full inline-flex items-center justify-center gap-xs px-md py-sm rounded-md bg-surface-tint border border-outline-variant text-primary font-label text-label-md hover:bg-surface-container">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">history</span>
+          <span data-design-text-token="label-md">View Student Booking History</span>
+        </a>
+      </section>
+
+      <!-- Turf & Schedule Card -->
+      <section class="bg-surface rounded-xl border border-outline-variant p-lg shadow-[0_4px_14px_rgba(20,83,45,0.05)] flex flex-col gap-md">
+        <div class="flex items-center gap-md">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrCJrcdhgfpQYh2PCt9hwinWU7-3UStMmk8xaMcYQjbeone96sL9tNE-ETkRWncAU2lk0MNLVBf-_f2I43U8sR4HA-z5AhKOjcynsAgJCwFwTjoDabgWH5q70E4suhmJlKNC_HrM6PmLUMNJ81d--AudgWOf01nw-o8y-rPJWtr8_A6HwdOYL7FJvygrJ1gojO75vWtjfEJywydjBj-bxjyaJ-8nX9mOUv4hnjWhiUVfamj6JcfTjM8q-hCRAJI" alt="Indoor Badminton Hall" class="w-16 h-16 rounded-lg object-cover shrink-0">
+          <div class="flex flex-col gap-xs">
+            <h3 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Indoor Badminton Hall</h3>
+            <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">KAHE Indoor Sports Complex • Free Student Slot</span>
+          </div>
+        </div>
+        <dl class="grid grid-cols-2 gap-md border-t border-outline-variant pt-md">
+          <div class="flex flex-col gap-xs">
+            <dt class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Booking Date</dt>
+            <dd class="font-label text-label-md text-on-surface tabular-nums" data-design-text-token="label-md">26 Nov 2026</dd>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <dt class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Duration</dt>
+            <dd class="font-label text-label-md text-on-surface tabular-nums" data-design-text-token="label-md">60 Minutes</dd>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <dt class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Time Slot</dt>
+            <dd class="font-label text-label-md text-on-surface tabular-nums" data-design-text-token="label-md">07:00 AM – 08:00 AM</dd>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <dt class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Attendance</dt>
+            <dd id="detail-attendance-text" class="font-label text-label-md text-primary" data-design-text-token="label-md">Pending Check-In</dd>
+          </div>
+        </dl>
+        <span class="font-body text-body-sm text-on-surface-muted tabular-nums border-t border-outline-variant pt-sm" data-design-text-token="body-sm">
+          Created: 24 Nov 2026, 05:14 PM
+        </span>
+      </section>
+
+      <!-- QR Ticket Preview (Toggleable) -->
+      <section id="qr-ticket-box" class="hidden bg-surface rounded-xl border border-outline-variant p-lg flex items-center justify-between gap-md">
+        <div class="flex flex-col gap-xs">
+          <span class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Booking QR Ticket</span>
+          <span class="font-body text-body-sm text-on-surface-muted tabular-nums" data-design-text-token="body-sm">Ref: KAHE-2611-042</span>
+          <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Valid for 26 Nov, 07:00 AM</span>
+        </div>
+        <div class="w-20 h-20 rounded-lg bg-surface-tint border border-outline-variant flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[48px] text-primary" aria-hidden="true">qr_code_2</span>
+        </div>
+      </section>
+
+      <!-- Admin Actions -->
+      <section id="admin-actions-group" class="flex flex-col gap-sm">
+        <button type="button" id="toggle-qr-btn" class="w-full inline-flex items-center justify-center gap-sm px-xl py-md rounded-md bg-surface border border-outline-variant text-primary font-label text-label-lg hover:bg-surface-container-low">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">qr_code_2</span>
+          <span data-design-text-token="label-lg">View QR Ticket</span>
+        </button>
+
+        <button type="button" id="mark-attended-btn" class="w-full inline-flex items-center justify-center gap-sm px-xl py-md rounded-md bg-primary text-on-primary font-label text-label-lg hover:bg-primary-hover">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">how_to_reg</span>
+          <span data-design-text-token="label-lg">Mark Checked In</span>
+        </button>
+
+        <button type="button" id="open-cancel-modal-btn" class="w-full inline-flex items-center justify-center gap-sm px-xl py-md rounded-md bg-surface-tint border border-outline-variant text-on-surface font-label text-label-lg hover:bg-surface-container">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">cancel</span>
+          <span data-design-text-token="label-lg">Cancel Booking</span>
+        </button>
+      </section>
+
+    </main>
+
+    <!-- Cancellation Reason Dialog -->
+    <div id="cancel-modal" class="hidden fixed inset-0 z-50 bg-on-surface/50 flex items-end justify-center p-md" role="dialog" aria-modal="true" aria-labelledby="cancel-modal-title">
+      <div class="w-full max-w-[390px] bg-surface rounded-xl border border-outline-variant p-lg flex flex-col gap-md shadow-xl">
+        <div class="flex items-center justify-between">
+          <h2 id="cancel-modal-title" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Cancel Booking</h2>
+          <button type="button" id="close-cancel-modal-btn" aria-label="Close dialog" class="p-xs rounded-full text-on-surface-muted hover:text-primary">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <p class="font-body text-body-sm text-on-surface-muted text-pretty" data-design-text-token="body-sm">
+          Select a required reason. The student will receive an automatic cancellation notice.
+        </p>
+
+        <label class="flex flex-col gap-xs">
+          <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Cancellation Reason</span>
+          <select id="cancel-reason-select" class="w-full rounded-md border border-outline-variant bg-surface px-md py-md font-body text-body-md text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <option value>Select a reason...</option>
+            <option value="Turf maintenance">Turf maintenance</option>
+            <option value="College event">College event</option>
+            <option value="Weather or safety issue">Weather or safety issue</option>
+            <option value="Duplicate booking">Duplicate booking</option>
+            <option value="Facility unavailable">Facility unavailable</option>
+            <option value="Violation of booking rules">Violation of booking rules</option>
+            <option value="Other">Other</option>
+          </select>
+        </label>
+
+        <label id="other-reason-wrap" class="hidden flex flex-col gap-xs">
+          <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Additional Explanation</span>
+          <textarea id="other-reason-input" rows="2" placeholder="Enter brief explanation..." class="w-full rounded-md border border-outline-variant bg-surface p-md font-body text-body-sm text-on-surface placeholder:text-on-surface-muted focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"></textarea>
+        </label>
+
+        <p id="cancel-error-msg" class="hidden font-body text-body-sm text-primary" data-design-text-token="body-sm">Please select a cancellation reason.</p>
+
+        <div class="grid grid-cols-2 gap-sm pt-xs">
+          <button type="button" id="keep-booking-btn" class="px-md py-md rounded-md bg-surface-tint border border-outline-variant text-primary font-label text-label-md">
+            Keep Booking
+          </button>
+          <button type="button" id="confirm-cancel-btn" class="px-md py-md rounded-md bg-primary text-on-primary font-label text-label-md hover:bg-primary-hover">
+            Confirm Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const qrBox = document.getElementById('qr-ticket-box');
+    const toggleQrBtn = document.getElementById('toggle-qr-btn');
+    toggleQrBtn.addEventListener('click', () => {
+      qrBox.classList.toggle('hidden');
+    });
+
+    const statusPill = document.getElementById('detail-status-pill');
+    const attendanceText = document.getElementById('detail-attendance-text');
+    const markBtn = document.getElementById('mark-attended-btn');
+    markBtn.addEventListener('click', () => {
+      statusPill.textContent = 'Checked In';
+      statusPill.className = 'px-md py-xs rounded-full bg-primary text-on-primary font-label text-label-sm';
+      attendanceText.textContent = 'Checked In (07:02 AM)';
+      markBtn.disabled = true;
+      markBtn.classList.add('opacity-60');
+    });
+
+    const cancelModal = document.getElementById('cancel-modal');
+    const reasonSelect = document.getElementById('cancel-reason-select');
+    const otherWrap = document.getElementById('other-reason-wrap');
+    const otherInput = document.getElementById('other-reason-input');
+    const errorMsg = document.getElementById('cancel-error-msg');
+    const confirmCard = document.getElementById('cancel-confirmation-card');
+    const actionsGroup = document.getElementById('admin-actions-group');
+
+    document.getElementById('open-cancel-modal-btn').addEventListener('click', () => cancelModal.classList.remove('hidden'));
+    document.getElementById('close-cancel-modal-btn').addEventListener('click', () => cancelModal.classList.add('hidden'));
+    document.getElementById('keep-booking-btn').addEventListener('click', () => cancelModal.classList.add('hidden'));
+
+    reasonSelect.addEventListener('change', () => {
+      otherWrap.classList.toggle('hidden', reasonSelect.value !== 'Other');
+      errorMsg.classList.add('hidden');
+    });
+
+    document.getElementById('confirm-cancel-btn').addEventListener('click', () => {
+      if (!reasonSelect.value) {
+        errorMsg.classList.remove('hidden');
+        return;
+      }
+      document.getElementById('cancel-record-reason').textContent = reasonSelect.value;
+      const noteEl = document.getElementById('cancel-record-note');
+      if (reasonSelect.value === 'Other' && otherInput.value.trim()) {
+        noteEl.textContent = 'Note: ' + otherInput.value.trim();
+        noteEl.classList.remove('hidden');
+      }
+      statusPill.textContent = 'Cancelled';
+      statusPill.className = 'px-md py-xs rounded-full bg-surface-tint border border-outline-variant text-on-surface-muted font-label text-label-sm';
+      attendanceText.textContent = 'Cancelled';
+      cancelModal.classList.add('hidden');
+      confirmCard.classList.remove('hidden');
+      actionsGroup.classList.add('hidden');
+    });
+  </script>
+
+
+</body></html>

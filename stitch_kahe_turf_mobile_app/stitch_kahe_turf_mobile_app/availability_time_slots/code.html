@@ -1,0 +1,320 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Availability &amp; Time Slots — KAHE TURF Admin</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#14532D',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#166534',
+        'primary-accent': '#15803D',
+        'primary-bright': '#16A34A',
+        'surface': '#FFFFFF',
+        'surface-tint': '#F0FDF4',
+        'surface-container-low': '#F5FFF3',
+        'surface-container': '#DCFCE7',
+        'surface-container-high': '#EAF3E8',
+        'on-surface': '#00210D',
+        'on-surface-variant': '#166534',
+        'on-surface-muted': '#2E6A41',
+        'outline': '#619E71',
+        'outline-variant': '#DCE5DA',
+        'badge-bg': '#DCFCE7',
+        'on-badge': '#14532D',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '14px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Poppins"', 'sans-serif'],
+        'headline': ['"Poppins"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Poppins:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface-tint text-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-[390px] mx-auto bg-surface-tint flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Contextual Back Header -->
+    <header class="sticky top-0 z-30 bg-surface border-b border-outline-variant px-page-margin py-md flex items-center justify-between gap-md">
+      <div class="flex items-center gap-sm">
+        <a href="../admin-more/AdminMore.html" aria-label="Back to More" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-tint border border-outline-variant text-primary hover:bg-surface-container">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+        </a>
+        <div class="flex flex-col">
+          <span class="font-label text-label-sm text-primary-accent" data-design-text-token="label-sm">SCHEDULE CONTROL</span>
+          <h1 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Availability &amp; Slots</h1>
+        </div>
+      </div>
+      <button type="button" id="open-closure-btn" class="px-md py-xs rounded-full bg-surface-container text-primary font-label text-label-sm">
+        Maintenance
+      </button>
+    </header>
+
+    <main class="flex-1 px-page-margin pt-lg pb-2xl flex flex-col gap-lg">
+
+      <!-- Turf Selector -->
+      <section aria-label="Select turf" class="flex flex-col gap-xs">
+        <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Select Turf</span>
+        <div class="flex items-center gap-xs overflow-x-auto pb-xs">
+          <button type="button" class="turf-pill shrink-0 px-md py-sm rounded-full bg-primary text-on-primary font-label text-label-sm">Main Football Arena</button>
+          <button type="button" class="turf-pill shrink-0 px-md py-sm rounded-full bg-surface border border-outline-variant text-primary font-label text-label-sm">Cricket Box Turf</button>
+          <button type="button" class="turf-pill shrink-0 px-md py-sm rounded-full bg-surface border border-outline-variant text-primary font-label text-label-sm">Indoor Badminton Hall</button>
+        </div>
+      </section>
+
+      <!-- Action Feedback Banner -->
+      <div id="avail-feedback" class="hidden rounded-lg bg-surface-container border border-primary p-md flex items-center gap-sm text-primary">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check_circle</span>
+        <span id="avail-feedback-text" class="font-label text-label-md" data-design-text-token="label-md">Slot updated.</span>
+      </div>
+
+      <!-- Monthly Calendar Card -->
+      <section class="bg-surface rounded-xl border border-outline-variant p-md flex flex-col gap-md">
+        <div class="flex items-center justify-between">
+          <button type="button" aria-label="Previous month" class="w-8 h-8 rounded-full bg-surface-tint text-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_left</span>
+          </button>
+          <h2 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">November 2026</h2>
+          <button type="button" aria-label="Next month" class="w-8 h-8 rounded-full bg-surface-tint text-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-7 gap-xs text-center font-label text-label-sm text-on-surface-muted">
+          <span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span><span>SUN</span>
+        </div>
+
+        <div class="grid grid-cols-7 gap-xs text-center font-body text-body-sm tabular-nums">
+          <span class="py-xs text-on-surface-muted">26</span><span class="py-xs text-on-surface-muted">27</span><span class="py-xs text-on-surface-muted">28</span><span class="py-xs text-on-surface-muted">29</span><span class="py-xs text-on-surface-muted">30</span><span class="py-xs text-on-surface-muted">31</span>
+          <span class="py-xs rounded-md bg-surface-tint text-on-surface">1</span>
+          <span class="py-xs rounded-md bg-surface-tint text-on-surface">2</span><span class="py-xs rounded-md bg-surface-tint text-on-surface">3</span><span class="py-xs rounded-md bg-surface-tint text-on-surface">4</span><span class="py-xs rounded-md bg-surface-tint text-on-surface">5</span><span class="py-xs rounded-md bg-surface-tint text-on-surface">6</span><span class="py-xs rounded-md bg-surface-tint text-on-surface">7</span><span class="py-xs rounded-md bg-surface-tint text-on-surface">8</span>
+          <span class="py-xs rounded-md bg-surface-tint text-on-surface">9</span><span class="py-xs rounded-md bg-surface-tint text-on-surface">10</span><span class="py-xs rounded-md bg-surface-tint text-on-surface">11</span><span class="py-xs rounded-md bg-surface-tint text-on-surface">12</span><span class="py-xs rounded-md bg-surface-tint text-on-surface">13</span><span class="py-xs rounded-md bg-surface-tint text-on-surface">14</span><span class="py-xs rounded-md bg-surface-tint text-on-surface">15</span>
+          <span class="py-xs rounded-md bg-surface-tint text-on-surface">16</span><span class="py-xs rounded-md bg-surface-tint text-on-surface">17</span><span class="py-xs rounded-md bg-surface-tint text-on-surface">18</span><span class="py-xs rounded-md bg-surface-tint text-on-surface">19</span><span class="py-xs rounded-md bg-surface-tint text-on-surface">20</span><span class="py-xs rounded-md bg-surface-tint text-on-surface">21</span><span class="py-xs rounded-md bg-surface-tint text-on-surface">22</span>
+          <span class="py-xs rounded-md bg-surface-tint text-on-surface">23</span><span class="py-xs rounded-md bg-surface-tint text-on-surface">24</span><span class="py-xs rounded-md bg-surface-tint text-on-surface">25</span>
+          <button type="button" class="py-xs rounded-md bg-primary text-on-primary font-label">26</button>
+          <span class="py-xs rounded-md bg-surface-container text-primary">27</span><span class="py-xs rounded-md bg-surface-container text-primary">28</span><span class="py-xs rounded-md bg-surface-tint text-on-surface-muted line-through">29</span>
+        </div>
+
+        <div class="flex items-center justify-between text-label-sm font-label text-on-surface-muted pt-xs border-t border-outline-variant">
+          <span>Selected: 26 Nov 2026</span>
+          <span>Sun: Closed</span>
+        </div>
+      </section>
+
+      <!-- Time-Slot Schedule for Selected Date -->
+      <section class="bg-surface rounded-xl border border-outline-variant p-lg flex flex-col gap-md">
+        <div class="flex items-center justify-between">
+          <h2 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Time Slots • 26 Nov</h2>
+          <button type="button" id="block-slot-btn" class="px-md py-xs rounded-md bg-primary text-on-primary font-label text-label-sm">
+            Block Slot
+          </button>
+        </div>
+
+        <div class="flex flex-col gap-sm">
+          <div class="p-md rounded-lg bg-surface-tint border border-outline-variant flex items-center justify-between">
+            <div class="flex flex-col">
+              <span class="font-label text-label-md text-on-surface tabular-nums" data-design-text-token="label-md">06:00 AM – 07:00 AM</span>
+              <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Booked • Karthik Subramanian</span>
+            </div>
+            <span class="px-sm py-xs rounded-full bg-primary text-on-primary font-label text-label-sm" data-design-text-token="label-sm">Booked</span>
+          </div>
+
+          <div class="p-md rounded-lg bg-surface border border-outline-variant flex items-center justify-between">
+            <div class="flex flex-col">
+              <span class="font-label text-label-md text-on-surface tabular-nums" data-design-text-token="label-md">07:00 AM – 08:00 AM</span>
+              <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Open for student booking</span>
+            </div>
+            <span class="px-sm py-xs rounded-full bg-surface-container text-primary font-label text-label-sm" data-design-text-token="label-sm">Available</span>
+          </div>
+
+          <div id="blocked-slot-row" class="p-md rounded-lg bg-surface-tint border border-outline-variant flex items-center justify-between gap-sm">
+            <div class="flex flex-col">
+              <span class="font-label text-label-md text-on-surface tabular-nums" data-design-text-token="label-md">12:00 PM – 01:00 PM</span>
+              <span id="blocked-slot-reason" class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Blocked • Turf Maintenance</span>
+            </div>
+            <button type="button" id="reopen-slot-btn" class="shrink-0 px-md py-xs rounded-full bg-surface border border-primary text-primary font-label text-label-sm hover:bg-surface-container">
+              Reopen
+            </button>
+          </div>
+
+          <div class="p-md rounded-lg bg-surface-tint border border-outline-variant flex items-center justify-between">
+            <div class="flex flex-col">
+              <span class="font-label text-label-md text-on-surface-muted tabular-nums" data-design-text-token="label-md">09:00 PM – 10:00 PM</span>
+              <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Outside operating hours</span>
+            </div>
+            <span class="px-sm py-xs rounded-full bg-surface border border-outline-variant text-on-surface-muted font-label text-label-sm" data-design-text-token="label-sm">Closed</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Configure Booking Days & Hours -->
+      <section class="bg-surface rounded-xl border border-outline-variant p-lg flex flex-col gap-md">
+        <h2 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Booking Days &amp; Hours</h2>
+        <div class="grid grid-cols-7 gap-xs">
+          <button type="button" class="day-chip py-sm rounded-md bg-primary text-on-primary font-label text-label-sm">M</button>
+          <button type="button" class="day-chip py-sm rounded-md bg-primary text-on-primary font-label text-label-sm">T</button>
+          <button type="button" class="day-chip py-sm rounded-md bg-primary text-on-primary font-label text-label-sm">W</button>
+          <button type="button" class="day-chip py-sm rounded-md bg-primary text-on-primary font-label text-label-sm">T</button>
+          <button type="button" class="day-chip py-sm rounded-md bg-primary text-on-primary font-label text-label-sm">F</button>
+          <button type="button" class="day-chip py-sm rounded-md bg-primary text-on-primary font-label text-label-sm">S</button>
+          <button type="button" class="day-chip py-sm rounded-md bg-surface-tint border border-outline-variant text-primary font-label text-label-sm">S</button>
+        </div>
+        <div class="grid grid-cols-3 gap-sm">
+          <label class="flex flex-col gap-xs">
+            <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Opens</span>
+            <input type="time" value="06:00" class="rounded-md border border-outline-variant bg-surface px-sm py-xs font-body text-body-sm text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          </label>
+          <label class="flex flex-col gap-xs">
+            <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Closes</span>
+            <input type="time" value="21:00" class="rounded-md border border-outline-variant bg-surface px-sm py-xs font-body text-body-sm text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          </label>
+          <label class="flex flex-col gap-xs">
+            <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Duration</span>
+            <select class="rounded-md border border-outline-variant bg-surface px-sm py-xs font-body text-body-sm text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <option>60 min</option>
+              <option>90 min</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Block Slot / Maintenance Modal -->
+    <div id="block-modal" class="hidden fixed inset-0 z-50 bg-on-surface/50 flex items-end justify-center p-md" role="dialog" aria-modal="true">
+      <div class="w-full max-w-[390px] bg-surface rounded-xl border border-outline-variant p-lg flex flex-col gap-md shadow-xl">
+        <div class="flex items-center justify-between">
+          <h2 id="block-modal-title" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Block Time Slot</h2>
+          <button type="button" id="close-block-modal" aria-label="Close dialog" class="p-xs rounded-full text-on-surface-muted">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+        <div class="p-sm rounded-md bg-surface-tint border border-outline-variant flex items-start gap-sm">
+          <span class="material-symbols-outlined text-[18px] text-primary shrink-0 mt-0.5" aria-hidden="true">warning</span>
+          <p class="font-body text-body-sm text-on-surface-muted text-pretty" data-design-text-token="body-sm">
+            Existing confirmed bookings are never overwritten silently. Affected bookings must be cancelled explicitly.
+          </p>
+        </div>
+        <label class="flex flex-col gap-xs">
+          <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Reason</span>
+          <select class="rounded-md border border-outline-variant bg-surface px-md py-md font-body text-body-md text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <option>Maintenance</option>
+            <option>College event</option>
+            <option>Weather</option>
+            <option>Other</option>
+          </select>
+        </label>
+        <button type="button" id="confirm-block-btn" class="w-full px-xl py-md rounded-md bg-primary text-on-primary font-label text-label-lg hover:bg-primary-hover">
+          Confirm Block
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const feedback = document.getElementById('avail-feedback');
+    const feedbackText = document.getElementById('avail-feedback-text');
+    const blockModal = document.getElementById('block-modal');
+
+    document.querySelectorAll('.turf-pill').forEach((pill) => {
+      pill.addEventListener('click', () => {
+        document.querySelectorAll('.turf-pill').forEach((p) => {
+          p.className = 'turf-pill shrink-0 px-md py-sm rounded-full bg-surface border border-outline-variant text-primary font-label text-label-sm';
+        });
+        pill.className = 'turf-pill shrink-0 px-md py-sm rounded-full bg-primary text-on-primary font-label text-label-sm';
+      });
+    });
+
+    document.querySelectorAll('.day-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const active = chip.classList.contains('bg-primary');
+        chip.className = active
+          ? 'day-chip py-sm rounded-md bg-surface-tint border border-outline-variant text-primary font-label text-label-sm'
+          : 'day-chip py-sm rounded-md bg-primary text-on-primary font-label text-label-sm';
+      });
+    });
+
+    document.getElementById('reopen-slot-btn').addEventListener('click', () => {
+      feedbackText.textContent = 'Slot 12:00 PM – 01:00 PM reopened for students.';
+      feedback.classList.remove('hidden');
+    });
+
+    document.getElementById('block-slot-btn').addEventListener('click', () => {
+      document.getElementById('block-modal-title').textContent = 'Block Time Slot';
+      blockModal.classList.remove('hidden');
+    });
+    document.getElementById('open-closure-btn').addEventListener('click', () => {
+      document.getElementById('block-modal-title').textContent = 'Maintenance Closure';
+      blockModal.classList.remove('hidden');
+    });
+    document.getElementById('close-block-modal').addEventListener('click', () => blockModal.classList.add('hidden'));
+    document.getElementById('confirm-block-btn').addEventListener('click', () => {
+      blockModal.classList.add('hidden');
+      feedbackText.textContent = 'Schedule closure confirmed and updated.';
+      feedback.classList.remove('hidden');
+    });
+  </script>
+
+
+</body></html>

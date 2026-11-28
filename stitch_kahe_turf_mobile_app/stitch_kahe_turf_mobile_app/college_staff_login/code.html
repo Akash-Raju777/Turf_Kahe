@@ -1,0 +1,214 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>College &amp; Staff Login — KAHE TURF</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#14532D',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#166534',
+        'primary-accent': '#15803D',
+        'primary-bright': '#16A34A',
+        'surface': '#FFFFFF',
+        'surface-tint': '#F0FDF4',
+        'surface-container-low': '#F5FFF3',
+        'surface-container': '#DCFCE7',
+        'surface-container-high': '#EAF3E8',
+        'on-surface': '#00210D',
+        'on-surface-variant': '#166534',
+        'on-surface-muted': '#2E6A41',
+        'outline': '#619E71',
+        'outline-variant': '#DCE5DA',
+        'badge-bg': '#DCFCE7',
+        'on-badge': '#14532D',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '14px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Poppins"', 'sans-serif'],
+        'headline': ['"Poppins"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Poppins:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface-tint text-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-[390px] mx-auto bg-surface-tint flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Minimal Clean Header -->
+    <header class="bg-surface-tint px-page-margin pt-lg pb-md flex items-center justify-between">
+      <a href="../login/Login.html" aria-label="Back to Customer Login" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface border border-outline-variant text-primary hover:bg-surface-container transition-colors duration-state-change focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+      </a>
+      <span class="font-headline text-title-lg text-primary tracking-tight" data-design-text-token="title-lg">KAHE TURF</span>
+      <div class="w-10" aria-hidden="true"></div>
+    </header>
+
+    <main class="flex-1 px-page-margin pt-xl pb-2xl flex flex-col justify-between gap-2xl">
+      <div class="flex flex-col gap-xl">
+
+        <!-- Simple Centered Main Heading -->
+        <section class="text-center flex flex-col gap-xs">
+          <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Admin Login</h1>
+          <p class="font-body text-body-md text-on-surface-muted text-pretty" data-design-text-token="body-md">
+            Sign in to manage KAHE TURF bookings and facilities.
+          </p>
+        </section>
+
+        <!-- Single Centered Admin Pill -->
+        <div class="flex justify-center">
+          <div class="inline-flex items-center justify-center gap-sm h-10 px-xl rounded-full bg-primary text-on-primary shadow-[0_4px_12px_rgba(20,83,45,0.16)]">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">shield</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Admin</span>
+          </div>
+        </div>
+
+        <!-- Simple Login Form -->
+        <section class="bg-surface rounded-xl border border-outline-variant p-lg shadow-[0_6px_20px_rgba(20,83,45,0.06)]">
+          <form id="staff-login-form" class="flex flex-col gap-md" novalidate>
+            <div id="auth-alert" class="hidden p-md rounded-md bg-surface-tint border border-outline-variant flex items-center gap-sm" role="alert">
+              <span id="auth-alert-icon" class="material-symbols-outlined text-[18px] text-primary shrink-0" aria-hidden="true">info</span>
+              <p id="auth-alert-text" class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm"></p>
+            </div>
+
+            <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-xs">
+              <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Admin Email / Admin ID</span>
+              <div class="relative flex items-center">
+                <span class="material-symbols-outlined absolute left-3 text-[20px] text-on-surface-variant pointer-events-none" aria-hidden="true">badge</span>
+                <input id="staff-id" type="text" placeholder="Enter your admin email or ID" class="w-full rounded-md border border-outline-variant bg-surface pl-10 pr-md py-md font-body text-body-md text-on-surface placeholder:text-on-surface-muted focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change">
+              </div>
+            </label>
+
+            <label data-component-id="input-field-password" data-component-type="input-field" data-component-variant="password" class="flex flex-col gap-xs">
+              <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Password</span>
+              <div class="relative flex items-center">
+                <span class="material-symbols-outlined absolute left-3 text-[20px] text-on-surface-variant pointer-events-none" aria-hidden="true">lock</span>
+                <input id="staff-password" type="password" placeholder="Enter your password" autocomplete="current-password" class="w-full rounded-md border border-outline-variant bg-surface pl-10 pr-11 py-md font-body text-body-md text-on-surface placeholder:text-on-surface-muted focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change">
+                <button type="button" id="toggle-staff-pw" aria-label="Show password" class="absolute right-3 text-on-surface-muted hover:text-primary p-xs rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                  <span id="toggle-staff-pw-icon" class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
+                </button>
+              </div>
+            </label>
+
+            <div class="flex justify-end">
+              <a href="#forgot-password" class="font-label text-label-sm text-primary-accent hover:text-primary" data-design-text-token="label-sm">
+                Forgot Password?
+              </a>
+            </div>
+
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" id="staff-signin-btn" class="w-full inline-flex items-center justify-center gap-sm px-xl py-md rounded-md bg-primary text-on-primary font-label text-label-lg hover:bg-primary-hover active:scale-95 transition-colors duration-state-change focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <span data-design-text-token="label-lg">Sign In</span>
+            </button>
+          </form>
+        </section>
+
+      </div>
+
+      <!-- Subtle Footer Link -->
+      <footer class="text-center pb-sm">
+        <a href="../login/Login.html" class="font-label text-label-md text-on-surface-muted hover:text-primary transition-colors duration-state-change" data-design-text-token="label-md">
+          Back to Customer Login
+        </a>
+      </footer>
+    </main>
+
+  </div>
+
+  <script>
+    const pwInput = document.getElementById('staff-password');
+    const toggleBtn = document.getElementById('toggle-staff-pw');
+    const toggleIcon = document.getElementById('toggle-staff-pw-icon');
+    if (pwInput && toggleBtn && toggleIcon) {
+      toggleBtn.addEventListener('click', () => {
+        const isHidden = pwInput.type === 'password';
+        pwInput.type = isHidden ? 'text' : 'password';
+        toggleIcon.textContent = isHidden ? 'visibility_off' : 'visibility';
+        toggleBtn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+      });
+    }
+
+    const alertBox = document.getElementById('auth-alert');
+    const alertIcon = document.getElementById('auth-alert-icon');
+    const alertText = document.getElementById('auth-alert-text');
+    const signInBtn = document.getElementById('staff-signin-btn');
+    const staffIdInput = document.getElementById('staff-id');
+
+    document.getElementById('staff-login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!staffIdInput.value.trim() || !pwInput.value.trim()) {
+        alertBox.classList.remove('hidden');
+        alertIcon.textContent = 'error_outline';
+        alertText.textContent = 'Please enter your admin email / ID and password.';
+        return;
+      }
+      alertBox.classList.remove('hidden');
+      alertIcon.textContent = 'check_circle';
+      alertText.textContent = 'Signing in to KAHE TURF Admin Portal...';
+      signInBtn.disabled = true;
+      setTimeout(() => {
+        window.location.href = '../admin-dashboard/AdminDashboard.html';
+      }, 600);
+    });
+  </script>
+
+
+</body></html>

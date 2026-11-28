@@ -1,0 +1,117 @@
+import { useState } from "react";
+import { Text, View } from "react-native";
+import { useRouter } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+import { getApi } from "@/src/services/api";
+import { useSession } from "@/src/auth/session";
+import { colors, radius, spacing, typography } from "@/src/theme";
+import {
+  AppBar,
+  AppButton,
+  Banner,
+  Card,
+  Divider,
+  InfoRow,
+  Screen,
+  TextField,
+} from "@/src/ui";
+
+/**
+ * Students may correct their display name. Roll number, programme, department
+ * and admission year are verified identity details and stay read-only here.
+ */
+export default function EditProfile() {
+  const router = useRouter();
+  const { state, refreshSession } = useSession();
+  const user = state.status === "authenticated" ? state.session.user : null;
+
+  const [name, setName] = useState(user?.name ?? "");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  if (!user) return null;
+
+  const save = async () => {
+    if (saving) return;
+    setSaving(true);
+    setError("");
+    setNotice("");
+    try {
+      await getApi().updateStudentProfile({ name });
+      await refreshSession();
+      setNotice("Profile updated.");
+      setTimeout(() => router.back(), 500);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not save your profile.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Screen
+      keyboard
+      statusBar="dark-content"
+      header={<AppBar title="Edit Profile" subtitle="Only permitted fields" onBack={() => router.back()} />}
+    >
+      <View style={{ paddingTop: spacing.md, gap: spacing.lg }}>
+        {notice ? <Banner tone="success" message={notice} /> : null}
+        {error ? <Banner tone="error" message={error} /> : null}
+
+        <Card style={{ gap: spacing.lg }}>
+          <TextField
+            label="Full Name"
+            value={name}
+            onChangeText={setName}
+            placeholder="Your full name"
+            icon="person-outline"
+            autoCapitalize="words"
+            editable={!saving}
+          />
+          <Text style={[typography.fine, { color: colors.onSurfaceMuted, lineHeight: 16 }]}>
+            Use the name printed on your college record. The sports office sees this name on bookings.
+          </Text>
+        </Card>
+
+        <Card padded={false} flat style={{ paddingHorizontal: spacing.lg, paddingVertical: spacing.sm }}>
+          <InfoRow label="Roll Number" value={user.rollNumber ?? user.studentId ?? "Not set"} icon="id-card-outline" />
+          <Divider />
+          <InfoRow label="Programme" value={user.programmeName ?? "Not set"} icon="school-outline" />
+          <Divider />
+          <InfoRow label="Department" value={user.department ?? "Not set"} icon="business-outline" />
+          <Divider />
+          <InfoRow
+            label="Admission Year"
+            value={user.admissionYear ? String(user.admissionYear) : "Not set"}
+            icon="calendar-outline"
+          />
+        </Card>
+
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "flex-start",
+            gap: spacing.sm,
+            backgroundColor: colors.surfaceTint,
+            borderRadius: radius.md,
+            padding: spacing.md,
+          }}
+        >
+          <Ionicons name="lock-closed-outline" size={15} color={colors.primary} style={{ marginTop: 1 }} />
+          <Text style={[typography.bodySm, { color: colors.onSurfaceMuted, flex: 1, lineHeight: 18 }]}>
+            Roll number, programme, department and admission year are verified details. To change them,
+            contact the KAHE Sports Office — they will verify and update your record.
+          </Text>
+        </View>
+
+        <AppButton
+          label="Save Changes"
+          onPress={() => void save()}
+          loading={saving}
+          disabled={saving || name.trim().length < 3 || name.trim() === user.name}
+        />
+      </View>
+    </Screen>
+  );
+}

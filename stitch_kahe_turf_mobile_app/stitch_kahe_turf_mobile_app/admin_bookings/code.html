@@ -1,0 +1,552 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bookings — KAHE TURF Admin</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#14532D',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#166534',
+        'primary-accent': '#15803D',
+        'primary-bright': '#16A34A',
+        'surface': '#FFFFFF',
+        'surface-tint': '#F0FDF4',
+        'surface-container-low': '#F5FFF3',
+        'surface-container': '#DCFCE7',
+        'surface-container-high': '#EAF3E8',
+        'on-surface': '#00210D',
+        'on-surface-variant': '#166534',
+        'on-surface-muted': '#2E6A41',
+        'outline': '#619E71',
+        'outline-variant': '#DCE5DA',
+        'badge-bg': '#DCFCE7',
+        'on-badge': '#14532D',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '14px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Poppins"', 'sans-serif'],
+        'headline': ['"Poppins"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Poppins:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface-tint text-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-[390px] mx-auto bg-surface-tint flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Clean White Admin Top Header -->
+    <header class="sticky top-0 z-30 bg-surface border-b border-outline-variant px-page-margin py-md flex items-center justify-between gap-md">
+      <div class="flex items-center gap-sm">
+        <span class="w-9 h-9 rounded-md bg-primary text-on-primary flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">sports_soccer</span>
+        </span>
+        <div class="flex flex-col">
+          <span class="font-label text-label-sm text-primary-accent tracking-wide" data-design-text-token="label-sm">KAHE TURF ADMIN</span>
+          <h1 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Bookings</h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-sm shrink-0">
+        <a href="../admin-notifications/AdminNotifications.html" aria-label="Notifications, 3 unread" class="relative inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-tint border border-outline-variant text-primary hover:bg-surface-container transition-colors duration-state-change focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+          <span aria-hidden="true" class="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-primary-bright ring-2 ring-surface"></span>
+        </a>
+        <a href="../admin-profile/AdminProfile.html" aria-label="Admin Profile" class="shrink-0 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrA1-JdSPczq3ynUvJksXDN_CMgizMkrc6R4h5-Em_63O2aPwFad8NzgwQdnN6UjR_dOutnwh4AO6rTNqm-HD40cMrQp8xkR0pTwnqgMEW52cnwxUL7wjnkEtljoSWOA0fauagWxIEgPjKfxvmSDB0Fc_fU0x5kg_8KSZ92UZX-J7j1aJgngsbNVs316gAwD3mOzmHmn3HIkbvp2d_AE_I0X14SppUFiW1nqOfHa9Llr80-8W6Hn" alt="Admin profile avatar" class="w-10 h-10 rounded-full object-cover border border-outline-variant">
+        </a>
+      </div>
+    </header>
+
+    <main class="flex-1 px-page-margin pt-lg pb-24 flex flex-col gap-md">
+
+      <!-- Search Bar -->
+      <div class="relative flex items-center">
+        <span class="material-symbols-outlined absolute left-3 text-[20px] text-on-surface-variant pointer-events-none" aria-hidden="true">search</span>
+        <input id="booking-search" type="search" aria-label="Search bookings" placeholder="Search student name, ID, or ref..." class="w-full rounded-md border border-outline-variant bg-surface pl-10 pr-md py-md font-body text-body-md text-on-surface placeholder:text-on-surface-muted focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+      </div>
+
+      <!-- Expandable Horizontal Date Calendar -->
+      <section aria-label="Booking date selector" class="bg-surface rounded-xl border border-outline-variant p-sm shadow-[0_4px_14px_rgba(20,83,45,0.05)] flex flex-col gap-sm">
+        <!-- Collapsed Horizontal Date Strip -->
+        <div id="calendar-collapsed" class="flex items-center gap-xs">
+          <div id="date-strip" class="flex-1 flex items-center gap-xs overflow-x-auto [scrollbar-width:none] [&amp;::-webkit-scrollbar]:hidden"></div>
+          <button type="button" id="expand-cal-btn" aria-label="Expand monthly calendar" aria-expanded="false" class="shrink-0 w-10 h-12 rounded-lg bg-surface-tint border border-outline-variant text-primary flex items-center justify-center hover:bg-surface-container transition-colors duration-state-change focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">calendar_month</span>
+          </button>
+        </div>
+
+        <!-- Expanded Monthly Calendar (Hidden by default) -->
+        <div id="calendar-expanded" class="hidden p-xs flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <div class="flex items-center gap-xs">
+              <button type="button" id="cal-prev-month" aria-label="Previous month" class="w-8 h-8 rounded-full bg-surface-tint border border-outline-variant text-primary flex items-center justify-center hover:bg-surface-container">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_left</span>
+              </button>
+              <h2 id="cal-month-title" class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">November 2026</h2>
+              <button type="button" id="cal-next-month" aria-label="Next month" class="w-8 h-8 rounded-full bg-surface-tint border border-outline-variant text-primary flex items-center justify-center hover:bg-surface-container">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chevron_right</span>
+              </button>
+            </div>
+            <button type="button" id="collapse-cal-btn" aria-label="Collapse monthly calendar" class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-surface-tint border border-outline-variant text-primary font-label text-label-sm hover:bg-surface-container">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">expand_less</span>
+              <span>Collapse</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-7 gap-xs text-center font-label text-label-sm text-on-surface-muted">
+            <span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span><span>SUN</span>
+          </div>
+
+          <div id="cal-month-grid" class="grid grid-cols-7 gap-xs text-center"></div>
+        </div>
+      </section>
+
+      <!-- Status Filter Chips -->
+      <div class="flex items-center gap-xs overflow-x-auto pb-xs" role="tablist" aria-label="Booking status filter">
+        <button type="button" data-status="all" class="status-chip shrink-0 px-md py-xs rounded-full bg-primary text-on-primary font-label text-label-md">All</button>
+        <button type="button" data-status="upcoming" class="status-chip shrink-0 px-md py-xs rounded-full bg-surface border border-outline-variant text-primary font-label text-label-md">Upcoming</button>
+        <button type="button" data-status="completed" class="status-chip shrink-0 px-md py-xs rounded-full bg-surface border border-outline-variant text-primary font-label text-label-md">Completed</button>
+        <button type="button" data-status="cancelled" class="status-chip shrink-0 px-md py-xs rounded-full bg-surface border border-outline-variant text-primary font-label text-label-md">Cancelled</button>
+        <button type="button" data-status="noshow" class="status-chip shrink-0 px-md py-xs rounded-full bg-surface border border-outline-variant text-primary font-label text-label-md">No Show</button>
+      </div>
+
+      <!-- Selected Date Count & Turf Filter -->
+      <div class="flex items-center justify-between gap-sm">
+        <div class="flex items-center gap-xs">
+          <span id="booking-count-label" class="font-label text-label-sm text-on-surface-muted tabular-nums" data-design-text-token="label-sm">4 bookings • 26 Nov</span>
+          <button type="button" id="jump-today-btn" class="hidden px-sm py-xs rounded-full bg-surface-container text-primary font-label text-label-sm">Today</button>
+        </div>
+        <select id="filter-turf" aria-label="Filter by turf" class="rounded-md border border-outline-variant bg-surface px-md py-xs font-body text-body-sm text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <option value="all">All 3 Turfs</option>
+          <option value="Main Football Arena">Main Football Arena</option>
+          <option value="Cricket Box Turf">Cricket Box Turf</option>
+          <option value="Indoor Badminton Hall">Indoor Badminton Hall</option>
+        </select>
+      </div>
+
+      <!-- Empty State -->
+      <section id="no-results" class="hidden bg-surface rounded-xl border border-outline-variant p-xl text-center flex flex-col items-center gap-sm">
+        <span class="w-11 h-11 rounded-full bg-surface-container text-primary flex items-center justify-center">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">event_busy</span>
+        </span>
+        <h2 id="empty-title" class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">No bookings scheduled for this date.</h2>
+        <p id="empty-desc" class="font-body text-body-sm text-on-surface-muted text-pretty" data-design-text-token="body-sm">
+          Select another date or return to today&#39;s bookings.
+        </p>
+        <button type="button" id="reset-filters-btn" class="px-lg py-sm rounded-md bg-primary text-on-primary font-label text-label-md hover:bg-primary-hover">
+          Return to Today
+        </button>
+      </section>
+
+      <!-- Booking Cards List -->
+      <section id="bookings-list" class="flex flex-col gap-md">
+        <article data-status="upcoming" data-date-key="2026-11-26" data-turf="Indoor Badminton Hall" data-search="priyadharshini 22ec108 kahe-2611-042" class="booking-card bg-surface rounded-lg border border-outline-variant p-md shadow-[0_4px_14px_rgba(20,83,45,0.05)] flex flex-col gap-sm">
+          <div class="flex items-start justify-between gap-sm">
+            <div class="flex flex-col">
+              <span class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Priyadharshini R.</span>
+              <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Student ID: 22EC108</span>
+            </div>
+            <span class="shrink-0 px-md py-xs rounded-full bg-surface-container text-primary font-label text-label-sm" data-design-text-token="label-sm">Booked</span>
+          </div>
+          <div class="flex flex-col gap-xs pt-xs border-t border-outline-variant">
+            <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Indoor Badminton Hall</span>
+            <span class="font-body text-body-sm text-on-surface-muted tabular-nums" data-design-text-token="body-sm">26 Nov 2026 • 07:00 AM – 08:00 AM</span>
+            <span class="font-body text-body-sm text-on-surface-muted tabular-nums" data-design-text-token="body-sm">Ref: KAHE-2611-042</span>
+          </div>
+          <a href="../admin-booking-details/AdminBookingDetails.html" class="w-full inline-flex items-center justify-center gap-xs px-md py-sm rounded-md bg-primary text-on-primary font-label text-label-md hover:bg-primary-hover transition-colors duration-state-change">
+            <span data-design-text-token="label-md">View Details</span>
+          </a>
+        </article>
+
+        <article data-status="completed" data-date-key="2026-11-26" data-turf="Main Football Arena" data-search="karthik subramanian 23cs042 kahe-2611-018" class="booking-card bg-surface rounded-lg border border-outline-variant p-md shadow-[0_4px_14px_rgba(20,83,45,0.05)] flex flex-col gap-sm">
+          <div class="flex items-start justify-between gap-sm">
+            <div class="flex flex-col">
+              <span class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Karthik Subramanian</span>
+              <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Student ID: 23CS042</span>
+            </div>
+            <span class="shrink-0 px-md py-xs rounded-full bg-primary text-on-primary font-label text-label-sm" data-design-text-token="label-sm">Checked In</span>
+          </div>
+          <div class="flex flex-col gap-xs pt-xs border-t border-outline-variant">
+            <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Main Football Arena</span>
+            <span class="font-body text-body-sm text-on-surface-muted tabular-nums" data-design-text-token="body-sm">26 Nov 2026 • 06:00 AM – 07:00 AM</span>
+            <span class="font-body text-body-sm text-on-surface-muted tabular-nums" data-design-text-token="body-sm">Ref: KAHE-2611-018</span>
+          </div>
+          <a href="../admin-booking-details/AdminBookingDetails.html" class="w-full inline-flex items-center justify-center gap-xs px-md py-sm rounded-md bg-surface-tint border border-outline-variant text-primary font-label text-label-md hover:bg-surface-container transition-colors duration-state-change">
+            <span data-design-text-token="label-md">View Details</span>
+          </a>
+        </article>
+
+        <article data-status="noshow" data-date-key="2026-11-26" data-turf="Cricket Box Turf" data-search="naveen kumar 24me019 kahe-2611-029" class="booking-card bg-surface rounded-lg border border-outline-variant p-md shadow-[0_4px_14px_rgba(20,83,45,0.05)] flex flex-col gap-sm">
+          <div class="flex items-start justify-between gap-sm">
+            <div class="flex flex-col">
+              <span class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Naveen Kumar S.</span>
+              <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Student ID: 24ME019</span>
+            </div>
+            <span class="shrink-0 px-md py-xs rounded-full bg-surface-tint border border-outline-variant text-on-surface-muted font-label text-label-sm" data-design-text-token="label-sm">No Show</span>
+          </div>
+          <div class="flex flex-col gap-xs pt-xs border-t border-outline-variant">
+            <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Cricket Box Turf</span>
+            <span class="font-body text-body-sm text-on-surface-muted tabular-nums" data-design-text-token="body-sm">26 Nov 2026 • 08:00 AM – 09:00 AM</span>
+            <span class="font-body text-body-sm text-on-surface-muted tabular-nums" data-design-text-token="body-sm">Ref: KAHE-2611-029</span>
+          </div>
+          <a href="../admin-booking-details/AdminBookingDetails.html" class="w-full inline-flex items-center justify-center gap-xs px-md py-sm rounded-md bg-surface-tint border border-outline-variant text-primary font-label text-label-md hover:bg-surface-container transition-colors duration-state-change">
+            <span data-design-text-token="label-md">View Details</span>
+          </a>
+        </article>
+
+        <article data-status="cancelled" data-date-key="2026-11-26" data-turf="Indoor Badminton Hall" data-search="divya bharathi 23it067 kahe-2611-035" class="booking-card bg-surface rounded-lg border border-outline-variant p-md shadow-[0_4px_14px_rgba(20,83,45,0.05)] flex flex-col gap-sm">
+          <div class="flex items-start justify-between gap-sm">
+            <div class="flex flex-col">
+              <span class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Divya Bharathi M.</span>
+              <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Student ID: 23IT067</span>
+            </div>
+            <span class="shrink-0 px-md py-xs rounded-full bg-surface-tint border border-outline-variant text-on-surface-muted font-label text-label-sm" data-design-text-token="label-sm">Cancelled</span>
+          </div>
+          <div class="flex flex-col gap-xs pt-xs border-t border-outline-variant">
+            <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Indoor Badminton Hall</span>
+            <span class="font-body text-body-sm text-on-surface-muted tabular-nums" data-design-text-token="body-sm">26 Nov 2026 • 04:00 PM – 05:00 PM</span>
+            <span class="font-body text-body-sm text-on-surface-muted tabular-nums" data-design-text-token="body-sm">Ref: KAHE-2611-035</span>
+          </div>
+          <a href="../admin-booking-details/AdminBookingDetails.html" class="w-full inline-flex items-center justify-center gap-xs px-md py-sm rounded-md bg-surface-tint border border-outline-variant text-primary font-label text-label-md hover:bg-surface-container transition-colors duration-state-change">
+            <span data-design-text-token="label-md">View Details</span>
+          </a>
+        </article>
+
+        <article data-status="upcoming" data-date-key="2026-11-27" data-turf="Main Football Arena" data-search="arjun venkatesh 23cs015 kahe-2711-004" class="booking-card bg-surface rounded-lg border border-outline-variant p-md shadow-[0_4px_14px_rgba(20,83,45,0.05)] flex flex-col gap-sm">
+          <div class="flex items-start justify-between gap-sm">
+            <div class="flex flex-col">
+              <span class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Arjun Venkatesh</span>
+              <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Student ID: 23CS015</span>
+            </div>
+            <span class="shrink-0 px-md py-xs rounded-full bg-surface-container text-primary font-label text-label-sm" data-design-text-token="label-sm">Booked</span>
+          </div>
+          <div class="flex flex-col gap-xs pt-xs border-t border-outline-variant">
+            <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Main Football Arena</span>
+            <span class="font-body text-body-sm text-on-surface-muted tabular-nums" data-design-text-token="body-sm">27 Nov 2026 • 06:00 AM – 07:00 AM</span>
+            <span class="font-body text-body-sm text-on-surface-muted tabular-nums" data-design-text-token="body-sm">Ref: KAHE-2711-004</span>
+          </div>
+          <a href="../admin-booking-details/AdminBookingDetails.html" class="w-full inline-flex items-center justify-center gap-xs px-md py-sm rounded-md bg-primary text-on-primary font-label text-label-md hover:bg-primary-hover transition-colors duration-state-change">
+            <span data-design-text-token="label-md">View Details</span>
+          </a>
+        </article>
+
+        <article data-status="upcoming" data-date-key="2026-11-28" data-turf="Cricket Box Turf" data-search="keerthana 22bt031 kahe-2811-009" class="booking-card bg-surface rounded-lg border border-outline-variant p-md shadow-[0_4px_14px_rgba(20,83,45,0.05)] flex flex-col gap-sm">
+          <div class="flex items-start justify-between gap-sm">
+            <div class="flex flex-col">
+              <span class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Keerthana M.</span>
+              <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Student ID: 22BT031</span>
+            </div>
+            <span class="shrink-0 px-md py-xs rounded-full bg-surface-container text-primary font-label text-label-sm" data-design-text-token="label-sm">Booked</span>
+          </div>
+          <div class="flex flex-col gap-xs pt-xs border-t border-outline-variant">
+            <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Cricket Box Turf</span>
+            <span class="font-body text-body-sm text-on-surface-muted tabular-nums" data-design-text-token="body-sm">28 Nov 2026 • 07:00 AM – 08:00 AM</span>
+            <span class="font-body text-body-sm text-on-surface-muted tabular-nums" data-design-text-token="body-sm">Ref: KAHE-2811-009</span>
+          </div>
+          <a href="../admin-booking-details/AdminBookingDetails.html" class="w-full inline-flex items-center justify-center gap-xs px-md py-sm rounded-md bg-primary text-on-primary font-label text-label-md hover:bg-primary-hover transition-colors duration-state-change">
+            <span data-design-text-token="label-md">View Details</span>
+          </a>
+        </article>
+      </section>
+
+    </main>
+
+    <!-- Fixed 5-Item Admin Bottom Navigation -->
+    <nav aria-label="Admin navigation" class="sticky bottom-0 z-30 bg-surface border-t border-outline-variant px-xs pt-xs pb-sm">
+      <div class="grid grid-cols-5 items-end">
+        <a href="../admin-dashboard/AdminDashboard.html" class="flex flex-col items-center gap-xs py-xs text-on-surface-muted hover:text-primary">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">dashboard</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Dashboard</span>
+        </a>
+        <a href="../admin-bookings/AdminBookings.html" aria-current="page" class="flex flex-col items-center gap-xs py-xs text-primary">
+          <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">event_available</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Bookings</span>
+        </a>
+        <a href="../admin-qr-scanner/AdminQrScanner.html" class="flex flex-col items-center gap-xs pb-xs text-primary">
+          <span class="w-12 h-12 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-[0_4px_14px_rgba(20,83,45,0.28)] -mt-5 border-2 border-surface">
+            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">qr_code_scanner</span>
+          </span>
+          <span class="font-label text-label-sm text-primary" data-design-text-token="label-sm">Scan QR</span>
+        </a>
+        <a href="../admin-turfs/AdminTurfs.html" class="flex flex-col items-center gap-xs py-xs text-on-surface-muted hover:text-primary">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">stadium</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Turfs</span>
+        </a>
+        <a href="../admin-more/AdminMore.html" class="flex flex-col items-center gap-xs py-xs text-on-surface-muted hover:text-primary">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">menu</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">More</span>
+        </a>
+      </div>
+    </nav>
+
+  </div>
+
+  <script>
+    const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const DAY_NAMES = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+
+    const TODAY = new Date(2026, 10, 26);
+    const TODAY_KEY = '2026-11-26';
+
+    let selectedDate = new Date(2026, 10, 26);
+    let viewYear = 2026;
+    let viewMonth = 10;
+    let activeStatus = 'all';
+
+    const searchInput = document.getElementById('booking-search');
+    const turfFilter = document.getElementById('filter-turf');
+    const cards = document.querySelectorAll('.booking-card');
+    const noResults = document.getElementById('no-results');
+    const statusChips = document.querySelectorAll('.status-chip');
+    const countLabel = document.getElementById('booking-count-label');
+    const jumpTodayBtn = document.getElementById('jump-today-btn');
+
+    const dateStrip = document.getElementById('date-strip');
+    const calCollapsed = document.getElementById('calendar-collapsed');
+    const calExpanded = document.getElementById('calendar-expanded');
+    const expandBtn = document.getElementById('expand-cal-btn');
+    const collapseBtn = document.getElementById('collapse-cal-btn');
+    const calMonthTitle = document.getElementById('cal-month-title');
+    const calMonthGrid = document.getElementById('cal-month-grid');
+
+    const datesWithBookings = new Set(Array.from(cards).map((c) => c.dataset.dateKey));
+
+    function toKey(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function selectDate(d) {
+      selectedDate = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      viewYear = selectedDate.getFullYear();
+      viewMonth = selectedDate.getMonth();
+      renderDateStrip();
+      renderMonthGrid();
+      filterBookings();
+    }
+
+    function renderDateStrip() {
+      dateStrip.innerHTML = '';
+      const selKey = toKey(selectedDate);
+      for (let offset = -3; offset <= 3; offset++) {
+        const d = new Date(selectedDate);
+        d.setDate(selectedDate.getDate() + offset);
+        const key = toKey(d);
+        const isSelected = key === selKey;
+        const hasBookings = datesWithBookings.has(key);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('aria-pressed', String(isSelected));
+        if (isSelected) {
+          btn.className = 'shrink-0 min-w-[40px] flex-1 h-12 rounded-lg bg-primary text-on-primary flex flex-col items-center justify-center transition-colors duration-state-change focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
+        } else if (hasBookings) {
+          btn.className = 'shrink-0 min-w-[40px] flex-1 h-12 rounded-lg bg-surface-container border border-outline-variant text-primary flex flex-col items-center justify-center hover:bg-surface-tint transition-colors duration-state-change focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
+        } else {
+          btn.className = 'shrink-0 min-w-[40px] flex-1 h-12 rounded-lg bg-surface border border-outline-variant text-on-surface-muted flex flex-col items-center justify-center hover:bg-surface-tint transition-colors duration-state-change focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
+        }
+        btn.innerHTML = `<span class="font-label text-label-sm leading-none">${DAY_NAMES[d.getDay()]}</span><span class="font-headline text-label-lg tabular-nums leading-tight">${d.getDate()}</span>`;
+        btn.addEventListener('click', () => selectDate(d));
+        dateStrip.appendChild(btn);
+      }
+    }
+
+    function renderMonthGrid() {
+      calMonthTitle.textContent = `${MONTH_NAMES[viewMonth]} ${viewYear}`;
+      calMonthGrid.innerHTML = '';
+      const selKey = toKey(selectedDate);
+
+      const firstDay = new Date(viewYear, viewMonth, 1);
+      const startOffset = (firstDay.getDay() + 6) % 7;
+      const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+      const prevMonthDays = new Date(viewYear, viewMonth, 0).getDate();
+      const totalCells = Math.ceil((startOffset + daysInMonth) / 7) * 7;
+
+      for (let i = 0; i < totalCells; i++) {
+        const cell = document.createElement('button');
+        cell.type = 'button';
+
+        if (i < startOffset) {
+          cell.disabled = true;
+          cell.className = 'h-9 rounded-md text-on-surface-muted font-body text-body-sm tabular-nums cursor-default';
+          cell.textContent = prevMonthDays - startOffset + i + 1;
+        } else if (i >= startOffset + daysInMonth) {
+          cell.disabled = true;
+          cell.className = 'h-9 rounded-md text-on-surface-muted font-body text-body-sm tabular-nums cursor-default';
+          cell.textContent = i - (startOffset + daysInMonth) + 1;
+        } else {
+          const dayNum = i - startOffset + 1;
+          const cellDate = new Date(viewYear, viewMonth, dayNum);
+          const key = toKey(cellDate);
+          const isSelected = key === selKey;
+          const hasBookings = datesWithBookings.has(key);
+
+          if (isSelected) {
+            cell.className = 'h-9 rounded-md bg-primary text-on-primary font-label text-label-md tabular-nums flex flex-col items-center justify-center';
+            cell.innerHTML = `<span>${dayNum}</span>`;
+          } else {
+            cell.className = `h-9 rounded-md ${hasBookings ? 'bg-surface-container/60 text-primary' : 'bg-surface-tint text-on-surface'} border border-outline-variant font-label text-label-sm tabular-nums hover:bg-surface-container flex flex-col items-center justify-center gap-0.5`;
+            cell.innerHTML = hasBookings
+              ? `<span>${dayNum}</span><span class="w-1 h-1 rounded-full bg-primary-bright" aria-hidden="true"></span>`
+              : `<span>${dayNum}</span>`;
+          }
+          cell.addEventListener('click', () => selectDate(cellDate));
+        }
+        calMonthGrid.appendChild(cell);
+      }
+    }
+
+    function filterBookings() {
+      const q = searchInput.value.trim().toLowerCase();
+      const t = turfFilter.value;
+      const selKey = toKey(selectedDate);
+      let visibleCount = 0;
+
+      cards.forEach((card) => {
+        const matchDate = card.dataset.dateKey === selKey;
+        const matchStatus = activeStatus === 'all' || card.dataset.status === activeStatus;
+        const matchTurf = t === 'all' || card.dataset.turf === t;
+        const matchSearch = !q || card.dataset.search.includes(q);
+        const show = matchDate && matchStatus && matchTurf && matchSearch;
+        card.classList.toggle('hidden', !show);
+        if (show) visibleCount++;
+      });
+
+      const shortDate = `${selectedDate.getDate()} ${SHORT_MONTHS[selectedDate.getMonth()]}`;
+      countLabel.textContent = `${visibleCount} ${visibleCount === 1 ? 'booking' : 'bookings'} • ${shortDate}`;
+      jumpTodayBtn.classList.toggle('hidden', selKey === TODAY_KEY);
+
+      const hasAnyForDate = datesWithBookings.has(selKey);
+      document.getElementById('empty-title').textContent = hasAnyForDate
+        ? 'No Matching Bookings'
+        : 'No bookings scheduled for this date.';
+      document.getElementById('empty-desc').textContent = hasAnyForDate
+        ? 'Try clearing your search or selecting a different status filter.'
+        : 'Select another date or return to today\'s bookings.';
+
+      noResults.classList.toggle('hidden', visibleCount > 0);
+    }
+
+    expandBtn.addEventListener('click', () => {
+      calCollapsed.classList.add('hidden');
+      calExpanded.classList.remove('hidden');
+      expandBtn.setAttribute('aria-expanded', 'true');
+      renderMonthGrid();
+    });
+
+    collapseBtn.addEventListener('click', () => {
+      calExpanded.classList.add('hidden');
+      calCollapsed.classList.remove('hidden');
+      expandBtn.setAttribute('aria-expanded', 'false');
+    });
+
+    document.getElementById('cal-prev-month').addEventListener('click', () => {
+      viewMonth--;
+      if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+      renderMonthGrid();
+    });
+
+    document.getElementById('cal-next-month').addEventListener('click', () => {
+      viewMonth++;
+      if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+      renderMonthGrid();
+    });
+
+    statusChips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        activeStatus = chip.dataset.status;
+        statusChips.forEach((c) => {
+          const isActive = c.dataset.status === activeStatus;
+          c.className = isActive
+            ? 'status-chip shrink-0 px-md py-xs rounded-full bg-primary text-on-primary font-label text-label-md'
+            : 'status-chip shrink-0 px-md py-xs rounded-full bg-surface border border-outline-variant text-primary font-label text-label-md';
+        });
+        filterBookings();
+      });
+    });
+
+    searchInput.addEventListener('input', filterBookings);
+    turfFilter.addEventListener('change', filterBookings);
+    jumpTodayBtn.addEventListener('click', () => selectDate(TODAY));
+    document.getElementById('reset-filters-btn').addEventListener('click', () => {
+      searchInput.value = '';
+      turfFilter.value = 'all';
+      activeStatus = 'all';
+      statusChips.forEach((c, idx) => {
+        c.className = idx === 0
+          ? 'status-chip shrink-0 px-md py-xs rounded-full bg-primary text-on-primary font-label text-label-md'
+          : 'status-chip shrink-0 px-md py-xs rounded-full bg-surface border border-outline-variant text-primary font-label text-label-md';
+      });
+      selectDate(TODAY);
+    });
+
+    renderDateStrip();
+    renderMonthGrid();
+    filterBookings();
+  </script>
+
+
+</body></html>

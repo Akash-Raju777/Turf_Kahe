@@ -1,0 +1,340 @@
+import { useEffect, useState } from "react";
+import { Image, Pressable, ScrollView, Text, View } from "react-native";
+import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+import { getApi } from "@/src/services/api";
+import { getTodayKolkata, isPastSlot } from "@/src/rules";
+import { addDaysKolkata, kolkataWeekday } from "@/src/utils/date";
+import { BlockedSlot, SlotTemplate, Turf } from "@/src/types";
+import { colors, radius, spacing, typography } from "@/src/theme";
+import { useSession } from "@/src/auth/session";
+import {
+  AnimatedScreen,
+  AppBar,
+  AppButton,
+  Banner,
+  EmptyState,
+  ErrorState,
+  FadeSlideIn,
+  GuestPrompt,
+  SectionHeader,
+  Skeleton,
+  SlotCard,
+  type SlotStatus,
+  getTurfPhoto,
+  formatDateLong,
+  formatDayNumber,
+  formatMonth,
+  formatWeekday,
+  slotRange,
+} from "@/src/ui";
+
+export default function SlotPicker() {
+  const router = useRouter();
+  const { turfId, sport } = useLocalSearchParams<{ turfId?: string; sport?: string }>();
+  const { state, endGuest } = useSession();
+  const isGuest = state.status === "guest";
+
+  const [selectedDate, setSelectedDate] = useState<string>(getTodayKolkata());
+  const [turf, setTurf] = useState<Turf | null>(null);
+  const [slots, setSlots] = useState<SlotTemplate[]>([]);
+  const [bookedSlotIds, setBookedSlotIds] = useState<string[]>([]);
+  const [blocks, setBlocks] = useState<BlockedSlot[]>([]);
+  const [selectedSlot, setSelectedSlot] = useState<SlotTemplate | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
+  const [guestPrompt, setGuestPrompt] = useState(false);
+
+  const dates = Array.from({ length: 7 }, (_, index) => addDaysKolkata(getTodayKolkata(), index));
+  const weekday = kolkataWeekday(selectedDate);
+  const closedDay = !!turf && (!turf.enabled || !turf.openDays.includes(weekday));
+
+  useEffect(() => {
+    let active = true;
+    if (!turfId) {
+      setError("Choose a turf before viewing its slots.");
+      setLoading(false);
+      return () => {
+        active = false;
+      };
+    }
+    setLoading(true);
+    setError("");
+    setSelectedSlot(null);
+    (async () => {
+      try {
+        const [loadedTurf, allSlots, blockedSlots, booked] = await Promise.all([
+          getApi().getTurf(turfId),
+          getApi().getSlotsForTurf(turfId),
+          getApi().getBlockedSlots(),
+          getApi().getBookedSlotIds(turfId, selectedDate),
+        ]);
+        if (!active) return;
+        if (!loadedTurf) throw new Error("This turf could not be found.");
+        setTurf(loadedTurf);
+        setSlots(
+          allSlots
+            .filter((slot) => slot.weekday === weekday && slot.enabled)
+            .sort((a, b) => a.order - b.order)
+        );
+        setBlocks(blockedSlots);
+        setBookedSlotIds(booked);
+      } catch (e) {
+        if (active) setError(e instanceof Error ? e.message : "Could not load slots.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [turfId, selectedDate, weekday, reloadKey]);
+
+  if (state.status === "loading") return null;
+  // Guests may browse dates and slot availability; booking is blocked at the act.
+  if (state.status === "unauthenticated" || state.status === "error") {
+    return <Redirect href="/(auth)/login" />;
+  }
+  if (state.status === "authenticated" && state.session.user.role === "admin") {
+    return <Redirect href="/(admin)" />;
+  }
+
+  const wholeDayBlock = blocks.find(
+    (block) => block.turfId === turfId && block.date === selectedDate && !block.slotId
+  );
+
+  const slotState = (slot: SlotTemplate): { status: SlotStatus; reason?: string } => {
+    if (bookedSlotIds.includes(slot.id)) return { status: "booked" };
+    const block = blocks.find(
+      (item) =>
+        item.turfId === turfId && item.date === selectedDate && (!item.slotId || item.slotId === slot.id)
+    );
+    if (block) return { status: "blocked", reason: block.reason };
+    if (isPastSlot(selectedDate, slot)) return { status: "past" };
+    return { status: "available" };
+  };
+
+  const header = (
+    <AppBar
+      title="Select Slots"
+      subtitle={turf ? `${turf.name} · ${sport || turf.sports[0]}` : "Choose a date and fixed time slot"}
+      onBack={() => router.back()}
+    />
+  );
+
+  return (
+    <AnimatedScreen
+      scroll
+      padded
+      header={header}
+      footer={
+        <View style={{ gap: spacing.sm }}>
+          <Text
+            style={[
+              typography.bodySm,
+              { color: selectedSlot ? colors.onSurface : colors.onSurfaceMuted },
+            ]}
+          >
+            {selectedSlot
+              ? `${formatDateLong(selectedDate)} · ${slotRange(selectedSlot.startTime, selectedSlot.endTime)}`
+              : "Select a time slot to continue"}
+          </Text>
+          <AppButton
+            label={isGuest ? "Sign in to book" : "Continue"}
+            iconRight="arrow-forward"
+            disabled={!selectedSlot || closedDay}
+            onPress={() => {
+              if (!selectedSlot || !turfId) return;
+              if (isGuest) {
+                setGuestPrompt(true);
+                return;
+              }
+              router.push({
+                pathname: "/booking/summary",
+                params: {
+                  turfId,
+                  sport: sport || turf?.sports[0] || "",
+                  date: selectedDate,
+                  slotId: selectedSlot.id,
+                },
+              });
+            }}
+          />
+        </View>
+      }
+    >
+      <View style={{ paddingTop: spacing.lg }}>
+        {turf ? (
+          <FadeSlideIn offset={8}>
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: spacing.md,
+                padding: spacing.md,
+                backgroundColor: colors.surface,
+                borderRadius: radius.lg,
+                borderWidth: 1,
+                borderColor: colors.outlineVariant,
+              }}
+            >
+              <Image
+                source={getTurfPhoto(turf)}
+                style={{ width: 54, height: 54, borderRadius: radius.md }}
+                resizeMode="cover"
+                accessible={false}
+              />
+              <View style={{ flex: 1 }}>
+                <Text style={[typography.titleMd, { color: colors.onSurface }]}>{turf.name}</Text>
+                <Text
+                  style={[typography.bodySm, { color: colors.onSurfaceMuted, marginTop: 2 }]}
+                  numberOfLines={1}
+                >
+                  {sport || turf.sports[0]} · 1 hour · Free
+                </Text>
+              </View>
+              <Ionicons name="football-outline" size={19} color={colors.primaryAccent} />
+            </View>
+          </FadeSlideIn>
+        ) : null}
+
+        <FadeSlideIn delay={70} offset={8} style={{ marginTop: spacing.xl }}>
+          <SectionHeader title="Choose Date" caption="Book up to 7 days ahead" />
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: spacing.sm, paddingBottom: spacing.xs }}
+          >
+            {dates.map((date) => {
+              const isSelected = date === selectedDate;
+              const dateWeekday = kolkataWeekday(date);
+              const isClosed = !!turf && (!turf.enabled || !turf.openDays.includes(dateWeekday));
+              const isToday = date === getTodayKolkata();
+              return (
+                <Pressable
+                  key={date}
+                  onPress={() => setSelectedDate(date)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isSelected }}
+                  accessibilityLabel={`${formatDateLong(date)}${isClosed ? ", turf closed" : ""}`}
+                  style={({ pressed }) => ({
+                    width: 64,
+                    alignItems: "center",
+                    paddingVertical: spacing.sm,
+                    borderRadius: radius.lg,
+                    borderWidth: 1,
+                    borderColor: isSelected ? colors.primary : colors.outlineVariant,
+                    backgroundColor: isSelected ? colors.primary : colors.surface,
+                    opacity: pressed ? 0.85 : 1,
+                  })}
+                >
+                  <Text
+                    style={[
+                      typography.fine,
+                      {
+                        fontSize: 9.5,
+                        letterSpacing: 0.4,
+                        color: isSelected ? "rgba(255,255,255,0.8)" : colors.onSurfaceMuted,
+                        fontWeight: "600",
+                      },
+                    ]}
+                  >
+                    {isToday ? "TODAY" : formatWeekday(date).toUpperCase()}
+                  </Text>
+                  <Text
+                    style={[
+                      typography.headlineMd,
+                      { color: isSelected ? colors.onPrimary : colors.onSurface, marginTop: 1 },
+                    ]}
+                  >
+                    {formatDayNumber(date)}
+                  </Text>
+                  <Text
+                    style={[
+                      typography.fine,
+                      {
+                        fontSize: 9.5,
+                        color: isSelected
+                          ? "rgba(255,255,255,0.75)"
+                          : isClosed
+                            ? colors.onSurfaceDisabled
+                            : colors.onSurfaceMuted,
+                      },
+                    ]}
+                  >
+                    {isClosed ? "Closed" : formatMonth(date)}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </FadeSlideIn>
+
+        <View style={{ marginTop: spacing.xl }}>
+          <SectionHeader title="Available Time Slots" caption="Fixed one-hour slots" />
+          {loading ? (
+            <View style={{ gap: spacing.sm }}>
+              {[0, 1, 2, 3].map((key) => (
+                <Skeleton key={key} height={62} style={{ borderRadius: radius.lg }} />
+              ))}
+            </View>
+          ) : error ? (
+            <ErrorState message={error} onRetry={() => setReloadKey((key) => key + 1)} />
+          ) : closedDay ? (
+            <Banner
+              tone="warning"
+              message={
+                wholeDayBlock
+                  ? `Turf closed: ${wholeDayBlock.reason}`
+                  : "This turf is closed on the selected day."
+              }
+            />
+          ) : slots.length === 0 ? (
+            <EmptyState
+              icon="time-outline"
+              title="No slots for this date"
+              body="Try another date in the next 7 days."
+            />
+          ) : (
+            <View style={{ gap: spacing.sm }}>
+              {slots.map((slot, index) => {
+                const { status, reason } = slotState(slot);
+                return (
+                  <SlotCard
+                    key={slot.id}
+                    startTime={slot.startTime}
+                    endTime={slot.endTime}
+                    status={status}
+                    reason={reason}
+                    selected={selectedSlot?.id === slot.id}
+                    index={index}
+                    onPress={() => {
+                      setSelectedSlot(slot);
+                      setError("");
+                    }}
+                  />
+                );
+              })}
+            </View>
+          )}
+        </View>
+
+        {error && !loading && slots.length > 0 ? (
+          <Banner tone="error" message={error} style={{ marginTop: spacing.md }} />
+        ) : null}
+      </View>
+
+      <GuestPrompt
+        visible={guestPrompt}
+        onContinue={() => setGuestPrompt(false)}
+        onSignIn={() => {
+          setGuestPrompt(false);
+          void endGuest()
+            .catch(() => undefined)
+            .then(() => router.replace("/(auth)/login"));
+        }}
+      />
+    </AnimatedScreen>
+  );
+}

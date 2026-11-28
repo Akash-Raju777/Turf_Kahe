@@ -1,0 +1,201 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Edit Turf — KAHE TURF Admin</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#14532D',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#166534',
+        'primary-accent': '#15803D',
+        'primary-bright': '#16A34A',
+        'surface': '#FFFFFF',
+        'surface-tint': '#F0FDF4',
+        'surface-container-low': '#F5FFF3',
+        'surface-container': '#DCFCE7',
+        'surface-container-high': '#EAF3E8',
+        'on-surface': '#00210D',
+        'on-surface-variant': '#166534',
+        'on-surface-muted': '#2E6A41',
+        'outline': '#619E71',
+        'outline-variant': '#DCE5DA',
+        'badge-bg': '#DCFCE7',
+        'on-badge': '#14532D',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '14px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Poppins"', 'sans-serif'],
+        'headline': ['"Poppins"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Poppins:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface-tint text-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-[390px] mx-auto bg-surface-tint flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <header class="sticky top-0 z-30 bg-surface border-b border-outline-variant px-page-margin py-md flex items-center justify-between gap-md">
+      <div class="flex items-center gap-sm">
+        <a href="../admin-turfs/AdminTurfs.html" aria-label="Back to Manage Turfs" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-tint border border-outline-variant text-primary hover:bg-surface-container">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+        </a>
+        <div class="flex flex-col">
+          <span class="font-label text-label-sm text-primary-accent" data-design-text-token="label-sm">TURF SETTINGS</span>
+          <h1 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Edit Turf Details</h1>
+        </div>
+      </div>
+      <a href="../admin-availability/AdminAvailability.html" class="font-label text-label-sm text-primary hover:underline" data-design-text-token="label-sm">Calendar</a>
+    </header>
+
+    <main class="flex-1 px-page-margin pt-lg pb-2xl flex flex-col gap-lg">
+
+      <div id="turf-save-banner" class="hidden rounded-lg bg-surface-container border border-primary p-md flex items-center gap-sm text-primary">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check_circle</span>
+        <span class="font-label text-label-md" data-design-text-token="label-md">Turf details updated successfully.</span>
+      </div>
+
+      <!-- Photo Preview & Update -->
+      <section class="bg-surface rounded-xl border border-outline-variant overflow-hidden">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrBg0Uutpkqf2eOdAdz8E__vYAEJ7MSNANaqsFMbyY5WrZB1eFZKQmEIYIk307Ggp0Wf8L2fEMbZkXyZ1bmK59i1PPtzy4pNMObtyFUsLHger-sFbDhbG7mch7PnifLNeDmiVYyTL_YomuzWBOmjrriBeiczN0FfucHCLX_B9FgbMBdpj7z0xCRp7kxvTdED2KosNnzXvhPeOkmoU8VN_QGEYjOXh6CP_W-Lb1YAduun1zA2N0DR-g4krQ" alt="Main Football Arena" class="w-full h-40 object-cover">
+        <div class="p-md flex items-center justify-between">
+          <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Turf Cover Photograph</span>
+          <button type="button" class="inline-flex items-center gap-xs px-md py-xs rounded-md bg-surface-tint border border-outline-variant text-primary font-label text-label-sm hover:bg-surface-container">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">photo_camera</span>
+            <span data-design-text-token="label-sm">Update Photo</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Turf Details Form -->
+      <form id="turf-edit-form" class="bg-surface rounded-xl border border-outline-variant p-lg flex flex-col gap-md">
+        <label class="flex flex-col gap-xs">
+          <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Turf Name</span>
+          <input type="text" value="Main Football Arena" class="w-full rounded-md border border-outline-variant bg-surface px-md py-md font-body text-body-md text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        </label>
+
+        <label class="flex flex-col gap-xs">
+          <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Description</span>
+          <textarea rows="3" class="w-full rounded-md border border-outline-variant bg-surface p-md font-body text-body-sm text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">Full-size synthetic turf pitch with floodlights and campus spectator seating.</textarea>
+        </label>
+
+        <div class="grid grid-cols-2 gap-sm">
+          <label class="flex flex-col gap-xs">
+            <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Opening Time</span>
+            <input type="time" value="06:00" class="w-full rounded-md border border-outline-variant bg-surface px-md py-sm font-body text-body-sm text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          </label>
+          <label class="flex flex-col gap-xs">
+            <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Closing Time</span>
+            <input type="time" value="21:00" class="w-full rounded-md border border-outline-variant bg-surface px-md py-sm font-body text-body-sm text-on-surface focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          </label>
+        </div>
+
+        <!-- Facilities & Amenities Pills -->
+        <div class="flex flex-col gap-xs">
+          <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Facilities &amp; Amenities</span>
+          <div class="flex flex-wrap gap-xs">
+            <button type="button" class="amenity-pill px-md py-xs rounded-full bg-primary text-on-primary font-label text-label-sm">Floodlights</button>
+            <button type="button" class="amenity-pill px-md py-xs rounded-full bg-primary text-on-primary font-label text-label-sm">Parking</button>
+            <button type="button" class="amenity-pill px-md py-xs rounded-full bg-primary text-on-primary font-label text-label-sm">Changing Rooms</button>
+            <button type="button" class="amenity-pill px-md py-xs rounded-full bg-primary text-on-primary font-label text-label-sm">Washrooms</button>
+            <button type="button" class="amenity-pill px-md py-xs rounded-full bg-primary text-on-primary font-label text-label-sm">Drinking Water</button>
+            <button type="button" class="amenity-pill px-md py-xs rounded-full bg-surface-tint border border-outline-variant text-primary font-label text-label-sm">Spectator Seating</button>
+            <button type="button" class="amenity-pill px-md py-xs rounded-full bg-primary text-on-primary font-label text-label-sm">First Aid Kit</button>
+          </div>
+        </div>
+
+        <!-- Enable / Temporarily Disable Toggle -->
+        <div class="flex items-center justify-between pt-sm border-t border-outline-variant">
+          <div class="flex flex-col">
+            <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Turf Active for Booking</span>
+            <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Disable to pause all new student bookings</span>
+          </div>
+          <input type="checkbox" checked aria-label="Enable turf for booking" class="w-5 h-5 rounded border-outline text-primary focus:ring-primary">
+        </div>
+
+        <button type="submit" class="w-full inline-flex items-center justify-center gap-sm px-xl py-md rounded-md bg-primary text-on-primary font-label text-label-lg hover:bg-primary-hover">
+          <span data-design-text-token="label-lg">Save Turf Changes</span>
+        </button>
+      </form>
+
+    </main>
+
+  </div>
+
+  <script>
+    document.querySelectorAll('.amenity-pill').forEach((pill) => {
+      pill.addEventListener('click', () => {
+        const isActive = pill.classList.contains('bg-primary');
+        pill.className = isActive
+          ? 'amenity-pill px-md py-xs rounded-full bg-surface-tint border border-outline-variant text-primary font-label text-label-sm'
+          : 'amenity-pill px-md py-xs rounded-full bg-primary text-on-primary font-label text-label-sm';
+      });
+    });
+
+    document.getElementById('turf-edit-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      document.getElementById('turf-save-banner').classList.remove('hidden');
+    });
+  </script>
+
+
+</body></html>

@@ -1,0 +1,309 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Home — KAHE TURF</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#14532D',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#166534',
+        'primary-accent': '#15803D',
+        'primary-bright': '#16A34A',
+        'surface': '#FFFFFF',
+        'surface-tint': '#F0FDF4',
+        'surface-container-low': '#F5FFF3',
+        'surface-container': '#DCFCE7',
+        'surface-container-high': '#EAF3E8',
+        'on-surface': '#00210D',
+        'on-surface-variant': '#166534',
+        'on-surface-muted': '#2E6A41',
+        'outline': '#619E71',
+        'outline-variant': '#DCE5DA',
+        'badge-bg': '#DCFCE7',
+        'on-badge': '#14532D',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '14px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Poppins"', 'sans-serif'],
+        'headline': ['"Poppins"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Poppins:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface-tint text-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-[390px] mx-auto bg-surface-tint flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Clean White Top Header -->
+    <header class="sticky top-0 z-30 bg-surface border-b border-outline-variant px-page-margin py-md flex items-center justify-between gap-md">
+      <div class="flex items-center gap-sm">
+        <span class="w-9 h-9 rounded-md bg-primary text-on-primary flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">sports_soccer</span>
+        </span>
+        <div class="flex flex-col">
+          <span class="font-label text-label-sm text-primary-accent tracking-wide" data-design-text-token="label-sm">KAHE TURF</span>
+          <h1 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Good Morning, Arjun</h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-sm shrink-0">
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Notifications, 2 unread" class="relative inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-tint border border-outline-variant text-primary hover:bg-surface-container transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+          <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" aria-hidden="true" class="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-primary-bright ring-2 ring-surface"></span>
+        </button>
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrA1-JdSPczq3ynUvJksXDN_CMgizMkrc6R4h5-Em_63O2aPwFad8NzgwQdnN6UjR_dOutnwh4AO6rTNqm-HD40cMrQp8xkR0pTwnqgMEW52cnwxUL7wjnkEtljoSWOA0fauagWxIEgPjKfxvmSDB0Fc_fU0x5kg_8KSZ92UZX-J7j1aJgngsbNVs316gAwD3mOzmHmn3HIkbvp2d_AE_I0X14SppUFiW1nqOfHa9Llr80-8W6Hn" alt="Arjun Karthik profile avatar" class="w-10 h-10 rounded-full object-cover border border-outline-variant shrink-0">
+      </div>
+    </header>
+
+    <!-- Scrollable Main Content -->
+    <main class="flex-1 px-page-margin pt-lg pb-24 flex flex-col gap-lg">
+
+      <!-- Compact Hero Promotional Banner -->
+      <section class="relative rounded-xl overflow-hidden border border-outline-variant shadow-[0_6px_20px_rgba(20,83,45,0.08)]">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrDru1_7nU9fvzINyhzVZsuFDFYu0IC804f2GWLszLt5gHUAINjokRgv75i4GZ2x8iyB45AmuSso1k_-YGktKDOIUs8fsPlPI-G9HEe9Lk-9cWddxKbGPN21_IvNq8O8aCrrXAXPNb9hSyFHW0EByFWM6ZqqkHRftMmCYrjsS7xvQ3VPcLDyKkqfnj2ze4cm1jVPiI1zza688jpqdTZRD41PWYZH91l0tJTiMTMZ76vE8nlNRCIwu3j_d3s" alt="Floodlit KAHE sports turf pitch at dusk" class="w-full h-40 object-cover">
+        <div class="absolute inset-0 bg-primary/65 flex flex-col justify-end p-lg gap-xs">
+          <h2 class="font-headline text-headline-md text-on-primary text-balance" data-design-text-token="headline-md">
+            Your Game. Your Turf. Your Time.
+          </h2>
+          <div class="flex items-center justify-between gap-md">
+            <p class="font-body text-body-sm text-on-primary/90 text-pretty" data-design-text-token="body-sm">
+              Instant slot booking across KAHE campus arenas.
+            </p>
+            <a href="#our-turfs" class="shrink-0 inline-flex items-center gap-xs px-md py-sm rounded-md bg-surface text-primary font-label text-label-md hover:bg-surface-tint transition-colors duration-state-change">
+              <span data-design-text-token="label-md">Explore Turfs</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Our Turfs Section (Horizontal Swipeable Carousel) -->
+      <section id="our-turfs" class="flex flex-col gap-md">
+        <div class="flex items-center justify-between">
+          <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Our Turfs</h2>
+          <span class="font-label text-label-sm text-on-surface-muted tabular-nums" data-design-text-token="label-sm">3 Facilities</span>
+        </div>
+
+        <!-- Horizontal Carousel with Peek -->
+        <div id="turf-carousel" class="flex items-stretch gap-md overflow-x-auto snap-x snap-mandatory -mx-page-margin px-page-margin pb-xs [scrollbar-width:none] [&amp;::-webkit-scrollbar]:hidden">
+          <!-- Turf Card 1 -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="w-[292px] shrink-0 snap-start bg-surface rounded-xl border border-outline-variant overflow-hidden shadow-[0_6px_20px_rgba(20,83,45,0.07)] flex flex-col">
+            <a href="../turf-details/TurfDetails.html" class="relative h-40 w-full bg-surface-container block overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBg0Uutpkqf2eOdAdz8E__vYAEJ7MSNANaqsFMbyY5WrZB1eFZKQmEIYIk307Ggp0Wf8L2fEMbZkXyZ1bmK59i1PPtzy4pNMObtyFUsLHger-sFbDhbG7mch7PnifLNeDmiVYyTL_YomuzWBOmjrriBeiczN0FfucHCLX_B9FgbMBdpj7z0xCRp7kxvTdED2KosNnzXvhPeOkmoU8VN_QGEYjOXh6CP_W-Lb1YAduun1zA2N0DR-g4krQ" alt="KAHE Main Arena 7-a-side Football Turf" class="w-full h-full object-cover">
+              <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" class="absolute top-3 left-3 inline-flex items-center gap-xs px-md py-xs rounded-full bg-badge-bg text-on-badge font-label text-label-sm border border-outline-variant">
+                <span class="w-2 h-2 rounded-full bg-primary-bright" aria-hidden="true"></span>
+                <span data-design-text-token="label-sm">Available Today</span>
+              </span>
+            </a>
+            <div class="p-lg flex flex-col gap-md flex-1">
+              <header class="flex items-start justify-between gap-sm">
+                <div>
+                  <h3 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">KAHE Main Arena Turf</h3>
+                  <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">North Campus · Gate 2</p>
+                </div>
+              </header>
+              <footer class="flex items-center justify-between gap-sm pt-sm border-t border-outline-variant mt-auto">
+                <span class="font-label text-label-sm text-primary-accent tabular-nums" data-design-text-token="label-sm">Next: 5:00 PM</span>
+                <a href="../turf-details/TurfDetails.html" class="shrink-0 inline-flex items-center justify-center px-lg py-sm rounded-md bg-primary text-on-primary font-label text-label-md hover:bg-primary-hover transition-colors duration-state-change">
+                  <span data-design-text-token="label-md">Book Now</span>
+                </a>
+              </footer>
+            </div>
+          </article>
+
+          <!-- Turf Card 2 -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="w-[292px] shrink-0 snap-start bg-surface rounded-xl border border-outline-variant overflow-hidden shadow-[0_6px_20px_rgba(20,83,45,0.07)] flex flex-col">
+            <a href="../turf-details/TurfDetails.html" class="relative h-40 w-full bg-surface-container block overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBtjLHU7LM5rgWQJ0lufno9fzWBxY3GZpinI3pikU8QLau5goCuaw0dcv-G0-LhVDWp2yQOcoNkNwmdvZ3tFKUTZSCeHU3koCakA0BEr8lTOIUD-xk5PAT_bS3RQq0KlqQ-Fu4N7EDYD_C6nnuceKXYsTI3rhi-57jgV3NsorPfKnxVE3uI1CEQnGrx5gYiV4ACzb5Sc9gzjsDBm27onOMhBFcm2OMbjtcDMwJTPKrjccnNqpPAOKHScw" alt="KAHE Box Cricket &amp; Multi-Sport Turf" class="w-full h-full object-cover">
+              <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" class="absolute top-3 left-3 inline-flex items-center gap-xs px-md py-xs rounded-full bg-badge-bg text-on-badge font-label text-label-sm border border-outline-variant">
+                <span class="w-2 h-2 rounded-full bg-primary-bright" aria-hidden="true"></span>
+                <span data-design-text-token="label-sm">Available Today</span>
+              </span>
+            </a>
+            <div class="p-lg flex flex-col gap-md flex-1">
+              <header class="flex items-start justify-between gap-sm">
+                <div>
+                  <h3 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">KAHE Box Cricket Cage</h3>
+                  <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">East Wing · Netted</p>
+                </div>
+              </header>
+              <footer class="flex items-center justify-between gap-sm pt-sm border-t border-outline-variant mt-auto">
+                <span class="font-label text-label-sm text-primary-accent tabular-nums" data-design-text-token="label-sm">Next: 4:00 PM</span>
+                <a href="../turf-details/TurfDetails.html" class="shrink-0 inline-flex items-center justify-center px-lg py-sm rounded-md bg-primary text-on-primary font-label text-label-md hover:bg-primary-hover transition-colors duration-state-change">
+                  <span data-design-text-token="label-md">Book Now</span>
+                </a>
+              </footer>
+            </div>
+          </article>
+
+          <!-- Turf Card 3 -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="w-[292px] shrink-0 snap-start bg-surface rounded-xl border border-outline-variant overflow-hidden shadow-[0_6px_20px_rgba(20,83,45,0.07)] flex flex-col">
+            <a href="../turf-details/TurfDetails.html" class="relative h-40 w-full bg-surface-container block overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCJrcdhgfpQYh2PCt9hwinWU7-3UStMmk8xaMcYQjbeone96sL9tNE-ETkRWncAU2lk0MNLVBf-_f2I43U8sR4HA-z5AhKOjcynsAgJCwFwTjoDabgWH5q70E4suhmJlKNC_HrM6PmLUMNJ81d--AudgWOf01nw-o8y-rPJWtr8_A6HwdOYL7FJvygrJ1gojO75vWtjfEJywydjBj-bxjyaJ-8nX9mOUv4hnjWhiUVfamj6JcfTjM8q-hCRAJI" alt="KAHE Indoor Badminton Synthetic Courts" class="w-full h-full object-cover">
+              <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" class="absolute top-3 left-3 inline-flex items-center gap-xs px-md py-xs rounded-full bg-badge-bg text-on-badge font-label text-label-sm border border-outline-variant">
+                <span class="w-2 h-2 rounded-full bg-primary-bright" aria-hidden="true"></span>
+                <span data-design-text-token="label-sm">Available Today</span>
+              </span>
+            </a>
+            <div class="p-lg flex flex-col gap-md flex-1">
+              <header class="flex items-start justify-between gap-sm">
+                <div>
+                  <h3 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Indoor Badminton Hall</h3>
+                  <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Sports Complex · 4 Courts</p>
+                </div>
+              </header>
+              <footer class="flex items-center justify-between gap-sm pt-sm border-t border-outline-variant mt-auto">
+                <span class="font-label text-label-sm text-primary-accent tabular-nums" data-design-text-token="label-sm">Next: 3:30 PM</span>
+                <a href="../turf-details/TurfDetails.html" class="shrink-0 inline-flex items-center justify-center px-lg py-sm rounded-md bg-primary text-on-primary font-label text-label-md hover:bg-primary-hover transition-colors duration-state-change">
+                  <span data-design-text-token="label-md">Book Now</span>
+                </a>
+              </footer>
+            </div>
+          </article>
+        </div>
+
+        <!-- Subtle Carousel Pagination Dots & 1 of 3 Indicator -->
+        <div class="flex items-center justify-between px-xs">
+          <div class="flex items-center gap-xs" aria-hidden="true">
+            <span class="carousel-dot w-5 h-1.5 rounded-full bg-primary transition-colors duration-state-change"></span>
+            <span class="carousel-dot w-1.5 h-1.5 rounded-full bg-outline-variant transition-colors duration-state-change"></span>
+            <span class="carousel-dot w-1.5 h-1.5 rounded-full bg-outline-variant transition-colors duration-state-change"></span>
+          </div>
+          <span id="carousel-counter" class="font-label text-label-sm text-on-surface-muted tabular-nums" data-design-text-token="label-sm">1 of 3</span>
+        </div>
+      </section>
+
+      <!-- Upcoming Booking Reminder -->
+      <section>
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface rounded-lg border border-outline-variant p-md shadow-[0_4px_16px_rgba(20,83,45,0.05)] flex items-center justify-between gap-md">
+          <div class="flex items-center gap-md">
+            <span class="w-10 h-10 rounded-md bg-surface-container flex items-center justify-center text-primary shrink-0">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">event_available</span>
+            </span>
+            <div>
+              <p class="font-label text-label-sm text-primary-accent" data-design-text-token="label-sm">UPCOMING REMINDER</p>
+              <p class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Main Arena · 6:00 PM</p>
+            </div>
+          </div>
+          <a href="../booking-confirmation/BookingConfirmation.html" class="font-label text-label-md text-primary underline underline-offset-2 shrink-0" data-design-text-token="label-md">
+            QR Ticket
+          </a>
+        </article>
+      </section>
+
+    </main>
+
+    <!-- Fixed 5-Tab Customer Bottom Navigation -->
+    <nav data-component-id="tabs-with-icon" data-component-type="tabs" data-component-variant="with-icon" aria-label="Primary navigation" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] z-40 bg-surface border-t border-outline-variant px-xs py-sm grid grid-cols-5 items-center">
+      <a href="../customer-home/CustomerHome.html" aria-current="page" class="flex flex-col items-center gap-xs py-xs text-primary">
+        <span class="px-md py-xs rounded-full bg-surface-container">
+          <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">home</span>
+        </span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Home</span>
+      </a>
+      <a href="../booking-confirmation/BookingConfirmation.html" class="flex flex-col items-center gap-xs py-xs text-on-surface-muted hover:text-primary">
+        <span class="px-md py-xs rounded-full">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">event_available</span>
+        </span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Bookings</span>
+      </a>
+      <a href="../booking-confirmation/BookingConfirmation.html" class="flex flex-col items-center gap-xs py-xs text-on-surface-muted hover:text-primary">
+        <span class="px-md py-xs rounded-full">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">qr_code_2</span>
+        </span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">QR Ticket</span>
+      </a>
+      <a href="../login/Login.html" class="flex flex-col items-center gap-xs py-xs text-on-surface-muted hover:text-primary">
+        <span class="px-md py-xs rounded-full">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">person</span>
+        </span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Profile</span>
+      </a>
+      <a href="#support" class="flex flex-col items-center gap-xs py-xs text-on-surface-muted hover:text-primary">
+        <span class="px-md py-xs rounded-full">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">support_agent</span>
+        </span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Support</span>
+      </a>
+    </nav>
+
+  </div>
+
+  <script>
+    const carousel = document.getElementById('turf-carousel');
+    const counter = document.getElementById('carousel-counter');
+    const dots = document.querySelectorAll('.carousel-dot');
+    if (carousel && counter && dots.length) {
+      carousel.addEventListener('scroll', () => {
+        const index = Math.min(2, Math.max(0, Math.round(carousel.scrollLeft / 304)));
+        counter.textContent = `${index + 1} of 3`;
+        dots.forEach((dot, i) => {
+          dot.className = i === index
+            ? 'carousel-dot w-5 h-1.5 rounded-full bg-primary transition-colors duration-state-change'
+            : 'carousel-dot w-1.5 h-1.5 rounded-full bg-outline-variant transition-colors duration-state-change';
+        });
+      }, { passive: true });
+    }
+  </script>
+
+
+</body></html>

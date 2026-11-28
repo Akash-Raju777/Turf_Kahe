@@ -1,0 +1,410 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard — KAHE TURF</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#14532D',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#166534',
+        'primary-accent': '#15803D',
+        'primary-bright': '#16A34A',
+        'surface': '#FFFFFF',
+        'surface-tint': '#F0FDF4',
+        'surface-container-low': '#F5FFF3',
+        'surface-container': '#DCFCE7',
+        'surface-container-high': '#EAF3E8',
+        'on-surface': '#00210D',
+        'on-surface-variant': '#166534',
+        'on-surface-muted': '#2E6A41',
+        'outline': '#619E71',
+        'outline-variant': '#DCE5DA',
+        'badge-bg': '#DCFCE7',
+        'on-badge': '#14532D',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '14px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Poppins"', 'sans-serif'],
+        'headline': ['"Poppins"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Poppins:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface-tint text-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-[390px] mx-auto bg-surface-tint flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Clean White Admin Top Header -->
+    <header class="sticky top-0 z-30 bg-surface border-b border-outline-variant px-page-margin py-md flex items-center justify-between gap-md">
+      <div class="flex items-center gap-sm">
+        <span class="w-9 h-9 rounded-md bg-primary text-on-primary flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">sports_soccer</span>
+        </span>
+        <div class="flex flex-col">
+          <span class="font-label text-label-sm text-primary-accent tracking-wide" data-design-text-token="label-sm">KAHE TURF ADMIN</span>
+          <h1 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Good Morning, Admin</h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-sm shrink-0">
+        <a href="../admin-notifications/AdminNotifications.html" aria-label="Notifications, 3 unread" class="relative inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-tint border border-outline-variant text-primary hover:bg-surface-container transition-colors duration-state-change focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+          <span aria-hidden="true" class="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-primary-bright ring-2 ring-surface"></span>
+        </a>
+        <a href="../admin-profile/AdminProfile.html" aria-label="Admin Profile" class="shrink-0 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrA1-JdSPczq3ynUvJksXDN_CMgizMkrc6R4h5-Em_63O2aPwFad8NzgwQdnN6UjR_dOutnwh4AO6rTNqm-HD40cMrQp8xkR0pTwnqgMEW52cnwxUL7wjnkEtljoSWOA0fauagWxIEgPjKfxvmSDB0Fc_fU0x5kg_8KSZ92UZX-J7j1aJgngsbNVs316gAwD3mOzmHmn3HIkbvp2d_AE_I0X14SppUFiW1nqOfHa9Llr80-8W6Hn" alt="Admin profile avatar" class="w-10 h-10 rounded-full object-cover border border-outline-variant">
+        </a>
+      </div>
+    </header>
+
+    <!-- Main Dashboard Content -->
+    <main class="flex-1 px-page-margin pt-lg pb-24 flex flex-col gap-xl">
+
+      <!-- Compact System State Preview Bar -->
+      <section aria-label="Dashboard state preview" class="flex items-center justify-between gap-sm">
+        <span class="font-label text-label-sm text-on-surface-muted shrink-0" data-design-text-token="label-sm">Thu, 26 Nov 2026</span>
+        <div class="flex items-center gap-xs">
+          <button type="button" data-view="normal" class="dash-state-btn px-sm py-xs rounded-full bg-primary text-on-primary font-label text-label-sm">Live</button>
+          <button type="button" data-view="loading" class="dash-state-btn px-sm py-xs rounded-full bg-surface border border-outline-variant text-primary font-label text-label-sm">Loading</button>
+          <button type="button" data-view="empty" class="dash-state-btn px-sm py-xs rounded-full bg-surface border border-outline-variant text-primary font-label text-label-sm">Empty</button>
+          <button type="button" data-view="error" class="dash-state-btn px-sm py-xs rounded-full bg-surface border border-outline-variant text-primary font-label text-label-sm">Error</button>
+        </div>
+      </section>
+
+      <!-- Loading State -->
+      <section id="dash-loading" class="hidden flex flex-col gap-md" aria-live="polite">
+        <div class="grid grid-cols-2 gap-md">
+          <div class="h-24 rounded-lg bg-surface border border-outline-variant p-md animate-pulse flex flex-col justify-between">
+            <div class="h-3 w-24 rounded bg-surface-container"></div>
+            <div class="h-6 w-12 rounded bg-surface-container"></div>
+          </div>
+          <div class="h-24 rounded-lg bg-surface border border-outline-variant p-md animate-pulse flex flex-col justify-between">
+            <div class="h-3 w-24 rounded bg-surface-container"></div>
+            <div class="h-6 w-12 rounded bg-surface-container"></div>
+          </div>
+        </div>
+        <div class="h-36 rounded-lg bg-surface border border-outline-variant p-md animate-pulse flex flex-col gap-sm">
+          <div class="h-4 w-40 rounded bg-surface-container"></div>
+          <div class="h-12 w-full rounded bg-surface-tint"></div>
+          <div class="h-12 w-full rounded bg-surface-tint"></div>
+        </div>
+      </section>
+
+      <!-- Network Error State -->
+      <section id="dash-error" class="hidden bg-surface rounded-xl border border-outline-variant p-xl text-center flex flex-col items-center gap-md">
+        <span class="w-12 h-12 rounded-full bg-surface-container text-primary flex items-center justify-center">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">wifi_off</span>
+        </span>
+        <div class="flex flex-col gap-xs">
+          <h2 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Unable to Load Dashboard</h2>
+          <p class="font-body text-body-sm text-on-surface-muted text-pretty" data-design-text-token="body-sm">
+            Could not fetch today&#39;s bookings. Check your campus connection and try again.
+          </p>
+        </div>
+        <button type="button" onclick="setDashView(&#39;normal&#39;)" class="px-xl py-sm rounded-md bg-primary text-on-primary font-label text-label-md hover:bg-primary-hover">
+          Retry Connection
+        </button>
+      </section>
+
+      <!-- Normal Live Dashboard -->
+      <div id="dash-normal" class="flex flex-col gap-xl">
+
+        <!-- 4 Key Today Statistics Cards (No Monthly Total, No Revenue) -->
+        <section aria-label="Today&#39;s statistics" class="grid grid-cols-2 gap-md">
+          <div class="bg-surface rounded-lg border border-outline-variant p-md shadow-[0_4px_14px_rgba(20,83,45,0.05)] flex flex-col gap-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Today&#39;s Bookings</span>
+              <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">event_available</span>
+            </div>
+            <span class="font-headline text-headline-lg text-primary tabular-nums" data-design-text-token="headline-lg">14</span>
+            <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Across 3 turfs</span>
+          </div>
+
+          <div class="bg-surface rounded-lg border border-outline-variant p-md shadow-[0_4px_14px_rgba(20,83,45,0.05)] flex flex-col gap-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Today&#39;s Attendance</span>
+              <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">how_to_reg</span>
+            </div>
+            <span class="font-headline text-headline-lg text-primary tabular-nums" data-design-text-token="headline-lg">9 / 14</span>
+            <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Checked in via QR</span>
+          </div>
+
+          <div class="bg-surface rounded-lg border border-outline-variant p-md shadow-[0_4px_14px_rgba(20,83,45,0.05)] flex flex-col gap-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Active Turfs</span>
+              <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">stadium</span>
+            </div>
+            <span class="font-headline text-headline-lg text-primary tabular-nums" data-design-text-token="headline-lg">3 / 3</span>
+            <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">All arenas open</span>
+          </div>
+
+          <div class="bg-surface rounded-lg border border-outline-variant p-md shadow-[0_4px_14px_rgba(20,83,45,0.05)] flex flex-col gap-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Upcoming Today</span>
+              <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">schedule</span>
+            </div>
+            <span class="font-headline text-headline-lg text-primary tabular-nums" data-design-text-token="headline-lg">5</span>
+            <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Remaining slots</span>
+          </div>
+        </section>
+
+        <!-- Today's Booking Schedule -->
+        <section class="flex flex-col gap-md">
+          <div class="flex items-center justify-between">
+            <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Today&#39;s Booking Schedule</h2>
+            <a href="../admin-bookings/AdminBookings.html" class="font-label text-label-md text-primary hover:text-primary-hover" data-design-text-token="label-md">See All</a>
+          </div>
+
+          <!-- Empty Today State (hidden unless toggled) -->
+          <div id="dash-empty-schedule" class="hidden bg-surface rounded-xl border border-outline-variant p-xl text-center flex flex-col items-center gap-sm">
+            <span class="w-11 h-11 rounded-full bg-surface-container text-primary flex items-center justify-center">
+              <span class="material-symbols-outlined text-[22px]" aria-hidden="true">event_busy</span>
+            </span>
+            <h3 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">No Bookings Today</h3>
+            <p class="font-body text-body-sm text-on-surface-muted text-pretty" data-design-text-token="body-sm">
+              There are no student turf reservations scheduled for today.
+            </p>
+            <a href="../admin-availability/AdminAvailability.html" class="mt-xs px-lg py-sm rounded-md bg-surface-container text-primary font-label text-label-md">
+              Manage Availability
+            </a>
+          </div>
+
+          <!-- Chronological Schedule Cards -->
+          <div id="dash-schedule-list" class="flex flex-col gap-sm">
+            <a href="../admin-booking-details/AdminBookingDetails.html" class="bg-surface rounded-lg border border-outline-variant p-md flex items-center justify-between gap-md hover:bg-surface-container-low transition-colors duration-state-change">
+              <div class="flex flex-col gap-xs">
+                <span class="font-label text-label-sm text-primary tabular-nums" data-design-text-token="label-sm">06:00 AM – 07:00 AM</span>
+                <span class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Karthik Subramanian</span>
+                <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">23CS042 • Main Football Arena</span>
+              </div>
+              <span class="shrink-0 px-md py-xs rounded-full bg-primary text-on-primary font-label text-label-sm" data-design-text-token="label-sm">Checked In</span>
+            </a>
+
+            <a href="../admin-booking-details/AdminBookingDetails.html" class="bg-surface rounded-lg border border-outline-variant p-md flex items-center justify-between gap-md hover:bg-surface-container-low transition-colors duration-state-change">
+              <div class="flex flex-col gap-xs">
+                <span class="font-label text-label-sm text-primary tabular-nums" data-design-text-token="label-sm">07:00 AM – 08:00 AM</span>
+                <span class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Priyadharshini R.</span>
+                <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">22EC108 • Indoor Badminton Hall</span>
+              </div>
+              <span class="shrink-0 px-md py-xs rounded-full bg-surface-container text-primary font-label text-label-sm" data-design-text-token="label-sm">Booked</span>
+            </a>
+
+            <a href="../admin-booking-details/AdminBookingDetails.html" class="bg-surface rounded-lg border border-outline-variant p-md flex items-center justify-between gap-md hover:bg-surface-container-low transition-colors duration-state-change">
+              <div class="flex flex-col gap-xs">
+                <span class="font-label text-label-sm text-primary tabular-nums" data-design-text-token="label-sm">08:00 AM – 09:00 AM</span>
+                <span class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Naveen Kumar S.</span>
+                <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">24ME019 • Cricket Box Turf</span>
+              </div>
+              <span class="shrink-0 px-md py-xs rounded-full bg-surface-tint border border-outline-variant text-on-surface-muted font-label text-label-sm" data-design-text-token="label-sm">No Show</span>
+            </a>
+
+            <a href="../admin-booking-details/AdminBookingDetails.html" class="bg-surface rounded-lg border border-outline-variant p-md flex items-center justify-between gap-md hover:bg-surface-container-low transition-colors duration-state-change">
+              <div class="flex flex-col gap-xs">
+                <span class="font-label text-label-sm text-primary tabular-nums" data-design-text-token="label-sm">04:00 PM – 05:00 PM</span>
+                <span class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Divya Bharathi M.</span>
+                <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">23IT067 • Indoor Badminton Hall</span>
+              </div>
+              <span class="shrink-0 px-md py-xs rounded-full bg-surface-tint border border-outline-variant text-on-surface-muted font-label text-label-sm" data-design-text-token="label-sm">Cancelled</span>
+            </a>
+          </div>
+        </section>
+
+        <!-- Turf Overview (3 College Turfs) -->
+        <section class="flex flex-col gap-md">
+          <div class="flex items-center justify-between">
+            <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Turf Overview</h2>
+            <a href="../admin-turfs/AdminTurfs.html" class="font-label text-label-md text-primary hover:text-primary-hover" data-design-text-token="label-md">View All Turfs</a>
+          </div>
+
+          <div class="flex flex-col gap-sm">
+            <a href="../admin-turfs/AdminTurfs.html" class="bg-surface rounded-lg border border-outline-variant p-sm flex items-center gap-md hover:bg-surface-container-low transition-colors duration-state-change">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBg0Uutpkqf2eOdAdz8E__vYAEJ7MSNANaqsFMbyY5WrZB1eFZKQmEIYIk307Ggp0Wf8L2fEMbZkXyZ1bmK59i1PPtzy4pNMObtyFUsLHger-sFbDhbG7mch7PnifLNeDmiVYyTL_YomuzWBOmjrriBeiczN0FfucHCLX_B9FgbMBdpj7z0xCRp7kxvTdED2KosNnzXvhPeOkmoU8VN_QGEYjOXh6CP_W-Lb1YAduun1zA2N0DR-g4krQ" alt="KAHE Main Football Arena" class="w-16 h-16 rounded-md object-cover shrink-0">
+              <div class="flex-1 min-w-0 flex flex-col gap-xs">
+                <span class="font-headline text-title-md text-on-surface truncate" data-design-text-token="title-md">Main Football Arena</span>
+                <span class="font-body text-body-sm text-on-surface-muted tabular-nums" data-design-text-token="body-sm">6 bookings today</span>
+              </div>
+              <span class="shrink-0 px-sm py-xs rounded-full bg-surface-container text-primary font-label text-label-sm" data-design-text-token="label-sm">Open</span>
+            </a>
+
+            <a href="../admin-turfs/AdminTurfs.html" class="bg-surface rounded-lg border border-outline-variant p-sm flex items-center gap-md hover:bg-surface-container-low transition-colors duration-state-change">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBtjLHU7LM5rgWQJ0lufno9fzWBxY3GZpinI3pikU8QLau5goCuaw0dcv-G0-LhVDWp2yQOcoNkNwmdvZ3tFKUTZSCeHU3koCakA0BEr8lTOIUD-xk5PAT_bS3RQq0KlqQ-Fu4N7EDYD_C6nnuceKXYsTI3rhi-57jgV3NsorPfKnxVE3uI1CEQnGrx5gYiV4ACzb5Sc9gzjsDBm27onOMhBFcm2OMbjtcDMwJTPKrjccnNqpPAOKHScw" alt="KAHE Cricket Box Turf" class="w-16 h-16 rounded-md object-cover shrink-0">
+              <div class="flex-1 min-w-0 flex flex-col gap-xs">
+                <span class="font-headline text-title-md text-on-surface truncate" data-design-text-token="title-md">Cricket Box Turf</span>
+                <span class="font-body text-body-sm text-on-surface-muted tabular-nums" data-design-text-token="body-sm">4 bookings today</span>
+              </div>
+              <span class="shrink-0 px-sm py-xs rounded-full bg-surface-container text-primary font-label text-label-sm" data-design-text-token="label-sm">Open</span>
+            </a>
+
+            <a href="../admin-turfs/AdminTurfs.html" class="bg-surface rounded-lg border border-outline-variant p-sm flex items-center gap-md hover:bg-surface-container-low transition-colors duration-state-change">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCJrcdhgfpQYh2PCt9hwinWU7-3UStMmk8xaMcYQjbeone96sL9tNE-ETkRWncAU2lk0MNLVBf-_f2I43U8sR4HA-z5AhKOjcynsAgJCwFwTjoDabgWH5q70E4suhmJlKNC_HrM6PmLUMNJ81d--AudgWOf01nw-o8y-rPJWtr8_A6HwdOYL7FJvygrJ1gojO75vWtjfEJywydjBj-bxjyaJ-8nX9mOUv4hnjWhiUVfamj6JcfTjM8q-hCRAJI" alt="KAHE Indoor Badminton Hall" class="w-16 h-16 rounded-md object-cover shrink-0">
+              <div class="flex-1 min-w-0 flex flex-col gap-xs">
+                <span class="font-headline text-title-md text-on-surface truncate" data-design-text-token="title-md">Indoor Badminton Hall</span>
+                <span class="font-body text-body-sm text-on-surface-muted tabular-nums" data-design-text-token="body-sm">4 bookings today</span>
+              </div>
+              <span class="shrink-0 px-sm py-xs rounded-full bg-surface-container text-primary font-label text-label-sm" data-design-text-token="label-sm">Open</span>
+            </a>
+          </div>
+        </section>
+
+        <!-- Upcoming Bookings Preview -->
+        <section class="flex flex-col gap-md">
+          <div class="flex items-center justify-between">
+            <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Upcoming Bookings</h2>
+            <a href="../admin-bookings/AdminBookings.html" class="font-label text-label-md text-primary hover:text-primary-hover" data-design-text-token="label-md">View All</a>
+          </div>
+
+          <div class="bg-surface rounded-lg border border-outline-variant p-md flex flex-col gap-md">
+            <a href="../admin-booking-details/AdminBookingDetails.html" class="flex items-center justify-between gap-sm">
+              <div class="flex flex-col gap-xs">
+                <span class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Arjun Venkatesh • 23CS015</span>
+                <span class="font-body text-body-sm text-on-surface-muted tabular-nums" data-design-text-token="body-sm">Tomorrow, 06:00 AM • Main Football Arena</span>
+              </div>
+              <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">chevron_right</span>
+            </a>
+            <div class="border-t border-outline-variant pt-md">
+              <a href="../admin-booking-details/AdminBookingDetails.html" class="flex items-center justify-between gap-sm">
+                <div class="flex flex-col gap-xs">
+                  <span class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Keerthana M. • 22BT031</span>
+                  <span class="font-body text-body-sm text-on-surface-muted tabular-nums" data-design-text-token="body-sm">Tomorrow, 07:00 AM • Indoor Badminton Hall</span>
+                </div>
+                <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">chevron_right</span>
+              </a>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- Fixed 5-Item Admin Bottom Navigation -->
+    <nav aria-label="Admin navigation" class="sticky bottom-0 z-30 bg-surface border-t border-outline-variant px-xs pt-xs pb-sm">
+      <div class="grid grid-cols-5 items-end">
+        <a href="../admin-dashboard/AdminDashboard.html" aria-current="page" class="flex flex-col items-center gap-xs py-xs text-primary">
+          <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">dashboard</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Dashboard</span>
+        </a>
+        <a href="../admin-bookings/AdminBookings.html" class="flex flex-col items-center gap-xs py-xs text-on-surface-muted hover:text-primary">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">event_available</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Bookings</span>
+        </a>
+        <a href="../admin-qr-scanner/AdminQrScanner.html" class="flex flex-col items-center gap-xs pb-xs text-primary">
+          <span class="w-12 h-12 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-[0_4px_14px_rgba(20,83,45,0.28)] -mt-5 border-2 border-surface">
+            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">qr_code_scanner</span>
+          </span>
+          <span class="font-label text-label-sm text-primary" data-design-text-token="label-sm">Scan QR</span>
+        </a>
+        <a href="../admin-turfs/AdminTurfs.html" class="flex flex-col items-center gap-xs py-xs text-on-surface-muted hover:text-primary">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">stadium</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Turfs</span>
+        </a>
+        <a href="../admin-more/AdminMore.html" class="flex flex-col items-center gap-xs py-xs text-on-surface-muted hover:text-primary">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">menu</span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">More</span>
+        </a>
+      </div>
+    </nav>
+
+  </div>
+
+  <script>
+    const dashNormal = document.getElementById('dash-normal');
+    const dashLoading = document.getElementById('dash-loading');
+    const dashError = document.getElementById('dash-error');
+    const dashEmptySchedule = document.getElementById('dash-empty-schedule');
+    const dashScheduleList = document.getElementById('dash-schedule-list');
+    const stateBtns = document.querySelectorAll('.dash-state-btn');
+
+    function setDashView(view) {
+      stateBtns.forEach((btn) => {
+        const active = btn.dataset.view === view;
+        btn.className = active
+          ? 'dash-state-btn px-sm py-xs rounded-full bg-primary text-on-primary font-label text-label-sm'
+          : 'dash-state-btn px-sm py-xs rounded-full bg-surface border border-outline-variant text-primary font-label text-label-sm';
+      });
+
+      dashNormal.classList.add('hidden');
+      dashLoading.classList.add('hidden');
+      dashError.classList.add('hidden');
+      dashEmptySchedule.classList.add('hidden');
+      dashScheduleList.classList.remove('hidden');
+
+      if (view === 'loading') {
+        dashLoading.classList.remove('hidden');
+      } else if (view === 'error') {
+        dashError.classList.remove('hidden');
+      } else if (view === 'empty') {
+        dashNormal.classList.remove('hidden');
+        dashScheduleList.classList.add('hidden');
+        dashEmptySchedule.classList.remove('hidden');
+      } else {
+        dashNormal.classList.remove('hidden');
+      }
+    }
+
+    stateBtns.forEach((btn) => {
+      btn.addEventListener('click', () => setDashView(btn.dataset.view));
+    });
+  </script>
+
+
+</body></html>

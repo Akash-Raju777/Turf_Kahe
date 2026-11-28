@@ -1,0 +1,145 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KAHE TURF — Landing</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#14532D',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#166534',
+        'primary-accent': '#15803D',
+        'primary-bright': '#16A34A',
+        'surface': '#FFFFFF',
+        'surface-tint': '#F0FDF4',
+        'surface-container-low': '#F5FFF3',
+        'surface-container': '#DCFCE7',
+        'surface-container-high': '#EAF3E8',
+        'on-surface': '#00210D',
+        'on-surface-variant': '#166534',
+        'on-surface-muted': '#2E6A41',
+        'outline': '#619E71',
+        'outline-variant': '#DCE5DA',
+        'badge-bg': '#DCFCE7',
+        'on-badge': '#14532D',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '14px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+        '3xl': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Poppins"', 'sans-serif'],
+        'headline': ['"Poppins"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Poppins:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-on-surface text-on-primary font-body antialiased">
+  <div class="relative min-h-[884px] max-w-[390px] mx-auto overflow-hidden flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Full-Bleed Turf Photography -->
+    <img src="https://lh3.googleusercontent.com/aida/ALJJyrAQWnrYYoRiCyDbSduv-w8No5U9Tb3CLfamvNSAnDYHQQ4oFlWcmVmCswNynVrgfTvovLLryK9_5tyyoOXEusDm3Ek03wOIL2g67DvyW24gbekGEUUOV1gWzeslsNi2HD6v2b8t9zJ_pBiZWf_1C0tcco55wtUQBAiKni4u0Jcbfzb9vhSSrIwSPNXPQAfxSAySIb4SPPDo4pGl2qNo2Q1wYujBKTZ2Sw75wI8BiKNO19aHNYnP9bqoaZwRuFIYgPDi" alt="Sunlit emerald green artificial football turf pitch with stadium floodlights" class="absolute inset-0 w-full h-full object-cover">
+
+    <!-- Atmospheric Top & Bottom Scrims -->
+    <div class="absolute inset-0 bg-gradient-to-b from-on-surface/60 via-on-surface/20 to-on-surface/90 pointer-events-none"></div>
+
+    <!-- Top Brand Bar -->
+    <header class="relative z-10 px-xl pt-2xl flex items-center justify-between gap-sm">
+      <div class="inline-flex items-center gap-sm pl-xs pr-md py-xs rounded-full bg-surface/95 text-primary shadow-md shrink-0">
+        <span class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">sports_soccer</span>
+        </span>
+        <span class="font-headline text-label-lg text-primary tracking-tight whitespace-nowrap" data-design-text-token="label-lg">KAHE TURF</span>
+      </div>
+
+      <span class="inline-flex items-center px-md py-xs rounded-full bg-on-surface/65 border border-surface/30 text-on-primary font-label text-label-sm tracking-wide whitespace-nowrap shrink-0" data-design-text-token="label-sm">
+        CAMPUS SPORTS
+      </span>
+    </header>
+
+    <!-- Bottom Hero Copy & Single Get Started CTA -->
+    <main class="relative z-10 px-xl pb-3xl pt-3xl flex flex-col gap-xl">
+      <div class="flex flex-col gap-sm">
+        <span class="font-label text-label-md text-on-primary tracking-widest uppercase" data-design-text-token="label-md">
+          KAHE Sports Arena
+        </span>
+        <h1 class="font-display text-display-md text-on-primary uppercase tracking-tight text-balance" data-design-text-token="display-md">
+          Campus Turf Booking
+        </h1>
+        <p class="font-body text-body-lg text-surface-container text-pretty" data-design-text-token="body-lg">
+          Play. Book. Enjoy. Reserve your pitch in seconds.
+        </p>
+      </div>
+
+      <div class="flex flex-col gap-md">
+        <a href="../college-staff-login/CollegeStaffLogin.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full inline-flex items-center justify-center gap-sm px-xl py-lg rounded-full bg-surface text-primary font-label text-label-lg hover:bg-surface-tint active:scale-95 transition-colors duration-state-change shadow-[0_10px_28px_rgba(0,0,0,0.28)] focus:outline-none focus-visible:ring-2 focus-visible:ring-surface">
+          <span class="tracking-wide uppercase" data-design-text-token="label-lg">Get Started</span>
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_forward</span>
+        </a>
+
+        <p class="text-center font-label text-label-sm text-surface-container" data-design-text-token="label-sm">
+          3 Turfs • Live Slots • Instant QR
+        </p>
+      </div>
+    </main>
+
+  </div>
+
+</body></html>
