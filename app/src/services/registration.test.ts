@@ -46,6 +46,11 @@ describe("Student registration", () => {
 
     const session = await api.getSession();
     expect(session?.mode).toBe("authenticated");
+
+    await expectFailure(
+      () => api.loginWithEmail("alden@kahedu.edu.in", "wrong-password"),
+      "email or password is incorrect"
+    );
   });
 
   it("keeps the student's confirmed academic position and graduation year", async () => {
@@ -152,7 +157,7 @@ describe("Student registration", () => {
 
   it("signs an existing student in by college email", async () => {
     const api = new MockApi();
-    const result = await api.loginWithEmail("alden@kahedu.edu.in", "anything");
+    const result = await api.loginWithEmail("alden@kahedu.edu.in", "Turf2026pass");
     expect(result.user.rollNumber).toBe("25BTAD002");
   });
 
@@ -175,7 +180,7 @@ describe("Student registration", () => {
 
   it("lets an admin verify and flag a flagged student", async () => {
     const admin = new MockApi();
-    await admin.loginWithTestAdmin();
+    await admin.loginWithTestAdmin("admin@kahedu.edu.in", "Turf2026pass");
     const students = await admin.getStudents({ search: "manual" });
     const target = students.find((student) => student.rollNumber === "TEMP001");
     expect(target !== undefined).toBeTruthy();

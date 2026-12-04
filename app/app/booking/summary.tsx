@@ -28,6 +28,10 @@ import {
 
 export default function Summary() {
   const router = useRouter();
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/(tabs)");
+  };
   const { state } = useSession();
   const params = useLocalSearchParams();
   const turfId = typeof params.turfId === "string" ? params.turfId : "";
@@ -99,7 +103,7 @@ export default function Summary() {
   }
   if (state.session.user.role !== "student") return <Redirect href="/(auth)/login" />;
 
-  const header = <AppBar title="Booking Review" onBack={() => router.back()} />;
+  const header = <AppBar title="Booking Review" onBack={goBack} />;
 
   if (dataLoading) {
     return (
@@ -117,7 +121,7 @@ export default function Summary() {
         <ErrorState
           title="Review unavailable"
           message={loadError || "This slot is no longer available. Please pick another slot."}
-          onRetry={() => router.back()}
+          onRetry={goBack}
           retryLabel="Go back"
         />
       </AnimatedScreen>
@@ -136,9 +140,6 @@ export default function Summary() {
             loading={loading}
             onPress={() => void confirmBooking()}
           />
-          <Text style={[typography.fine, { color: colors.onSurfaceMuted, textAlign: "center", marginTop: spacing.sm }]}>
-            Your QR pass appears instantly after confirming.
-          </Text>
         </View>
       }
     >

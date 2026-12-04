@@ -135,7 +135,7 @@ export function AuthBackdrop({
               left: 0,
               right: 0,
               height: "26%",
-              backgroundColor: "rgba(3,58,33,0.10)",
+              backgroundColor: "rgba(3,58,33,0.08)",
             }}
           />
           <View
@@ -145,7 +145,7 @@ export function AuthBackdrop({
               left: 0,
               right: 0,
               height: "16%",
-              backgroundColor: "rgba(3,58,33,0.12)",
+              backgroundColor: "rgba(3,58,33,0.10)",
             }}
           />
           <View
@@ -155,7 +155,7 @@ export function AuthBackdrop({
               left: 0,
               right: 0,
               height: "8%",
-              backgroundColor: "rgba(3,58,33,0.14)",
+              backgroundColor: "rgba(3,58,33,0.12)",
             }}
           />
 
@@ -172,8 +172,8 @@ export function AuthBackdrop({
               right: 0,
               bottom: 0,
               height: "60%",
-              backgroundColor: "rgba(3,58,33,0.05)",
-              opacity: veil.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }),
+              backgroundColor: "rgba(3,58,33,0.04)",
+              opacity: veil.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }),
             }}
           />
           <View
@@ -183,7 +183,7 @@ export function AuthBackdrop({
               right: 0,
               bottom: 0,
               height: "46%",
-              backgroundColor: "rgba(3,58,33,0.06)",
+              backgroundColor: "rgba(3,58,33,0.05)",
             }}
           />
           <View
@@ -193,7 +193,7 @@ export function AuthBackdrop({
               right: 0,
               bottom: 0,
               height: "32%",
-              backgroundColor: "rgba(3,58,33,0.07)",
+              backgroundColor: "rgba(3,58,33,0.06)",
             }}
           />
           <View
@@ -203,7 +203,7 @@ export function AuthBackdrop({
               right: 0,
               bottom: 0,
               height: "20%",
-              backgroundColor: "rgba(3,58,33,0.08)",
+              backgroundColor: "rgba(3,58,33,0.07)",
             }}
           />
           <View
@@ -213,7 +213,7 @@ export function AuthBackdrop({
               right: 0,
               bottom: 0,
               height: "10%",
-              backgroundColor: "rgba(3,58,33,0.10)",
+              backgroundColor: "rgba(3,58,33,0.08)",
             }}
           />
         </>

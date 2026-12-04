@@ -118,11 +118,9 @@ export function durationLabel(start: string, end: string): string {
 
 export const STATUS_LABELS: Record<BookingStatus, string> = {
   confirmed: "Confirmed",
-  checked_in: "Checked In",
   completed: "Completed",
   cancelled: "Cancelled",
   cancelled_by_admin: "Cancelled",
-  no_show: "No Show",
 };
 
 export function statusLabel(status: BookingStatus): string {
@@ -173,8 +171,6 @@ export function notificationIcon(type: string): IoniconName {
       return "swap-horizontal-outline";
     case "slot_blocked":
       return "lock-closed-outline";
-    case "no_show_recorded":
-      return "alert-circle-outline";
     case "suspension_started":
       return "pause-circle-outline";
     case "suspension_ended":

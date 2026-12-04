@@ -1,11 +1,11 @@
 import { useEffect, useRef } from "react";
-import { Animated, Easing, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Animated, Easing, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, radius, shadows, spacing, typography } from "@/src/theme";
-import { AppButton, useReducedMotion } from "@/src/ui";
+import { AmbientBackground, AppButton, LightSweep, useReducedMotion } from "@/src/ui";
 import { KaheLoader } from "@/src/ui/auth";
 import { useSession } from "@/src/auth/session";
 
@@ -163,6 +163,9 @@ export default function Splash() {
 
       <Scrim edge="top" size={screenHeight * 0.34} strength={0.45} />
       <Scrim edge="bottom" size={screenHeight * 0.58} strength={0.82} />
+      <AmbientBackground tone="green" />
+      {/* A single gleam drifts across the photograph once, after the copy lands. */}
+      <LightSweep delay={1500} duration={1600} strength={0.16} bandWidth={220} />
 
       <View style={{ flex: 1, paddingTop: insets.top + spacing.sm }}>
         <Animated.View
@@ -178,43 +181,65 @@ export default function Splash() {
             ],
           }}
         >
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: spacing.sm,
-              height: 44,
-              paddingLeft: 4,
-              paddingRight: spacing.lg,
-              borderRadius: radius.full,
-              backgroundColor: "rgba(255,255,255,0.97)",
-              ...shadows.md,
-            }}
-          >
-            <View
-              style={{
-                width: 36,
-                height: 36,
-                borderRadius: 18,
-                backgroundColor: colors.primary,
+          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, flex: 1 }}>
+            <Pressable
+              onPress={() => router.back()}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
+              style={({ pressed }) => ({
+                width: 34,
+                height: 34,
+                borderRadius: 12,
                 alignItems: "center",
                 justifyContent: "center",
-              }}
+                backgroundColor: "rgba(3,58,33,0.52)",
+                borderWidth: 1,
+                borderColor: "rgba(255,255,255,0.28)",
+                opacity: pressed ? 0.7 : 1,
+              })}
             >
-              <Ionicons name="football" size={19} color={colors.onPrimary} />
-            </View>
-            <Text
-              numberOfLines={1}
+              <Ionicons name="arrow-back" size={17} color={colors.onPrimary} />
+            </Pressable>
+
+            <View
               style={{
-                color: colors.primary,
-                fontSize: 14.5,
-                lineHeight: 18,
-                fontWeight: "600",
-                letterSpacing: 0.1,
+                flexDirection: "row",
+                alignItems: "center",
+                gap: spacing.sm,
+                height: 44,
+                paddingLeft: 4,
+                paddingRight: spacing.lg,
+                borderRadius: radius.full,
+                backgroundColor: "rgba(255,255,255,0.97)",
+                ...shadows.md,
               }}
             >
-              KAHE TURF
-            </Text>
+              <View
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: 18,
+                  backgroundColor: colors.primary,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Ionicons name="football" size={19} color={colors.onPrimary} />
+              </View>
+              <Text
+                numberOfLines={1}
+                style={{
+                  color: colors.primary,
+                  fontSize: 14.5,
+                  lineHeight: 18,
+                  fontWeight: "600",
+                  letterSpacing: 0.1,
+                }}
+              >
+                KAHE TURF
+              </Text>
+            </View>
           </View>
 
           <View
@@ -336,7 +361,7 @@ export default function Splash() {
                 marginTop: spacing.lg,
               }}
             >
-              3 Turfs • Live Slots • Instant QR
+              3 Turfs • Live Slots
             </Text>
           </Animated.View>
         </View>

@@ -30,9 +30,9 @@
 2. Unique active booking on turf + date + slot.
 3. Unique active booking on student + date (one per day).
 4. No past slots; no blocked/maintenance slots.
-5. Cancellation cutoff (default 2h before start).
+5. Students can cancel their own confirmed booking at any time.
 6. Booking stores snapshot of slot start + end time.
-7. Daily limit, cutoff, slots, opening days = admin SETTINGS stored as data.
+7. Daily limit, booking window, slots, opening days = admin SETTINGS stored as data.
 
 ## Login
 
@@ -52,6 +52,6 @@ Phase 1 steps in order:
 1. Scaffold `/app` + api.ts interface + MockApi skeleton
 2. Domain model + rules.ts + seed data
 3. MockApi + persistence + auth test accounts
-4. Student flow: Splash → Login → Home → Turf → Slots → Summary → Confirmed QR → My Bookings → Details + Cancel → Profile → Notifications
-5. Admin flow: Dashboard → Turfs → Bookings → Blocks → Settings → Students → QR scan → Audit log
+4. Student flow: Splash → Login → Home → Turf → Slots → Summary → Confirmation → My Bookings → Details + Cancel → Profile → Notifications
+5. Admin flow: Dashboard → Turfs → Bookings → Blocks → Settings → Students → Audit log
 6. Polish + release prep

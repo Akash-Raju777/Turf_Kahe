@@ -1,6 +1,6 @@
 export type Role = "student" | "admin";
 
-export type BookingStatus = "confirmed" | "checked_in" | "cancelled" | "no_show" | "completed" | "cancelled_by_admin";
+export type BookingStatus = "confirmed" | "cancelled" | "completed" | "cancelled_by_admin";
 
 export type AccountStatus = "active" | "blocked" | "pending_verification";
 
@@ -59,6 +59,8 @@ export type User = {
   emailVerificationSimulated?: boolean;
   profileComplete?: boolean;
   accountStatus?: AccountStatus;
+  /** Local Phase-1 password verifier. Never populated when Firebase is used. */
+  passwordHash?: string;
 };
 
 export type GuestSession = {
@@ -121,8 +123,6 @@ export type Booking = {
   cancelledAt?: string;
   cancelReason?: string;
   cancelledBy?: string; // admin id or "student"
-  checkedInAt?: string;
-  checkedInBy?: string;
 };
 
 export type SettingsEntry = {
@@ -161,7 +161,6 @@ export type Notification = {
     | "booking_cancelled"
     | "booking_moved"
     | "slot_blocked"
-    | "no_show_recorded"
     | "suspension_started"
     | "suspension_ended"
     | "profile_verified";

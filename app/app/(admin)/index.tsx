@@ -28,11 +28,10 @@ import {
   type IoniconName,
 } from "@/src/ui";
 
-const QUICK_ACTIONS: { label: string; caption: string; icon: IoniconName; href: Href }[] = [
+const QUICK_ACTIONS: { label: string; caption: string; icon: IoniconName; href: Href; editable?: boolean }[] = [
   { label: "View Bookings", caption: "Search & filter", icon: "calendar-outline", href: "/(admin)/bookings" },
-  { label: "Manage Turfs", caption: "Open, edit, close", icon: "football-outline", href: "/(admin)/turfs" },
-  { label: "Availability", caption: "Block or reopen", icon: "time-outline", href: "/(admin)/availability" },
-  { label: "Scan QR", caption: "Check students in", icon: "qr-code-outline", href: "/(admin)/scanner" },
+  { label: "Manage Turfs", caption: "Open, edit, close", icon: "football-outline", href: "/(admin)/turfs", editable: true },
+  { label: "Availability", caption: "Block or reopen", icon: "time-outline", href: "/(admin)/availability", editable: true },
 ];
 
 export default function AdminDashboard() {
@@ -67,9 +66,8 @@ export default function AdminDashboard() {
   const today = getTodayKolkata();
   const todays = bookings.filter((booking) => booking.date === today);
   const activeToday = todays.filter(
-    (booking) => booking.status === "confirmed" || booking.status === "checked_in"
+    (booking) => booking.status === "confirmed"
   );
-  const checkIns = todays.filter((booking) => booking.status === "checked_in").length;
   const openTurfs = turfs.filter((turf) => turf.enabled).length;
   const adminName = state.status === "authenticated" ? state.session.user.name.split(" ")[0] : "Admin";
 
@@ -140,7 +138,6 @@ export default function AdminDashboard() {
               <FadeSlideIn offset={12}>
                 <View style={{ flexDirection: "row", gap: spacing.sm }}>
                   <StatTile icon="calendar-outline" value={todays.length} label="Today's Bookings" note="All statuses" />
-                  <StatTile icon="checkmark-done-outline" value={checkIns} label="Today's Check-ins" note="Via QR" />
                   <StatTile icon="football-outline" value={`${openTurfs}/${turfs.length}`} label="Active Turfs" note="Open" />
                 </View>
               </FadeSlideIn>
@@ -176,13 +173,13 @@ export default function AdminDashboard() {
                             borderRadius: 10,
                             alignItems: "center",
                             justifyContent: "center",
-                            backgroundColor: colors.surfaceContainer,
+                            backgroundColor: action.editable ? colors.editableSoft : colors.surfaceContainer,
                             marginBottom: 3,
                           }}
                         >
-                          <Ionicons name={action.icon} size={16} color={colors.primary} />
+                          <Ionicons name={action.icon} size={16} color={action.editable ? colors.editable : colors.primary} />
                         </View>
-                        <Text style={[typography.labelLg, { color: colors.onSurface, fontSize: 14 }]}>
+                        <Text style={[typography.labelLg, { color: action.editable ? colors.editable : colors.onSurface, fontSize: 14 }]}>
                           {action.label}
                         </Text>
                         <Text style={[typography.fine, { color: colors.onSurfaceMuted }]}>{action.caption}</Text>
@@ -259,6 +256,7 @@ export default function AdminDashboard() {
                   title="Turf Overview"
                   caption="Utilisation across today's fixed slots"
                   actionLabel="Manage"
+                  actionTone="editable"
                   onAction={() => router.push("/(admin)/turfs")}
                 />
                 <View style={{ gap: spacing.sm }}>

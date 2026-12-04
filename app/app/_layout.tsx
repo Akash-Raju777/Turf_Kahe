@@ -1,6 +1,6 @@
 import * as SplashScreen from "expo-splash-screen";
 import { Stack } from "expo-router";
-import { SafeAreaProvider } from "react-native-safe-area-context";
+import { initialWindowMetrics, SafeAreaProvider } from "react-native-safe-area-context";
 import { SessionProvider } from "@/src/auth/session";
 import { colors, motion } from "@/src/theme";
 
@@ -17,7 +17,7 @@ SplashScreen.preventAutoHideAsync().catch(() => undefined);
  */
 export default function RootLayout() {
   return (
-    <SafeAreaProvider>
+    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
       <SessionProvider>
         <Stack
           screenOptions={{

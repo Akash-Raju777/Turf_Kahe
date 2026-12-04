@@ -4,7 +4,7 @@ Mobile app for students of Karpagam Academy of Higher Education to book free one
 3 campus football turfs, and for the sports office to manage them.
 
 - Booking is **FREE**: no payments, no gateway, no prices, no receipts.
-- Students pick a date + one fixed slot; admins manage turfs, slots, blocks and check-ins.
+- Students pick a date + one fixed slot; admins manage turfs, slots, blocks and bookings.
 - Roles: `student`, `admin`.
 - Android first; iOS supported by the same Expo codebase.
 - Timezone: Asia/Kolkata everywhere. The app never trusts the phone clock for rules.
@@ -46,21 +46,21 @@ README.md                     this file
 
 - **Universal opener** (Get Started) rebuilt from `stitch_universal_opener/code.html`: brand pill,
   full-bleed campus turf photo, smooth scrims, headline, subtitle, white "GET STARTED" pill and
-  the "3 Turfs • Live Slots • Instant QR" footer.
+  the "3 Turfs • Live Slots" footer.
 - **Login** with college-email validation, password visibility, forgot-password route and a
   development staff sign-in.
 - **Registration**: 4 steps (personal → academic → password → review), roll-number parsing,
   calendar-derived year/semester, admin verification/flagging.
 - **Guest browsing**: read-only turfs, photos, sports, amenities, dates and slot availability —
   no booking, no history, no admin routes, no user record.
-- **Student flow**: home → turf → sport/date/slot → review → confirmed QR → my bookings →
+- **Student flow**: home → turf → sport/date/slot → review → confirmation → my bookings →
   details + cancel → notifications → profile.
 - **Admin flow**: dashboard, bookings with date/status/turf/sport filters, booking detail
-  (check-in, cancel with reason), turfs, availability blocks, students (block/unblock, verify,
-  flag, academic record), settings with recent audit entries, camera QR scanner.
+  (edit turf, sport, date and slot, or cancel with a reason), turfs, availability blocks, students (block/unblock, verify,
+  flag, academic record), and settings with recent audit entries.
 - **Rules**: one active booking per student per day, one per turf/date/slot, past slots,
   15-minute booking close, 7-day window, blocked slots/dates, closed weekdays, disabled turfs,
-  2-hour cancellation cutoff, blocked students, audit log on every admin action.
+  no cancellation deadline for confirmed bookings, blocked students, audit log on every admin action.
 
 ## Architecture guardrails
 
@@ -88,7 +88,7 @@ npm start
 Then press `a` for an Android device/emulator, or scan the QR with Expo Go. `npm run web` is not
 a supported target (`platforms` lists only `ios` and `android`).
 
-Latest automated results (28 Nov 2026): `npm run typecheck` exit 0; `npm test` **76 passed,
+Latest automated results (1 Dec 2026): `npm run typecheck` exit 0; `npm test` **78 passed,
 0 failed**. Device QA, `expo-doctor` on the current dependency set and Firebase sign-in have not
 been run, and are not claimed.
 
@@ -100,8 +100,9 @@ been run, and are not claimed.
 | `student2@kahedu.edu.in` | student |
 | `admin@kahedu.edu.in` | admin |
 
-Any non-empty password works locally (no password is stored on the device); suggested
-`Turf2026pass`. Domain comes from `EXPO_PUBLIC_ALLOWED_EMAIL_DOMAIN`, default `kahedu.edu.in`.
+Seeded local accounts require the password `Turf2026pass`; an invalid email or password is
+rejected before a session is created. Newly registered local accounts store only a password
+verifier. Domain comes from `EXPO_PUBLIC_ALLOWED_EMAIL_DOMAIN`, default `kahedu.edu.in`.
 "Explore as Guest" browses without an account. Set the `EXPO_PUBLIC_FIREBASE_*` values in
 `app/.env` to switch to real Firebase authentication — see `docs/PROJECT_REPORT.md`.
 
@@ -109,7 +110,7 @@ Any non-empty password works locally (no password is stored on the device); sugg
 
 - Strict two-colour system: deep Karpagam green `#075B35` and pure white `#FFFFFF`, with
   green/white opacity steps only (`src/theme.ts`). No other hue in the app.
-- Rounded cards, animated tab bar, slot cards, status badges, QR booking pass.
+- Rounded cards, animated tab bar, slot cards, status badges.
 - Motion uses React Native `Animated` with the native driver and honours reduced motion.
 - Real logo and turf photos only (`app/assets`). Never generate or download images — this is why
   the opener uses the existing campus photo instead of the Stitch stock photo.

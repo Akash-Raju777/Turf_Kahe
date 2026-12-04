@@ -20,6 +20,7 @@ import {
   kolkataDateTime,
   kolkataWeekday,
   todayKolkata,
+  todayKolkataAt,
   timeToMinutes,
   isKolkataToday,
   isKolkataFuture,
@@ -35,12 +36,11 @@ function setting(settings: Settings, key: string, fallback: number | boolean | s
 }
 
 /** Active statuses. A booking that is active blocks its slot and its student's day. */
-export const ACTIVE_STATUSES: BookingStatus[] = ["confirmed", "checked_in"];
+export const ACTIVE_STATUSES: BookingStatus[] = ["confirmed"];
 
 /** Non-active statuses. */
 export const NON_ACTIVE_STATUSES: BookingStatus[] = [
   "cancelled",
-  "no_show",
   "completed",
   "cancelled_by_admin",
 ];
@@ -107,12 +107,13 @@ export function isBookingClosed(
  */
 export function isWithinBookingWindow(
   date: string,
-  settings: Settings
+  settings: Settings,
+  referenceNow = getNow()
 ): boolean {
   const windowDays = Number(
     setting(settings, "bookingWindowDays", DEFAULT_SETTINGS.bookingWindowDays)
   );
-  const today = getTodayKolkata();
+  const today = todayKolkataAt(referenceNow);
   if (date < today) return false;
   const maxDate = addDaysKolkata(today, windowDays);
   return date <= maxDate;
@@ -269,7 +270,7 @@ export function canBook({
   }
 
   // Booking window
-  if (!isWithinBookingWindow(date, settings)) {
+  if (!isWithinBookingWindow(date, settings, referenceNow)) {
     const windowDays = Number(
       setting(settings, "bookingWindowDays", DEFAULT_SETTINGS.bookingWindowDays)
     );
@@ -314,118 +315,13 @@ export function canBook({
   return { allowed: true };
 }
 
-/**
- * Can the student cancel this booking? Until cutoff before start (default 2h).
- */
-export function canCancel(
-  booking: Booking,
-  settings: Settings,
-  referenceNow: Date = getNow()
-): { allowed: boolean; reason?: string } {
-  if (!ACTIVE_STATUSES.includes(booking.status as BookingStatus)) {
+/** Students can cancel confirmed bookings regardless of the slot time. */
+export function canCancel(booking: Booking): { allowed: boolean; reason?: string } {
+  if (!ACTIVE_STATUSES.includes(booking.status)) {
     return { allowed: false, reason: "This booking cannot be cancelled." };
   }
 
-  const cutoff = Number(
-    setting(settings, "cancellationCutoffMinutes", DEFAULT_SETTINGS.cancellationCutoffMinutes)
-  );
-
-  // Reconstruct slot start from snapshot
-  const { start } = slotDateTime(booking.date, {
-    id: booking.slotId,
-    turfId: booking.turfId,
-    weekday: 0,
-    startTime: booking.slotStart,
-    endTime: booking.slotEnd,
-    order: 0,
-    enabled: true,
-  });
-
-  const cutoffAt = new Date(start.getTime() - cutoff * 60 * 1000);
-  if (referenceNow > cutoffAt) {
-    return {
-      allowed: false,
-      reason: `Cancellation closed ${cutoff / 60} hours before the slot. Contact the sports office.`,
-    };
-  }
-
   return { allowed: true };
-}
-
-/**
- * Can this booking be checked in? Window: from 15 min before to 15 min after start.
- */
-export function canCheckIn(
-  booking: Booking,
-  settings: Settings,
-  referenceNow: Date = getNow()
-): { allowed: boolean; reason?: string } {
-  if (booking.status === "checked_in") {
-    return { allowed: false, reason: "Already checked in." };
-  }
-  if (!ACTIVE_STATUSES.includes(booking.status as BookingStatus)) {
-    return { allowed: false, reason: "This booking cannot be checked in." };
-  }
-
-  const before = Number(
-    setting(settings, "checkInWindowMinutesBefore", DEFAULT_SETTINGS.checkInWindowMinutesBefore)
-  );
-  const after = Number(
-    setting(settings, "checkInWindowMinutesAfter", DEFAULT_SETTINGS.checkInWindowMinutesAfter)
-  );
-
-  const { start } = slotDateTime(booking.date, {
-    id: booking.slotId,
-    turfId: booking.turfId,
-    weekday: 0,
-    startTime: booking.slotStart,
-    endTime: booking.slotEnd,
-    order: 0,
-    enabled: true,
-  });
-
-  const windowStart = new Date(start.getTime() - before * 60 * 1000);
-  const windowEnd = new Date(start.getTime() + after * 60 * 1000);
-
-  if (referenceNow < windowStart) {
-    return {
-      allowed: false,
-      reason: `Check-in opens ${before} minutes before the slot.`,
-    };
-  }
-  if (referenceNow > windowEnd) {
-    return {
-      allowed: false,
-      reason: "Check-in window has closed. This slot may be released as a walk-in.",
-    };
-  }
-
-  return { allowed: true };
-}
-
-/**
- * Has the student become a no-show? Not checked in by 15 min after start.
- */
-export function isNoShow(
-  booking: Booking,
-  settings: Settings,
-  referenceNow: Date = getNow()
-): boolean {
-  if (booking.status !== "confirmed") return false;
-  const { start } = slotDateTime(booking.date, {
-    id: booking.slotId,
-    turfId: booking.turfId,
-    weekday: 0,
-    startTime: booking.slotStart,
-    endTime: booking.slotEnd,
-    order: 0,
-    enabled: true,
-  });
-  const after = Number(
-    setting(settings, "checkInWindowMinutesAfter", DEFAULT_SETTINGS.checkInWindowMinutesAfter)
-  );
-  const noShowAt = new Date(start.getTime() + after * 60 * 1000);
-  return referenceNow > noShowAt;
 }
 
 /**

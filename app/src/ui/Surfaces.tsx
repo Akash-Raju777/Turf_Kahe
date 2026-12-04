@@ -62,14 +62,18 @@ export function SectionHeader({
   caption,
   actionLabel,
   onAction,
+  actionTone = "default",
   style,
 }: {
   title: string;
   caption?: string;
   actionLabel?: string;
   onAction?: () => void;
+  actionTone?: "default" | "editable";
   style?: StyleProp<ViewStyle>;
 }) {
+  const actionPress = usePressScale(0.96);
+
   return (
     <View
       style={[
@@ -90,9 +94,18 @@ export function SectionHeader({
         ) : null}
       </View>
       {actionLabel && onAction ? (
-        <Pressable onPress={onAction} hitSlop={8} accessibilityRole="button">
-          <Text style={[typography.labelMd, { color: colors.primary }]}>{actionLabel}</Text>
-        </Pressable>
+        <AnimatedPressable
+          onPress={onAction}
+          onPressIn={actionPress.onPressIn}
+          onPressOut={actionPress.onPressOut}
+          hitSlop={8}
+          accessibilityRole="button"
+          style={{ transform: [{ scale: actionPress.scale }] }}
+        >
+          <Text style={[typography.labelMd, { color: actionTone === "editable" ? colors.editable : colors.primary }]}>
+            {actionLabel}
+          </Text>
+        </AnimatedPressable>
       ) : null}
     </View>
   );
@@ -151,11 +164,9 @@ export function Pill({
 
 const STATUS_TONE: Record<BookingStatus, PillTone> = {
   confirmed: "success",
-  checked_in: "success",
   completed: "neutral",
   cancelled: "danger",
   cancelled_by_admin: "danger",
-  no_show: "warning",
 };
 
 export function StatusBadge({ status }: { status: BookingStatus }) {
@@ -169,6 +180,7 @@ export function Chip({
   icon,
   disabled = false,
   style,
+  editable = false,
 }: {
   label: string;
   selected?: boolean;
@@ -176,6 +188,7 @@ export function Chip({
   icon?: IoniconName;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
+  editable?: boolean;
 }) {
   const { scale, onPressIn, onPressOut } = usePressScale(0.95);
   const pop = useSelectionPop(selected, 1.03);
@@ -190,19 +203,19 @@ export function Chip({
           paddingHorizontal: spacing.md,
           paddingVertical: 8,
           borderRadius: radius.full,
-          backgroundColor: selected ? colors.primary : colors.surface,
+          backgroundColor: selected ? (editable ? colors.editable : colors.primary) : editable ? colors.editableSoft : colors.surface,
           borderWidth: 1,
-          borderColor: selected ? colors.primary : colors.outlineVariant,
+          borderColor: selected ? (editable ? colors.editable : colors.primary) : editable ? colors.editable : colors.outlineVariant,
           opacity: disabled ? 0.55 : 1,
         },
         style,
       ]}
     >
-      {icon ? <Ionicons name={icon} size={13} color={selected ? colors.onPrimary : colors.primary} /> : null}
+      {icon ? <Ionicons name={icon} size={13} color={selected ? colors.onPrimary : editable ? colors.editable : colors.primary} /> : null}
       <Text
         style={[
           typography.labelMd,
-          { color: selected ? colors.onPrimary : colors.onSurfaceVariant, letterSpacing: 0 },
+          { color: selected ? colors.onPrimary : editable ? colors.editable : colors.onSurfaceVariant, letterSpacing: 0 },
         ]}
       >
         {label}
@@ -278,16 +291,19 @@ export function MenuRow({
   tone = "default",
   right,
   accessibilityLabel,
+  editable = false,
 }: {
   icon: IoniconName;
   label: string;
   description?: string;
-  onPress?: () => void;
+  onPress: () => void;
   tone?: "default" | "danger";
   right?: ReactNode;
   accessibilityLabel?: string;
+  editable?: boolean;
 }) {
   const danger = tone === "danger";
+  const accent = editable ? colors.editable : danger ? colors.primaryDeep : colors.primary;
   const { scale, onPressIn, onPressOut } = usePressScale(0.985);
   const chevron = useRef(new Animated.Value(0)).current;
 
@@ -327,16 +343,16 @@ export function MenuRow({
             borderRadius: 12,
             alignItems: "center",
             justifyContent: "center",
-            backgroundColor: danger ? colors.surfaceContainerHigh : colors.surfaceContainerLow,
+            backgroundColor: editable ? colors.editableSoft : danger ? colors.surfaceContainerHigh : colors.surfaceContainerLow,
           }}
         >
-          <Ionicons name={icon} size={18} color={danger ? colors.primaryDeep : colors.primary} />
+          <Ionicons name={icon} size={18} color={accent} />
         </View>
         <View style={{ flex: 1 }}>
           <Text
             style={[
               typography.bodyLg,
-              { color: danger ? colors.primaryDeep : colors.onSurface, fontWeight: "500" },
+              { color: editable ? colors.editable : danger ? colors.primaryDeep : colors.onSurface, fontWeight: "500" },
             ]}
           >
             {label}
@@ -358,7 +374,7 @@ export function MenuRow({
             <Ionicons
               name="chevron-forward"
               size={17}
-              color={danger ? colors.primaryDeep : colors.onSurfaceDisabled}
+              color={editable ? colors.editable : danger ? colors.primaryDeep : colors.onSurfaceDisabled}
             />
           </Animated.View>
         )}

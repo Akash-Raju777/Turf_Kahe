@@ -10,6 +10,7 @@ import { colors, radius, spacing, typography } from "@/src/theme";
 import {
   AdminHeader,
   AdminNavBar,
+  AppButton,
   Banner,
   Card,
   Chip,
@@ -17,10 +18,12 @@ import {
   EmptyState,
   FadeSlideIn,
   IconButton,
+  InfoSheet,
   Pill,
   Screen,
   SectionHeader,
   Skeleton,
+  TextField,
   formatDateLong,
   formatDayNumber,
   formatTime,
@@ -39,6 +42,10 @@ const STATUS_TONE: Record<SlotStatus, "success" | "info" | "danger" | "neutral">
 
 export default function AdminAvailability() {
   const router = useRouter();
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/(admin)");
+  };
   const params = useLocalSearchParams<{ turfId?: string }>();
   const [turfs, setTurfs] = useState<Turf[]>([]);
   const [turfId, setTurfId] = useState(typeof params.turfId === "string" ? params.turfId : "");
@@ -55,27 +62,42 @@ export default function AdminAvailability() {
   const [blockTarget, setBlockTarget] = useState<SlotTemplate | null>(null);
   const [reopenTarget, setReopenTarget] = useState<BlockedSlot | null>(null);
   const [weeklyTarget, setWeeklyTarget] = useState<SlotTemplate | null>(null);
+  const [slotEditorOpen, setSlotEditorOpen] = useState(false);
+  const [editingSlot, setEditingSlot] = useState<SlotTemplate | null>(null);
+  const [slotStart, setSlotStart] = useState("");
+  const [slotEnd, setSlotEnd] = useState("");
+  const [slotError, setSlotError] = useState("");
+  const [slotSaving, setSlotSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<SlotTemplate | null>(null);
 
   const weekday = kolkataWeekday(date);
   const dates = Array.from({ length: 7 }, (_, index) => addDaysKolkata(getTodayKolkata(), index));
   const selectedTurf = turfs.find((turf) => turf.id === turfId) ?? null;
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (isCurrent: () => boolean) => {
     try {
+      setLoading(true);
       setError("");
       const turfList = await getApi().getTurfs();
+      if (!isCurrent()) return;
       setTurfs(turfList);
-      const selected = turfId || turfList[0]?.id || "";
+      const selected = turfList.find((turf) => turf.id === turfId)?.id ?? turfList[0]?.id;
       if (!selected) {
-        setLoading(false);
+        setSlots([]);
+        setBlocks([]);
+        setBooked([]);
         return;
       }
-      if (!turfId) setTurfId(selected);
+      if (turfId !== selected) {
+        setTurfId(selected);
+        return;
+      }
       const [allSlots, allBlocks, taken] = await Promise.all([
         getApi().getSlotsForTurf(selected),
         getApi().getBlockedSlots(),
         getApi().getBookedSlotIds(selected, date),
       ]);
+      if (!isCurrent()) return;
       setSlots(
         allSlots
           .filter((slot) => slot.weekday === weekday)
@@ -84,15 +106,21 @@ export default function AdminAvailability() {
       setBlocks(allBlocks.filter((block) => block.turfId === selected));
       setBooked(taken);
     } catch (e) {
+      if (!isCurrent()) return;
+      setSlots([]);
+      setBlocks([]);
+      setBooked([]);
       setError(e instanceof Error ? e.message : "Could not load availability.");
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
   }, [turfId, date, weekday]);
 
   useFocusEffect(
     useCallback(() => {
-      void load();
+      let current = true;
+      void load(() => current);
+      return () => { current = false; };
     }, [load, reloadKey])
   );
 
@@ -156,6 +184,61 @@ export default function AdminAvailability() {
     }
   };
 
+  const openSlotEditor = (slot?: SlotTemplate) => {
+    setEditingSlot(slot ?? null);
+    setSlotStart(slot?.startTime ?? "18:00");
+    setSlotEnd(slot?.endTime ?? "19:00");
+    setSlotError("");
+    setSlotEditorOpen(true);
+  };
+
+  const saveSlot = async () => {
+    if (!turfId) return;
+    const start = slotStart.trim();
+    const end = slotEnd.trim();
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(start) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(end)) {
+      setSlotError("Use 24-hour HH:mm values, for example 18:00 and 19:00.");
+      return;
+    }
+    if (start >= end) {
+      setSlotError("End time must be after start time.");
+      return;
+    }
+    setSlotSaving(true);
+    setSlotError("");
+    try {
+      if (editingSlot) {
+        await getApi().updateSlot(editingSlot.id, { startTime: start, endTime: end });
+      } else {
+        const order = slots.reduce((highest, slot) => Math.max(highest, slot.order), -1) + 1;
+        await getApi().createSlot({ turfId, weekday, startTime: start, endTime: end, order, enabled: true });
+      }
+      setSlotEditorOpen(false);
+      setNotice(editingSlot ? "Slot timing updated." : "Slot added to this weekday.");
+      setReloadKey((key) => key + 1);
+    } catch (e) {
+      setSlotError(e instanceof Error ? e.message : "Could not save the slot.");
+    } finally {
+      setSlotSaving(false);
+    }
+  };
+
+  const deleteSlot = async () => {
+    if (!deleteTarget) return;
+    setWorking(true);
+    try {
+      await getApi().deleteSlot(deleteTarget.id);
+      setDeleteTarget(null);
+      setNotice("Recurring slot deleted. Existing bookings keep their saved times.");
+      setReloadKey((key) => key + 1);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not delete the slot.");
+      setDeleteTarget(null);
+    } finally {
+      setWorking(false);
+    }
+  };
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.surfaceTint }}>
       <Screen
@@ -164,7 +247,7 @@ export default function AdminAvailability() {
             title="Availability & Slots"
             eyebrow="SCHEDULE CONTROL"
             subtitle={`${selectedTurf?.name ?? "Select a turf"} · ${formatDateLong(date)}`}
-            onBack={() => router.back()}
+            onBack={goBack}
             right={
               <IconButton
                 name="refresh"
@@ -196,6 +279,7 @@ export default function AdminAvailability() {
                   label={turf.name}
                   selected={turfId === turf.id}
                   onPress={() => {
+                    if (turf.id === turfId) return;
                     setTurfId(turf.id);
                     setLoading(true);
                     setNotice("");
@@ -216,6 +300,7 @@ export default function AdminAvailability() {
                 <Pressable
                   key={value}
                   onPress={() => {
+                    if (value === date) return;
                     setDate(value);
                     setLoading(true);
                     setNotice("");
@@ -259,7 +344,7 @@ export default function AdminAvailability() {
           </View>
           </FadeSlideIn>
 
-          {wholeDayBlock ? (
+          {!loading && wholeDayBlock ? (
             <Card tone="muted" flat style={{ borderColor: colors.errorSoft }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
                 <Ionicons name="lock-closed-outline" size={17} color={colors.error} />
@@ -275,7 +360,7 @@ export default function AdminAvailability() {
                 accessibilityRole="button"
                 style={{ marginTop: spacing.sm, alignSelf: "flex-start" }}
               >
-                <Text style={[typography.labelMd, { color: colors.primary }]}>Reopen this date</Text>
+                <Text style={[typography.labelMd, { color: colors.editable }]}>Reopen this date</Text>
               </Pressable>
             </Card>
           ) : null}
@@ -284,6 +369,9 @@ export default function AdminAvailability() {
             <SectionHeader
               title={`Time Slots · ${formatDateLong(date)}`}
               caption="Blocked slots are hidden from students immediately"
+              actionLabel={selectedTurf && !loading ? "Add slot" : undefined}
+              actionTone="editable"
+              onAction={() => openSlotEditor()}
             />
             {loading ? (
               <View style={{ gap: spacing.sm }}>
@@ -345,7 +433,8 @@ export default function AdminAvailability() {
                           style={{
                             flexDirection: "row",
                             justifyContent: "flex-end",
-                            gap: spacing.lg,
+                            gap: spacing.md,
+                            flexWrap: "wrap",
                             borderTopWidth: 1,
                             borderTopColor: colors.outlineVariant,
                             paddingTop: spacing.sm,
@@ -357,7 +446,7 @@ export default function AdminAvailability() {
                             accessibilityLabel={block ? "Reopen slot" : "Block slot"}
                             hitSlop={6}
                           >
-                            <Text style={[typography.labelSm, { color: block ? colors.primary : colors.error, letterSpacing: 0 }]}>
+                            <Text style={[typography.labelSm, { color: colors.editable, letterSpacing: 0 }]}>
                               {block ? "Reopen slot" : "Block slot"}
                             </Text>
                           </Pressable>
@@ -367,9 +456,25 @@ export default function AdminAvailability() {
                             accessibilityLabel={slot.enabled ? "Close weekly slot" : "Open weekly slot"}
                             hitSlop={6}
                           >
-                            <Text style={[typography.labelSm, { color: colors.onSurfaceMuted, letterSpacing: 0 }]}>
+                            <Text style={[typography.labelSm, { color: colors.editable, letterSpacing: 0 }]}>
                               {slot.enabled ? "Close weekly" : "Open weekly"}
                             </Text>
+                          </Pressable>
+                          <Pressable
+                            onPress={() => openSlotEditor(slot)}
+                            accessibilityRole="button"
+                            accessibilityLabel="Edit slot timing"
+                            hitSlop={6}
+                          >
+                            <Text style={[typography.labelSm, { color: colors.editable, letterSpacing: 0 }]}>Edit timing</Text>
+                          </Pressable>
+                          <Pressable
+                            onPress={() => setDeleteTarget(slot)}
+                            accessibilityRole="button"
+                            accessibilityLabel="Delete recurring slot"
+                            hitSlop={6}
+                          >
+                            <Text style={[typography.labelSm, { color: colors.editable, letterSpacing: 0 }]}>Delete</Text>
                           </Pressable>
                         </View>
                       ) : null}
@@ -382,7 +487,7 @@ export default function AdminAvailability() {
           </View>
 
           <Text style={[typography.fine, { color: colors.onSurfaceMuted, lineHeight: 16 }]}>
-            Slot times are fixed by the sports office. Changes to weekly slots apply to future bookings only.
+            Slot times are managed by the sports office. Changes to weekly slots apply to future bookings only; existing bookings keep their saved times.
           </Text>
         </View>
       </Screen>
@@ -431,6 +536,60 @@ export default function AdminAvailability() {
         onCancel={() => setWeeklyTarget(null)}
         onConfirm={() => void toggleWeekly()}
       />
+
+      <ConfirmDialog
+        visible={!!deleteTarget}
+        title="Delete this recurring slot?"
+        body={
+          deleteTarget
+            ? `${formatTime(deleteTarget.startTime)} - ${formatTime(deleteTarget.endTime)} every ${formatWeekday(date)}. Existing bookings are kept unchanged.`
+            : undefined
+        }
+        confirmLabel="Delete Slot"
+        destructive
+        loading={working}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => void deleteSlot()}
+      />
+
+      <InfoSheet
+        visible={slotEditorOpen}
+        title={editingSlot ? "Edit slot timing" : "Add slot timing"}
+        subtitle={`Recurring every ${formatWeekday(date)} on ${selectedTurf?.name ?? "this turf"}`}
+        onClose={() => setSlotEditorOpen(false)}
+      >
+        <View style={{ gap: spacing.md }}>
+          <TextField
+            label="Start time"
+            value={slotStart}
+            onChangeText={setSlotStart}
+            placeholder="18:00"
+            keyboardType="numbers-and-punctuation"
+            editable={!slotSaving}
+            editableAccent
+          />
+          <TextField
+            label="End time"
+            value={slotEnd}
+            onChangeText={setSlotEnd}
+            placeholder="19:00"
+            keyboardType="numbers-and-punctuation"
+            editable={!slotSaving}
+            editableAccent
+          />
+          {slotError ? <Banner tone="error" message={slotError} /> : null}
+          <AppButton
+            label={editingSlot ? "Save Timing" : "Add Slot"}
+            icon="checkmark"
+            loading={slotSaving}
+            onPress={() => void saveSlot()}
+            editable
+          />
+          <Text style={[typography.fine, { color: colors.onSurfaceMuted, lineHeight: 17 }]}>
+            Times use Asia/Kolkata 24-hour time. Existing booking snapshots do not change.
+          </Text>
+        </View>
+      </InfoSheet>
     </View>
   );
 }

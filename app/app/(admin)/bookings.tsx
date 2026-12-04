@@ -21,14 +21,13 @@ import {
   formatWeekday,
 } from "@/src/ui";
 
-type StatusFilter = "all" | "upcoming" | "completed" | "cancelled" | "no_show";
+type StatusFilter = "all" | "upcoming" | "completed" | "cancelled";
 
 const STATUS_FILTERS: { key: StatusFilter; label: string }[] = [
   { key: "all", label: "All" },
   { key: "upcoming", label: "Upcoming" },
   { key: "completed", label: "Completed" },
   { key: "cancelled", label: "Cancelled" },
-  { key: "no_show", label: "No-show" },
 ];
 
 function FilterRow({ label, children }: { label: string; children: ReactNode }) {
@@ -47,7 +46,7 @@ export default function AdminBookings() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
-  const [date, setDate] = useState<string | "all">(getTodayKolkata());
+  const [date, setDate] = useState("all");
   const [status, setStatus] = useState<StatusFilter>("all");
   const [turfId, setTurfId] = useState("all");
   const [sport, setSport] = useState("all");
@@ -81,12 +80,11 @@ export default function AdminBookings() {
       if (date !== "all" && booking.date !== date) return false;
       if (turfId !== "all" && booking.turfId !== turfId) return false;
       if (sport !== "all" && booking.sport !== sport) return false;
-      if (status === "upcoming" && !(booking.status === "confirmed" || booking.status === "checked_in")) return false;
+      if (status === "upcoming" && booking.status !== "confirmed") return false;
       if (status === "upcoming" && isPast(booking)) return false;
-      if (status === "completed" && booking.status !== "completed") return false;
+      if (status === "completed" && booking.status !== "completed" && !(booking.status === "confirmed" && isPast(booking))) return false;
       if (status === "cancelled" && booking.status !== "cancelled" && booking.status !== "cancelled_by_admin")
         return false;
-      if (status === "no_show" && booking.status !== "no_show") return false;
       if (query.trim()) {
         const q = query.trim().toLowerCase();
         const haystack = [booking.id, booking.studentName, booking.studentEmail, booking.turfName ?? "", booking.sport]
@@ -98,9 +96,11 @@ export default function AdminBookings() {
     })
     .sort((a, b) => `${b.date}${b.slotStart}`.localeCompare(`${a.date}${a.slotStart}`));
 
+  const hasFilters = !!query.trim() || date !== "all" || status !== "all" || turfId !== "all" || sport !== "all";
+
   const clearFilters = () => {
     setQuery("");
-    setDate(getTodayKolkata());
+    setDate("all");
     setStatus("all");
     setTurfId("all");
     setSport("all");
@@ -211,10 +211,10 @@ export default function AdminBookings() {
           ListEmptyComponent={
             <EmptyState
               icon="search-outline"
-              title="No matching bookings"
-              body="Try another date, turf or status, or clear the filters."
-              actionLabel="Clear filters"
-              onAction={clearFilters}
+              title={hasFilters ? "No matching bookings" : "No bookings yet"}
+              body={hasFilters ? "Try another date, turf or status, or clear the filters." : "Student bookings will appear here."}
+              actionLabel={hasFilters ? "Clear filters" : undefined}
+              onAction={hasFilters ? clearFilters : undefined}
             />
           }
         />

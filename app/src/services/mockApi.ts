@@ -7,7 +7,12 @@
  * and all screens stay unchanged.
  */
 
-import { Api, EmailVerificationCheck, RegistrationResult, StudentRegistrationInput } from "./api";
+import {
+  Api,
+  EmailVerificationCheck,
+  RegistrationResult,
+  StudentRegistrationInput,
+} from "./api";
 import { storage } from "./storage";
 import {
   User,
@@ -27,11 +32,8 @@ import {
   ACTIVE_STATUSES,
   canBook,
   canCancel,
-  canCheckIn,
   generateBookingId,
   getNow,
-  getSlotsForTurfWeekday,
-  isNoShow,
 } from "../rules";
 import {
   DEFAULT_SETTINGS,
@@ -39,9 +41,10 @@ import {
   DEFAULT_TURFS,
   TEST_ACCOUNTS,
   ALLOWED_EMAIL_DOMAIN,
+  LOCAL_TEST_PASSWORD,
   isTestAdminSignInEnabled,
 } from "../config";
-import { kolkataYear } from "../utils/date";
+import { kolkataYear, timeToMinutes, todayKolkata } from "../utils/date";
 import {
   isFirebaseConfigured,
   reloadFirebaseUser,
@@ -61,6 +64,7 @@ import {
   passwordProblems,
   resolveAcademicStanding,
 } from "../academic/standing";
+import { hashPassword, hashesMatch } from "./password";
 
 // ---------------------------------------------------------------------------
 // Storage keys
@@ -152,6 +156,8 @@ function pushAudit(
   })();
 }
 
+const notificationWrites = new SerialQueue();
+
 function addNotification(
   userId: string,
   n: Omit<Notification, "id" | "createdAt" | "userId" | "read">
@@ -163,15 +169,56 @@ function addNotification(
     createdAt: nowIso(),
     read: false,
   };
-  return (async () => {
+  return notificationWrites.run(async () => {
     const list = await getJson<Notification[]>(NOTIFICATIONS_KEY, null);
     list.push(notif);
     await setJson(NOTIFICATIONS_KEY, list);
-  })();
+  });
 }
 
 function isActive(status: BookingStatus): boolean {
   return ACTIVE_STATUSES.includes(status);
+}
+
+function validateClock(value: string, label: string): number {
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) {
+    throw new Error(`${label} must use HH:mm format (00:00 to 23:59).`);
+  }
+  return timeToMinutes(value);
+}
+
+function validateSlotTimes(
+  slot: Pick<SlotTemplate, "turfId" | "weekday" | "startTime" | "endTime" | "enabled">,
+  all: SlotTemplate[],
+  ignoreId?: string
+): void {
+  const start = validateClock(slot.startTime, "Start time");
+  const end = validateClock(slot.endTime, "End time");
+  if (start >= end) throw new Error("End time must be after start time.");
+  if (!slot.enabled) return;
+
+  const overlaps = all.some((other) => {
+    if (!other.enabled || other.id === ignoreId) return false;
+    if (other.turfId !== slot.turfId || other.weekday !== slot.weekday) return false;
+    const otherStart = timeToMinutes(other.startTime);
+    const otherEnd = timeToMinutes(other.endTime);
+    return start < otherEnd && end > otherStart;
+  });
+  if (overlaps) throw new Error("This timing overlaps another enabled slot on the same day.");
+}
+
+const SETTING_LIMITS: Record<string, [number, number]> = {
+  dailyLimit: [1, 20],
+  bookingWindowDays: [0, 90],
+  bookingClosesMinutesBeforeStart: [0, 24 * 60],
+};
+
+function validateSettingValue(key: string, value: string | number | boolean): void {
+  const limits = SETTING_LIMITS[key];
+  if (!limits) throw new Error(`Unknown setting: ${key}.`);
+  if (typeof value !== "number" || !Number.isInteger(value) || value < limits[0] || value > limits[1]) {
+    throw new Error(`${key} must be a whole number between ${limits[0]} and ${limits[1]}.`);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -202,24 +249,23 @@ async function ensureSeeded(): Promise<void> {
     }));
     await setJson<Turf[]>(TURFS_KEY, turfs);
   } else {
-    // Keep demo metadata aligned when the seeded turf names or sports change.
+    // Repair only missing metadata; administrator edits must persist.
     const updatedTurfs = existingTurfs.map((turf) => {
       const seed = DEFAULT_TURFS.find((candidate) => candidate.id === turf.id);
-      return seed
-        ? { ...turf, name: seed.name, description: seed.description, amenities: [...seed.amenities], sports: [...seed.sports] }
-        : turf;
+      if (!seed) return turf;
+      return {
+        ...turf,
+        name: turf.name || seed.name,
+        description: turf.description ?? seed.description,
+        sports: turf.sports && turf.sports.length > 0 ? turf.sports : [...seed.sports],
+        amenities: turf.amenities ? [...turf.amenities] : [...seed.amenities],
+      };
     });
     // Only write when the seed actually differs — this used to re-write every
     // turf on every launch.
-    const seedChanged = updatedTurfs.some((turf, index) => {
-      const before = existingTurfs[index];
-      return (
-        turf.name !== before.name ||
-        turf.description !== before.description ||
-        turf.sports.join("|") !== before.sports.join("|") ||
-        (turf.amenities ?? []).join("|") !== (before.amenities ?? []).join("|")
-      );
-    });
+    const seedChanged = updatedTurfs.some(
+      (turf, index) => JSON.stringify(turf) !== JSON.stringify(existingTurfs[index])
+    );
     if (seedChanged) await setJson<Turf[]>(TURFS_KEY, updatedTurfs);
   }
 
@@ -247,20 +293,39 @@ async function ensureSeeded(): Promise<void> {
   if (!existingSettings) {
     const settings: SettingsEntry[] = Object.entries(DEFAULT_SETTINGS).map(([k, v]) => ({ key: k, value: v }));
     await setJson<SettingsEntry[]>(SETTINGS_KEY, settings);
+  } else {
+    const settings = existingSettings.filter(({ key }) => key in DEFAULT_SETTINGS);
+    if (settings.length !== existingSettings.length) await setJson(SETTINGS_KEY, settings);
   }
   if (!bookings) {
     await setJson<Booking[]>(BOOKINGS_KEY, []);
   } else {
-    // Migrate bookings created before sport selection was introduced.
-    const migratedBookings = bookings.map((booking) => ({
-      ...booking,
-      sport: booking.sport ?? "5-a-side Football",
-    }));
+    type StoredBooking = Omit<Booking, "status"> & {
+      status: BookingStatus | "checked_in" | "no_show";
+      qrToken?: string;
+      checkedInAt?: string;
+      checkedInBy?: string;
+      checkedInByName?: string;
+      checkedInMethod?: string;
+    };
+    const migratedBookings: Booking[] = (bookings as StoredBooking[]).map((stored) => {
+      const { status, qrToken, checkedInAt, checkedInBy, checkedInByName, checkedInMethod, ...booking } = stored;
+      return {
+        ...booking,
+        sport: booking.sport ?? "5-a-side Football",
+        status: status === "checked_in" ? "confirmed" : status === "no_show" ? "completed" : status,
+      };
+    });
     await setJson<Booking[]>(BOOKINGS_KEY, migratedBookings);
   }
   if (!blocks) await setJson<BlockedSlot[]>(BLOCKS_KEY, []);
   if (!audit) await setJson<AuditLog[]>(AUDIT_KEY, []);
-  if (!notifications) await setJson<Notification[]>(NOTIFICATIONS_KEY, []);
+  if (!notifications) {
+    await setJson<Notification[]>(NOTIFICATIONS_KEY, []);
+  } else {
+    const current = notifications.filter(({ type }) => String(type) !== "no_show_recorded");
+    if (current.length !== notifications.length) await setJson(NOTIFICATIONS_KEY, current);
+  }
   if (sequence === null) await setJson<number>(SEQUENCE_KEY, 1);
 }
 
@@ -414,14 +479,24 @@ export class MockApi implements Api {
       throw new Error("Please sign in with your college email.");
     }
 
+    if (!password) throw new Error("Enter your password.");
+
     // Phase 1 (Firebase values absent): match the locally registered profile by
-    // email. There is no password verification here because no password is ever
+    // email and verify the stored local password hash before creating a session.
     // stored on the device — real credential checks require the Firebase config.
     if (!isFirebaseConfigured()) {
       const users = await ensureTestAccounts();
       const existing = users.find((user) => user.email.toLowerCase() === normalizedEmail);
       if (!existing) {
         throw new Error("No account found for this email. Create a student account to register.");
+      }
+      const expectedHash = existing.passwordHash ??
+        (TEST_ACCOUNTS.some((account) => account.email.toLowerCase() === normalizedEmail)
+          ? await hashPassword(LOCAL_TEST_PASSWORD)
+          : undefined);
+      const providedHash = await hashPassword(password);
+      if (!hashesMatch(expectedHash, providedHash)) {
+        throw new Error("The email or password is incorrect.");
       }
       const token = `local_session_${uid()}`;
       await setJson(SESSION_KEY, { mode: "authenticated", userId: existing.id, token, createdAt: nowIso() });
@@ -564,6 +639,7 @@ export class MockApi implements Api {
       emailVerificationSimulated: verificationSimulated,
       profileComplete: true,
       accountStatus: emailVerified ? "active" : "pending_verification",
+      passwordHash: isFirebaseConfigured() ? undefined : await hashPassword(input.password),
       createdAt: nowIso(),
     };
 
@@ -633,14 +709,24 @@ export class MockApi implements Api {
     return updated;
   }
 
-  async loginWithTestAdmin(): Promise<{ user: User; token: string }> {
+  async loginWithTestAdmin(email: string, password: string): Promise<{ user: User; token: string }> {
     if (!isTestAdminSignInEnabled()) {
       throw new Error("Staff test sign-in is disabled outside development builds.");
     }
     await this.init();
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!isValidCollegeEmail(normalizedEmail, ALLOWED_EMAIL_DOMAIN)) {
+      throw new Error("Please sign in with your college email.");
+    }
+    if (!password) throw new Error("Enter your password.");
     const users = await ensureTestAccounts();
-    const user = users.find((item) => item.role === "admin");
+    const user = users.find((item) => item.role === "admin" && item.email.toLowerCase() === normalizedEmail);
     if (!user) throw new Error("The Phase 1 staff test account is unavailable.");
+    const expectedHash = user.passwordHash ?? await hashPassword(LOCAL_TEST_PASSWORD);
+    const providedHash = await hashPassword(password);
+    if (!hashesMatch(expectedHash, providedHash)) {
+      throw new Error("The email or password is incorrect.");
+    }
     const token = `mock_admin_test_token_${user.id}_${Date.now()}`;
     await setJson(SESSION_KEY, { mode: "authenticated", userId: user.id, token, createdAt: nowIso() });
     return { user, token };
@@ -755,6 +841,14 @@ export class MockApi implements Api {
   // Slots
   // ---------------------------------------------------------------------------
 
+  async getBookingSettings(): Promise<Record<string, SettingsEntry["value"]>> {
+    await this.init();
+    const settings = await getSettingsMap();
+    return Object.fromEntries(Object.entries(DEFAULT_SETTINGS).map(([key, fallback]) =>
+      [key, settings[key] ?? fallback]
+    ));
+  }
+
   async getSlotsForTurf(turfId: string): Promise<SlotTemplate[]> {
     await this.init();
     const slots = await getJson<SlotTemplate[]>(SLOTS_KEY, null);
@@ -825,7 +919,7 @@ export class MockApi implements Api {
     sport: string;
     date: string;
     slotId: string;
-  }): Promise<{ booking: Booking; qrData: string }> {
+  }): Promise<{ booking: Booking }> {
     return this.mutations.run(() => this.createBookingLocked(input));
   }
 
@@ -834,7 +928,7 @@ export class MockApi implements Api {
     sport: string;
     date: string;
     slotId: string;
-  }): Promise<{ booking: Booking; qrData: string }> {
+  }): Promise<{ booking: Booking }> {
     await this.init();
     const session = await this.requireStudentSession();
     const user = session.user;
@@ -905,7 +999,7 @@ export class MockApi implements Api {
       bookingId: booking.id,
     });
 
-    return { booking, qrData: bookingId };
+    return { booking };
   }
 
   async cancelBooking(bookingId: string): Promise<Booking> {
@@ -921,8 +1015,7 @@ export class MockApi implements Api {
     if (!booking) throw new Error("Booking not found.");
     if (booking.studentId !== session.user.id) throw new Error("Not your booking.");
 
-    const settings = await getSettingsMap();
-    const allowed = canCancel(booking, settings);
+    const allowed = canCancel(booking);
     if (!allowed.allowed) throw new Error(allowed.reason);
 
     booking.status = "cancelled";
@@ -942,7 +1035,7 @@ export class MockApi implements Api {
       booking.id,
       undefined,
       "cancelled by student",
-      "Student cancellation within cutoff"
+      "Student cancellation"
     );
 
     await addNotification(booking.studentId, {
@@ -961,7 +1054,7 @@ export class MockApi implements Api {
 
   async createTurf(turf: Omit<Turf, "id" | "createdAt" | "updatedAt">): Promise<Turf> {
     await this.init();
-    await this.requireAdminSession();
+    const session = await this.requireAdminSession();
     const created: Turf = {
       ...turf,
       id: uid(),
@@ -972,12 +1065,13 @@ export class MockApi implements Api {
     const all = await getJson<Turf[]>(TURFS_KEY, null);
     all.push(created);
     await setJson<Turf[]>(TURFS_KEY, all);
+    await pushAudit(session.user.id, session.user.name, "create_turf", "turf", created.id, undefined, created.name);
     return created;
   }
 
   async updateTurf(id: string, patch: Partial<Turf>): Promise<Turf> {
     await this.init();
-    await this.requireAdminSession();
+    const session = await this.requireAdminSession();
     const all = await getJson<Turf[]>(TURFS_KEY, null);
     const idx = all.findIndex((t) => t.id === id);
     if (idx === -1) throw new Error("Turf not found.");
@@ -985,14 +1079,30 @@ export class MockApi implements Api {
     const updated: Turf = { ...old, ...patch, updatedAt: nowIso() };
     all[idx] = updated;
     await setJson<Turf[]>(TURFS_KEY, all);
+    await pushAudit(
+      session.user.id,
+      session.user.name,
+      "update_turf",
+      "turf",
+      id,
+      JSON.stringify({ name: old.name, description: old.description, sports: old.sports, amenities: old.amenities, openDays: old.openDays, enabled: old.enabled, photoUrl: old.photoUrl }),
+      JSON.stringify({ name: updated.name, description: updated.description, sports: updated.sports, amenities: updated.amenities, openDays: updated.openDays, enabled: updated.enabled, photoUrl: updated.photoUrl })
+    );
     return updated;
   }
 
   async deleteTurf(id: string): Promise<void> {
     await this.init();
-    await this.requireAdminSession();
+    const session = await this.requireAdminSession();
     const all = await getJson<Turf[]>(TURFS_KEY, null);
+    const turf = all.find((entry) => entry.id === id);
+    if (!turf) throw new Error("Turf not found.");
+    const bookings = await getJson<Booking[]>(BOOKINGS_KEY, null);
+    if (bookings.some((booking) => booking.turfId === id)) {
+      throw new Error("This turf has booking history. Disable it instead of deleting it.");
+    }
     await setJson<Turf[]>(TURFS_KEY, all.filter((t) => t.id !== id));
+    await pushAudit(session.user.id, session.user.name, "delete_turf", "turf", id, turf.name, "deleted");
   }
 
   async setTurfEnabled(id: string, enabled: boolean): Promise<Turf> {
@@ -1005,31 +1115,63 @@ export class MockApi implements Api {
 
   async createSlot(slot: Omit<SlotTemplate, "id">): Promise<SlotTemplate> {
     await this.init();
-    await this.requireAdminSession();
-    const created: SlotTemplate = { ...slot, id: uid() };
+    const session = await this.requireAdminSession();
     const all = await getJson<SlotTemplate[]>(SLOTS_KEY, null);
+    validateSlotTimes(slot, all);
+    const created: SlotTemplate = { ...slot, id: uid() };
     all.push(created);
     await setJson<SlotTemplate[]>(SLOTS_KEY, all);
+    await pushAudit(
+      session.user.id,
+      session.user.name,
+      "create_slot",
+      "slot",
+      created.id,
+      undefined,
+      `${created.startTime}-${created.endTime} weekday ${created.weekday}`
+    );
     return created;
   }
 
   async updateSlot(id: string, patch: Partial<SlotTemplate>): Promise<SlotTemplate> {
     await this.init();
-    await this.requireAdminSession();
+    const session = await this.requireAdminSession();
     const all = await getJson<SlotTemplate[]>(SLOTS_KEY, null);
     const idx = all.findIndex((s) => s.id === id);
     if (idx === -1) throw new Error("Slot not found.");
-    const updated: SlotTemplate = { ...all[idx], ...patch };
+    const old = all[idx];
+    const updated: SlotTemplate = { ...old, ...patch };
+    validateSlotTimes(updated, all, id);
     all[idx] = updated;
     await setJson<SlotTemplate[]>(SLOTS_KEY, all);
+    await pushAudit(
+      session.user.id,
+      session.user.name,
+      "update_slot",
+      "slot",
+      id,
+      `${old.startTime}-${old.endTime}, ${old.enabled ? "enabled" : "disabled"}`,
+      `${updated.startTime}-${updated.endTime}, ${updated.enabled ? "enabled" : "disabled"}`
+    );
     return updated;
   }
 
   async deleteSlot(id: string): Promise<void> {
     await this.init();
-    await this.requireAdminSession();
+    const session = await this.requireAdminSession();
     const all = await getJson<SlotTemplate[]>(SLOTS_KEY, null);
+    const slot = all.find((entry) => entry.id === id);
+    if (!slot) throw new Error("Slot not found.");
     await setJson<SlotTemplate[]>(SLOTS_KEY, all.filter((s) => s.id !== id));
+    await pushAudit(
+      session.user.id,
+      session.user.name,
+      "delete_slot",
+      "slot",
+      id,
+      `${slot.startTime}-${slot.endTime} weekday ${slot.weekday}`,
+      "deleted"
+    );
   }
 
   // ---------------------------------------------------------------------------
@@ -1210,10 +1352,11 @@ export class MockApi implements Api {
     newTurfId: string,
     newDate: string,
     newSlotId: string,
-    reason: string
+    reason: string,
+    newSport?: string
   ): Promise<Booking> {
     return this.mutations.run(() =>
-      this.adminMoveBookingLocked(bookingId, newTurfId, newDate, newSlotId, reason)
+      this.adminMoveBookingLocked(bookingId, newTurfId, newDate, newSlotId, reason, newSport)
     );
   }
 
@@ -1222,10 +1365,14 @@ export class MockApi implements Api {
     newTurfId: string,
     newDate: string,
     newSlotId: string,
-    reason: string
+    reason: string,
+    newSport?: string
   ): Promise<Booking> {
     await this.init();
     const session = await this.requireAdminSession();
+
+    reason = reason.trim();
+    if (reason.length < 3) throw new Error("Add a reason of at least 3 characters.");
 
     const bookings = await getJson<Booking[]>(BOOKINGS_KEY, null);
     const booking = bookings.find((b) => b.id === bookingId);
@@ -1241,6 +1388,9 @@ export class MockApi implements Api {
     const turfs = await getJson<Turf[]>(TURFS_KEY, null);
     const turf = turfs.find((t) => t.id === newTurfId);
     if (!turf) throw new Error("Turf not found.");
+
+    const sport = newSport ?? booking.sport;
+    if (!turf.sports.includes(sport)) throw new Error("Choose a sport offered at this turf.");
 
     const slots = await getJson<SlotTemplate[]>(SLOTS_KEY, null);
     const slot = slots.find((s) => s.id === newSlotId && s.turfId === newTurfId);
@@ -1262,6 +1412,7 @@ export class MockApi implements Api {
     if (!eligible.allowed) throw new Error(eligible.reason);
 
     const old = { ...booking };
+    booking.sport = sport;
     booking.turfId = newTurfId;
     booking.turfName = turf.name;
     booking.date = newDate;
@@ -1278,15 +1429,15 @@ export class MockApi implements Api {
       "admin_move_booking",
       "booking",
       booking.id,
-      `${old.turfName} • ${old.date} • ${old.slotStart}-${old.slotEnd}`,
-      `${turf.name} • ${newDate} • ${slot.startTime}-${slot.endTime}`,
+      `${old.turfName} (${old.sport}) • ${old.date} • ${old.slotStart}-${old.slotEnd}`,
+      `${turf.name} (${sport}) • ${newDate} • ${slot.startTime}-${slot.endTime}`,
       reason
     );
 
     await addNotification(student.id, {
       type: "booking_moved",
       title: "Booking moved",
-      body: `${booking.id} moved to ${turf.name}, ${newDate}, ${slot.startTime}-${slot.endTime}`,
+      body: `${booking.id} moved to ${turf.name} (${sport}), ${newDate}, ${slot.startTime}-${slot.endTime}. Reason: ${reason}`,
       bookingId: booking.id,
     });
 
@@ -1364,9 +1515,20 @@ export class MockApi implements Api {
 
   async deleteBlockedSlot(id: string): Promise<void> {
     await this.init();
-    await this.requireAdminSession();
+    const session = await this.requireAdminSession();
     const all = await getJson<BlockedSlot[]>(BLOCKS_KEY, null);
+    const block = all.find((entry) => entry.id === id);
+    if (!block) throw new Error("Block not found.");
     await setJson<BlockedSlot[]>(BLOCKS_KEY, all.filter((b) => b.id !== id));
+    await pushAudit(
+      session.user.id,
+      session.user.name,
+      "delete_block",
+      "blocked_slot",
+      id,
+      block.reason,
+      "reopened"
+    );
   }
 
   // ---------------------------------------------------------------------------
@@ -1379,14 +1541,17 @@ export class MockApi implements Api {
     return getJson<SettingsEntry[]>(SETTINGS_KEY, null);
   }
 
-  async updateSetting(
-    key: string,
-    value: string | number | boolean
-  ): Promise<SettingsEntry> {
+  async updateSetting(key: string, value: SettingsEntry["value"]): Promise<SettingsEntry> {
+    return this.mutations.run(() => this.updateSettingLocked(key, value));
+  }
+
+  private async updateSettingLocked(key: string, value: SettingsEntry["value"]): Promise<SettingsEntry> {
     await this.init();
-    await this.requireAdminSession();
+    const session = await this.requireAdminSession();
+    validateSettingValue(key, value);
     const all = await getJson<SettingsEntry[]>(SETTINGS_KEY, null);
     const idx = all.findIndex((s) => s.key === key);
+    const oldValue = idx === -1 ? undefined : all[idx].value;
     if (idx === -1) {
       const entry: SettingsEntry = { key, value };
       all.push(entry);
@@ -1394,6 +1559,15 @@ export class MockApi implements Api {
       all[idx] = { ...all[idx], value };
     }
     await setJson<SettingsEntry[]>(SETTINGS_KEY, all);
+    await pushAudit(
+      session.user.id,
+      session.user.name,
+      "update_setting",
+      "setting",
+      key,
+      oldValue === undefined ? undefined : String(oldValue),
+      String(value)
+    );
     return all.find((s) => s.key === key)!;
   }
 
@@ -1607,62 +1781,12 @@ export class MockApi implements Api {
 
   async getStudentHistory(studentId: string): Promise<{
     bookings: Booking[];
-    noShows: number;
   }> {
     await this.init();
     await this.requireAdminSession();
     const bookings = await getJson<Booking[]>(BOOKINGS_KEY, null);
     const studentBookings = bookings.filter((b) => b.studentId === studentId);
-    const noShows = studentBookings.filter((b) => b.status === "no_show").length;
-    return { bookings: studentBookings, noShows };
-  }
-
-  // ---------------------------------------------------------------------------
-  // Admin: QR check-in
-  // ---------------------------------------------------------------------------
-
-  async scanQr(qrData: string): Promise<{
-    booking: Booking;
-    checkedInAt: string;
-  }> {
-    return this.mutations.run(() => this.scanQrLocked(qrData));
-  }
-
-  private async scanQrLocked(qrData: string): Promise<{
-    booking: Booking;
-    checkedInAt: string;
-  }> {
-    await this.init();
-    const session = await this.requireAdminSession();
-
-    const bookings = await getJson<Booking[]>(BOOKINGS_KEY, null);
-    const booking = bookings.find((b) => b.id === qrData);
-    if (!booking) throw new Error("Invalid QR code.");
-
-    const settings = await getSettingsMap();
-    const allowed = canCheckIn(booking, settings);
-    if (!allowed.allowed) throw new Error(allowed.reason);
-
-    booking.status = "checked_in";
-    booking.checkedInAt = nowIso();
-    booking.checkedInBy = session.user.id;
-
-    await setJson<Booking[]>(BOOKINGS_KEY, bookings);
-
-    const users = await getJson<User[]>(USERS_KEY, null);
-    const admin = session.user;
-    await pushAudit(
-      session.user.id,
-      admin?.name ?? "admin",
-      "qr_checkin",
-      "booking",
-      booking.id,
-      undefined,
-      "checked in",
-      "QR check-in at turf gate"
-    );
-
-    return { booking, checkedInAt: booking.checkedInAt };
+    return { bookings: studentBookings };
   }
 
   // ---------------------------------------------------------------------------
@@ -1697,13 +1821,14 @@ export class MockApi implements Api {
     await this.init();
     const current = await this.getSession();
     if (!current || current.mode !== "authenticated" || current.user.role !== "student") return;
-    const session = current;
-    const list = await getJson<Notification[]>(NOTIFICATIONS_KEY, null);
-    const n = list.find((x) => x.id === id && x.userId === session.user.id);
-    if (n) {
-      n.read = true;
-      await setJson<Notification[]>(NOTIFICATIONS_KEY, list);
-    }
+    await notificationWrites.run(async () => {
+      const list = await getJson<Notification[]>(NOTIFICATIONS_KEY, null);
+      const notification = list.find((item) => item.id === id && item.userId === current.user.id);
+      if (notification && !notification.read) {
+        notification.read = true;
+        await setJson(NOTIFICATIONS_KEY, list);
+      }
+    });
   }
 }
 

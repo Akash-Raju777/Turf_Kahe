@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
 import { Image, Text, View } from "react-native";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
-import QrCode from "react-native-qrcode-svg";
 import { getApi } from "@/src/services/api";
 import { Booking } from "@/src/types";
-import { colors, radius, shadows, spacing, typography } from "@/src/theme";
+import { colors, radius, spacing, typography } from "@/src/theme";
 import { useSession } from "@/src/auth/session";
 import {
   AppButton,
@@ -64,7 +63,7 @@ export default function BookingConfirmed() {
     return (
       <Screen statusBar="dark-content">
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-          <LoadingIndicator label="Preparing your pass…" />
+          <LoadingIndicator label="Loading your booking…" />
         </View>
       </Screen>
     );
@@ -104,7 +103,7 @@ export default function BookingConfirmed() {
                 },
               ]}
             >
-              Your turf slot is reserved. Show this QR pass at the turf gate.
+              Your turf slot is reserved.
             </Text>
           </View>
         </FadeSlideIn>
@@ -161,40 +160,7 @@ export default function BookingConfirmed() {
         </Card>
       </FadeSlideIn>
 
-      <FadeSlideIn delay={400} offset={16} scaleFrom={0.96}>
-        <Card style={{ marginTop: spacing.lg, alignItems: "center" }}>
-          <View
-            style={{
-              padding: spacing.md,
-              backgroundColor: colors.surface,
-              borderRadius: radius.md,
-              borderWidth: 1,
-              borderColor: colors.outlineVariant,
-            }}
-          >
-            <QrCode
-              value={booking.id}
-              size={176}
-              color={colors.primary}
-              backgroundColor={colors.surface}
-              quietZone={6}
-            />
-          </View>
-          <Text style={[typography.labelMd, { color: colors.onSurface, marginTop: spacing.md }]}>
-            Scan at the turf gate
-          </Text>
-          <Text
-            style={[
-              typography.fine,
-              { color: colors.onSurfaceMuted, textAlign: "center", marginTop: 2 },
-            ]}
-          >
-            Check-in opens 15 minutes before your slot.
-          </Text>
-        </Card>
-      </FadeSlideIn>
-
-      <FadeSlideIn delay={470} offset={12} style={{ gap: spacing.sm, marginTop: spacing.xl }}>
+      <FadeSlideIn delay={400} offset={12} style={{ gap: spacing.sm, marginTop: spacing.xl }}>
         <AppButton
           label="View My Bookings"
           iconRight="arrow-forward"

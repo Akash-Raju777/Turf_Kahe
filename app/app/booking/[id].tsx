@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Image, Text, View } from "react-native";
-import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
+import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import QrCode from "react-native-qrcode-svg";
 import { getApi } from "@/src/services/api";
 import { canCancel } from "@/src/rules";
 import { TURF_RULES } from "@/src/content";
@@ -21,7 +20,6 @@ import {
   ErrorState,
   InfoRow,
   FadeSlideIn,
-  Pill,
   SectionHeader,
   StatusBadge,
   durationLabel,
@@ -32,6 +30,10 @@ import {
 
 export default function BookingDetails() {
   const router = useRouter();
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/(tabs)/bookings");
+  };
   const { state } = useSession();
   const params = useLocalSearchParams();
   const id = typeof params.id === "string" ? params.id : "";
@@ -54,13 +56,11 @@ export default function BookingDetails() {
     }
   }, [id]);
 
-  useEffect(() => {
-    if (state.status !== "authenticated" || state.session.user.role !== "student") {
-      if (state.status !== "loading") setLoading(false);
-      return;
-    }
-    void load();
-  }, [load, state]);
+  useFocusEffect(
+    useCallback(() => {
+      if (state.status === "authenticated" && state.session.user.role === "student") void load();
+    }, [load, state])
+  );
 
   const handleCancel = async () => {
     if (!booking) return;
@@ -71,6 +71,7 @@ export default function BookingDetails() {
       setDialogOpen(false);
       router.replace("/(tabs)/bookings");
     } catch (e) {
+      setDialogOpen(false);
       setError(e instanceof Error ? e.message : "Cancellation failed.");
     } finally {
       setWorking(false);
@@ -84,7 +85,7 @@ export default function BookingDetails() {
     return <Redirect href="/(tabs)" />;
   }
 
-  const header = <AppBar title="Booking Details" onBack={() => router.back()} />;
+  const header = <AppBar title="Booking Details" onBack={goBack} />;
 
   if (loading) {
     return (
@@ -104,8 +105,7 @@ export default function BookingDetails() {
     );
   }
 
-  const cancelCheck = canCancel(booking, {});
-  const isActive = booking.status === "confirmed" || booking.status === "checked_in";
+  const cancelCheck = canCancel(booking);
 
   return (
     <AnimatedScreen
@@ -158,32 +158,6 @@ export default function BookingDetails() {
         </Card>
         </FadeSlideIn>
 
-        {!cancelCheck.allowed && error ? (
-          <Banner tone="error" message={error} style={{ marginTop: spacing.md }} />
-        ) : null}
-
-        {isActive ? (
-          <Card style={{ marginTop: spacing.lg, alignItems: "center" }}>
-            <SectionHeader title="QR Pass" />
-            <View
-              style={{
-                padding: spacing.md,
-                borderRadius: radius.md,
-                borderWidth: 1,
-                borderColor: colors.outlineVariant,
-              }}
-            >
-              <QrCode value={booking.id} size={168} color={colors.primary} backgroundColor={colors.surface} />
-            </View>
-            <Text style={[typography.fine, { color: colors.onSurfaceMuted, textAlign: "center", marginTop: spacing.sm }]}>
-              Show this pass at the turf gate. Check-in opens 15 minutes before your slot.
-            </Text>
-            {booking.checkedInAt ? (
-              <Pill label="Checked in at the gate" tone="success" icon="shield-checkmark-outline" />
-            ) : null}
-          </Card>
-        ) : null}
-
         {booking.status === "cancelled" || booking.status === "cancelled_by_admin" ? (
           <Card tone="muted" flat style={{ marginTop: spacing.lg }}>
             <View style={{ flexDirection: "row", gap: spacing.sm, alignItems: "flex-start" }}>
@@ -207,28 +181,16 @@ export default function BookingDetails() {
           </Card>
         </View>
 
-        <Card style={{ marginTop: spacing.lg }}>
-          <View style={{ flexDirection: "row", gap: spacing.sm, alignItems: "flex-start" }}>
-            <Ionicons
-              name={cancelCheck.allowed ? "time-outline" : "lock-closed-outline"}
-              size={18}
-              color={cancelCheck.allowed ? colors.primary : colors.onSurfaceMuted}
-              style={{ marginTop: 2 }}
-            />
-            <View style={{ flex: 1 }}>
-              <Text style={[typography.titleMd, { color: colors.onSurface }]}>
-                {cancelCheck.allowed ? "Free cancellation" : "Cancellation closed"}
-              </Text>
-              <Text style={[typography.bodySm, { color: colors.onSurfaceMuted, marginTop: 2, lineHeight: 18 }]}>
-                {cancelCheck.allowed
-                  ? "You can cancel until 2 hours before the slot. The slot is released immediately and you can book again."
-                  : cancelCheck.reason || "Contact the sports office if you need help with this booking."}
-              </Text>
-            </View>
-          </View>
-        </Card>
+        {cancelCheck.allowed ? (
+          <Card style={{ marginTop: spacing.lg }}>
+            <Text style={[typography.titleMd, { color: colors.onSurface }]}>Free cancellation</Text>
+            <Text style={[typography.bodySm, { color: colors.onSurfaceMuted, marginTop: 2 }]}>
+              You can cancel this booking at any time.
+            </Text>
+          </Card>
+        ) : null}
 
-        {cancelCheck.allowed && error ? (
+        {error ? (
           <Banner tone="error" message={error} style={{ marginTop: spacing.md }} />
         ) : null}
       </View>

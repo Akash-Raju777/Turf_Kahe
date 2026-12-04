@@ -1,6 +1,7 @@
 import { describe, expect, it } from "../test-helpers";
 import { MockApi } from "./mockApi";
-import { addDaysKolkata, kolkataWeekday, kolkataYear, todayKolkata } from "../utils/date";
+import { storage } from "./storage";
+import { addDaysKolkata, kolkataWeekday, kolkataYear, todayKolkata, todayKolkataAt } from "../utils/date";
 import { generateBookingId } from "../rules";
 
 const BASE_STUDENT = {
@@ -15,6 +16,11 @@ const BASE_STUDENT = {
 };
 
 describe("Kolkata date helpers", () => {
+  it("reads the Kolkata civil date on both sides of midnight", () => {
+    expect(todayKolkataAt(new Date("2026-11-28T00:05:00+05:30"))).toBe("2026-11-28");
+    expect(todayKolkataAt(new Date("2026-11-27T23:55:00+05:30"))).toBe("2026-11-27");
+  });
+
   it("reads the weekday of the civil date, not of a UTC instant", () => {
     // 2026-11-30 is a Monday in Kolkata. A UTC-midnight instant built from the
     // date with +05:30 is Sunday 18:30Z, which used to return 0.
@@ -69,7 +75,7 @@ describe("Booking write serialisation", () => {
   it("refuses a second booking on the same day for the same student", async () => {
     const date = addDaysKolkata(todayKolkata(), 3);
     const api = new MockApi();
-    await api.loginWithEmail("concurrent@kahedu.edu.in", "local-dev");
+    await api.loginWithEmail("concurrent@kahedu.edu.in", "Turf2026pass");
     const slots = await api.getSlotsForTurfWeekday("turf-2", kolkataWeekday(date));
 
     const create = (slotId: string) =>
@@ -87,6 +93,54 @@ describe("Booking write serialisation", () => {
       return;
     }
     throw new Error("Expected the second booking on the same day to be refused.");
+  });
+});
+
+describe("Shared student and admin bookings", () => {
+  it("shows a future booking, admin edits, and cancellation after switching roles", async () => {
+    const studentApi = new MockApi();
+    await studentApi.loginWithEmail("student1@kahedu.edu.in", BASE_STUDENT.password);
+    const date = addDaysKolkata(todayKolkata(), 4);
+    const [slot] = await studentApi.getSlotsForTurfWeekday("turf-1", kolkataWeekday(date));
+    const { booking } = await studentApi.createBooking({
+      turfId: "turf-1", sport: "Box Cricket", date, slotId: slot.id,
+    });
+    await studentApi.logout();
+
+    const adminApi = new MockApi();
+    await adminApi.loginWithTestAdmin("admin@kahedu.edu.in", BASE_STUDENT.password);
+    expect((await adminApi.getAllBookings()).find((item) => item.id === booking.id)?.status)
+      .toBe("confirmed");
+    const newDate = addDaysKolkata(todayKolkata(), 5);
+    const [newSlot] = await adminApi.getSlotsForTurfWeekday("turf-2", kolkataWeekday(newDate));
+    await adminApi.adminMoveBooking(booking.id, "turf-2", newDate, newSlot.id, "Campus event", "5-a-side Football");
+    expect((await adminApi.getBookedSlotIds("turf-1", date)).includes(slot.id)).toBe(false);
+    expect((await adminApi.getBookedSlotIds("turf-2", newDate)).includes(newSlot.id)).toBe(true);
+    expect((await adminApi.getAuditLog()).some((entry) =>
+      entry.entityId === booking.id && entry.action === "admin_move_booking" && entry.reason === "Campus event"
+    )).toBe(true);
+    await adminApi.logout();
+
+    await studentApi.loginWithEmail("student1@kahedu.edu.in", BASE_STUDENT.password);
+    const updated = await studentApi.getBooking(booking.id);
+    expect(updated?.turfId).toBe("turf-2");
+    expect(updated?.sport).toBe("5-a-side Football");
+    expect(updated?.date).toBe(newDate);
+    expect(updated?.slotStart).toBe(newSlot.startTime);
+    expect(updated?.slotEnd).toBe(newSlot.endTime);
+    expect((await studentApi.getMyBookings()).find((item) => item.id === booking.id)?.date).toBe(newDate);
+    const notifications = (await studentApi.getNotifications()).filter((item) => item.bookingId === booking.id);
+    expect(notifications.some((item) => item.type === "booking_moved" && item.body.includes("Campus event"))).toBe(true);
+    expect(notifications.length).toBe(2);
+    await Promise.all(notifications.map(({ id }) => studentApi.markNotificationRead(id)));
+    expect((await studentApi.getNotifications()).filter((item) => item.bookingId === booking.id && item.read).length).toBe(2);
+    await studentApi.cancelBooking(booking.id);
+    await studentApi.logout();
+
+    await adminApi.loginWithTestAdmin("admin@kahedu.edu.in", BASE_STUDENT.password);
+    expect((await adminApi.getAllBookings()).find((item) => item.id === booking.id)?.status)
+      .toBe("cancelled");
+    await adminApi.logout();
   });
 });
 
@@ -135,7 +189,7 @@ describe("Guest access", () => {
     }
 
     // A guest session is replaced (never merged) by a real sign-in.
-    await api.loginWithEmail("student1@kahedu.edu.in", "local-dev");
+    await api.loginWithEmail("student1@kahedu.edu.in", "Turf2026pass");
     expect((await api.getSession())?.mode).toBe("authenticated");
 
     await api.logout();
@@ -153,5 +207,40 @@ describe("Storage resilience", () => {
     const api = new MockApi();
     expect(await api.getSession()).toBe(null);
     await AsyncStorage.removeItem("kahe_turf_v1:session");
+  });
+});
+
+describe("Legacy booking storage", () => {
+  it("preserves reservations and history while removing gate pass data", async () => {
+    const savedBookings = await storage.get<unknown[]>("bookings");
+    const booking = {
+      id: "BK-2026-999999",
+      date: addDaysKolkata(todayKolkata(), 2),
+      slotStart: "15:30",
+      slotEnd: "16:30",
+      qrToken: "old-token",
+      checkedInAt: "2026-01-01T10:00:00Z",
+      checkedInBy: "admin",
+      checkedInByName: "Sports Office",
+      checkedInMethod: "qr",
+    };
+
+    try {
+      await storage.set("bookings", [
+        { ...booking, status: "checked_in" },
+        { ...booking, id: "BK-2026-999998", status: "no_show" },
+      ]);
+      const api = new MockApi();
+      await api.loginWithTestAdmin("admin@kahedu.edu.in", "Turf2026pass");
+      const records = await api.getAllBookings();
+      const reservation = records.find(({ id }) => id === booking.id);
+      expect(reservation?.status).toBe("confirmed");
+      expect(reservation?.slotStart).toBe(booking.slotStart);
+      expect(reservation?.slotEnd).toBe(booking.slotEnd);
+      expect(records.find(({ id }) => id === "BK-2026-999998")?.status).toBe("completed");
+      expect(records.some((record) => "qrToken" in record || "checkedInAt" in record)).toBe(false);
+    } finally {
+      await storage.set("bookings", savedBookings ?? []);
+    }
   });
 });

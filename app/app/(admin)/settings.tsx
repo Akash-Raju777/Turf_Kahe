@@ -8,6 +8,8 @@ import { colors, spacing, typography } from "@/src/theme";
 import {
   AdminHeader,
   AdminNavBar,
+  AppButton,
+  Banner,
   Bullet,
   Card,
   ConfirmDialog,
@@ -20,32 +22,33 @@ import {
   Screen,
   SectionHeader,
   SkeletonCard,
+  TextField,
   formatDateTime,
 } from "@/src/ui";
 
 type SheetKey = "rules" | "notifications" | "profile" | null;
 
-const RULES: Record<string, { label: string; format: (value: SettingsEntry["value"]) => string }> = {
-  dailyLimit: { label: "Active bookings per student per day", format: (v) => String(v) },
-  cancellationCutoffMinutes: {
-    label: "Cancellation cutoff",
-    format: (v) => `${Number(v) / 60} hours before the slot`,
-  },
-  bookingWindowDays: { label: "Booking window", format: (v) => `Today plus ${v} days` },
+type RuleDefinition = {
+  label: string;
+  format: (value: SettingsEntry["value"]) => string;
+  min: number;
+  max: number;
+};
+
+const RULES: Record<string, RuleDefinition> = {
+  dailyLimit: { label: "Active bookings per student per day", format: (v) => String(v), min: 1, max: 20 },
+  bookingWindowDays: { label: "Booking window", format: (v) => `Today plus ${v} days`, min: 0, max: 90 },
   bookingClosesMinutesBeforeStart: {
     label: "Booking closes",
     format: (v) => `${v} minutes before the slot`,
+    min: 0,
+    max: 1440,
   },
-  checkInWindowMinutesBefore: { label: "Check-in opens", format: (v) => `${v} minutes before start` },
-  checkInWindowMinutesAfter: { label: "Check-in closes", format: (v) => `${v} minutes after start` },
-  noShowThreshold: { label: "No-show threshold", format: (v) => `${v} no-shows` },
-  noShowWindowDays: { label: "No-show window", format: (v) => `Within ${v} days` },
-  noShowSuspensionDays: { label: "Suspension length", format: (v) => `${v} days` },
 };
 
 export default function AdminSettings() {
   const router = useRouter();
-  const { state } = useSession();
+  const { state, refreshSession } = useSession();
   const [settings, setSettings] = useState<SettingsEntry[]>([]);
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [loading, setLoading] = useState(true);
@@ -53,6 +56,10 @@ export default function AdminSettings() {
   const [sheet, setSheet] = useState<SheetKey>(null);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [working, setWorking] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [ruleError, setRuleError] = useState("");
+  const [ruleSaving, setRuleSaving] = useState(false);
+  const [draftValues, setDraftValues] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     try {
@@ -75,12 +82,54 @@ export default function AdminSettings() {
 
   const user = state.status === "authenticated" ? state.session.user : null;
 
+  const openRules = () => {
+    setDraftValues(Object.fromEntries(settings.map((entry) => [entry.key, String(entry.value)])));
+    setRuleError("");
+    setSheet("rules");
+  };
+
+  const saveRules = async () => {
+    const updates: { key: string; value: number }[] = [];
+    for (const entry of settings) {
+      const rule = RULES[entry.key];
+      if (!rule) continue;
+      const raw = draftValues[entry.key]?.trim();
+      const value = Number(raw);
+      if (!raw || !Number.isInteger(value) || value < rule.min || value > rule.max) {
+        setRuleError(`${rule.label} must be a whole number from ${rule.min} to ${rule.max}.`);
+        return;
+      }
+      if (value !== entry.value) updates.push({ key: entry.key, value });
+    }
+
+    setRuleSaving(true);
+    setRuleError("");
+    try {
+      for (const { key, value } of updates) {
+        const saved = await getApi().updateSetting(key, value);
+        setSettings((current) => current.map((entry) => entry.key === saved.key ? saved : entry));
+      }
+      await load();
+      setSheet(null);
+      setNotice(updates.length ? "Booking rules saved." : "Booking rules are already up to date.");
+    } catch (e) {
+      setRuleError(e instanceof Error ? e.message : "Could not save booking rules.");
+    } finally {
+      setRuleSaving(false);
+    }
+  };
+
   const handleLogout = async () => {
     setWorking(true);
+    setError("");
     try {
       await getApi().logout();
+      await refreshSession();
       setLogoutOpen(false);
       router.replace("/(auth)/login");
+    } catch (e) {
+      setLogoutOpen(false);
+      setError(e instanceof Error ? e.message : "Could not log out.");
     } finally {
       setWorking(false);
     }
@@ -99,6 +148,8 @@ export default function AdminSettings() {
         padded
       >
         <View style={{ paddingTop: spacing.lg, gap: spacing.xl }}>
+          {notice ? <Banner tone="success" message={notice} /> : null}
+          {error && settings.length > 0 ? <Banner tone="error" message={error} /> : null}
           {loading ? (
             <>
               <SkeletonCard />
@@ -116,20 +167,23 @@ export default function AdminSettings() {
                     icon="calendar-outline"
                     label="Availability & Time Slots"
                     description="Fixed slots, blocks and closures"
+                    editable
                     onPress={() => router.push("/(admin)/availability")}
                   />
                   <Divider style={{ marginLeft: 64 }} />
                   <MenuRow
                     icon="shield-checkmark-outline"
                     label="Booking Rules"
-                    description="Window, cutoff, limits and check-in"
-                    onPress={() => setSheet("rules")}
+                    description="Booking window and limits"
+                    editable
+                    onPress={openRules}
                   />
                   <Divider style={{ marginLeft: 64 }} />
                   <MenuRow
                     icon="people-outline"
                     label="Students & Access"
                     description="Search students, block or restore access"
+                    editable
                     onPress={() => router.push("/(admin)/students")}
                   />
                 </Card>
@@ -216,22 +270,44 @@ export default function AdminSettings() {
       <InfoSheet
         visible={sheet === "rules"}
         title="Booking Rules"
-        subtitle="Stored as admin settings, applied to every booking"
+        subtitle="Edit the timings and limits used by the booking service"
         onClose={() => setSheet(null)}
       >
-        {settings.map((entry) => {
-          const rule = RULES[entry.key];
-          return (
-            <InfoRow
-              key={entry.key}
-              label={rule?.label ?? entry.key.replaceAll(/([A-Z])/g, " $1")}
-              value={rule ? rule.format(entry.value) : String(entry.value)}
-            />
-          );
-        })}
-        <Text style={[typography.fine, { color: colors.onSurfaceMuted, marginTop: spacing.md }]}>
-          Rules are confirmed with the college and enforced on every booking. Phase 1 stores them on this device.
-        </Text>
+        <View style={{ gap: spacing.md }}>
+          {settings.map((entry) => {
+            const rule = RULES[entry.key];
+            return rule ? (
+              <TextField
+                key={entry.key}
+                label={rule.label}
+                value={draftValues[entry.key] ?? String(entry.value)}
+                onChangeText={(value) => setDraftValues((current) => ({ ...current, [entry.key]: value }))}
+                keyboardType="number-pad"
+                hint={`${rule.format(entry.value)} · allowed ${rule.min}-${rule.max}`}
+                editable={!ruleSaving}
+                editableAccent
+              />
+            ) : (
+              <InfoRow
+                key={entry.key}
+                label={entry.key.replaceAll(/([A-Z])/g, " $1")}
+                value={String(entry.value)}
+              />
+            );
+          })}
+          {ruleError ? <Banner tone="error" message={ruleError} /> : null}
+          <AppButton
+            label="Save Booking Rules"
+            icon="checkmark"
+            loading={ruleSaving}
+            onPress={() => void saveRules()}
+            editable
+          />
+          <Text style={[typography.fine, { color: colors.onSurfaceMuted }]}>
+            These settings are saved locally in Phase 1 and are enforced by the booking service. Existing bookings keep
+            their stored slot times.
+          </Text>
+        </View>
       </InfoSheet>
 
       <InfoSheet
@@ -244,7 +320,7 @@ export default function AdminSettings() {
         <Bullet>Booking cancelled by the student or the sports office</Bullet>
         <Bullet>Booking moved to another turf, date or slot</Bullet>
         <Bullet>Slot or date blocked for maintenance, events or weather</Bullet>
-        <Bullet>No-show recorded and booking access suspended or restored</Bullet>
+        <Bullet>Booking access paused or restored</Bullet>
         <Text style={[typography.fine, { color: colors.onSurfaceMuted, marginTop: spacing.md }]}>
           Students see these notifications in the app. Push reminders require the Phase 2 backend.
         </Text>

@@ -16,6 +16,8 @@ import {
   ErrorState,
   FadeSlideIn,
   IconButton,
+  LightSweep,
+  PulseDot,
   Screen,
   SectionHeader,
   Skeleton,
@@ -69,14 +71,15 @@ export default function Home() {
   const upcoming = bookings
     .filter(
       (booking) =>
-        (booking.status === "confirmed" || booking.status === "checked_in") &&
+        (booking.status === "confirmed") &&
         kolkataDateTime(booking.date, booking.slotEnd).getTime() > Date.now()
     )
     .sort((a, b) => `${a.date}${a.slotStart}`.localeCompare(`${b.date}${b.slotStart}`))[0];
 
   const firstName = user?.name?.split(" ")[0] ?? (state.status === "guest" ? "Guest" : "Student");
+  const firstOpenTurf = turfs.find((turf) => turf.enabled);
   const openTurf = (turfId?: string) => {
-    const target = turfId ?? turfs[0]?.id;
+    const target = turfId ?? firstOpenTurf?.id;
     if (target) router.push({ pathname: "/turf/[id]", params: { id: target } });
   };
 
@@ -160,9 +163,11 @@ export default function Home() {
           <View
             style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.overlay }}
           />
+          {/* One gleam crosses the hero once so the card feels lit, not flat. */}
+          <LightSweep delay={950} duration={1400} strength={0.22} />
           <FadeSlideIn delay={60} offset={14} style={{ padding: spacing.xl }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: spacing.sm }}>
-              <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: colors.primaryBright }} />
+              <PulseDot size={5} />
               <Text style={[typography.labelSm, { color: "rgba(255,255,255,0.85)", letterSpacing: 1 }]}>
                 KAHE CAMPUS SPORTS
               </Text>
@@ -173,7 +178,9 @@ export default function Home() {
             </Text>
             <Pressable
               onPress={() => openTurf()}
+              disabled={!firstOpenTurf}
               accessibilityRole="button"
+              accessibilityState={{ disabled: !firstOpenTurf }}
               accessibilityLabel="Find a turf slot"
               style={({ pressed }) => ({
                 alignSelf: "flex-start",
@@ -185,10 +192,10 @@ export default function Home() {
                 paddingHorizontal: spacing.lg,
                 paddingVertical: 9,
                 marginTop: spacing.md,
-                opacity: pressed ? 0.9 : 1,
+                opacity: !firstOpenTurf ? 0.6 : pressed ? 0.9 : 1,
               })}
             >
-              <Text style={[typography.labelMd, { color: colors.primary }]}>Find a slot</Text>
+              <Text style={[typography.labelMd, { color: colors.primary }]}>{firstOpenTurf ? "Find a slot" : "No open turfs"}</Text>
               <Ionicons name="arrow-forward" size={14} color={colors.primary} />
             </Pressable>
           </FadeSlideIn>
@@ -257,7 +264,8 @@ export default function Home() {
               </View>
             </View>
             <AppButton
-              label="Find a turf"
+              label={firstOpenTurf ? "Find a turf" : "No open turfs"}
+              disabled={!firstOpenTurf}
               onPress={() => openTurf()}
               variant="secondary"
               size="sm"

@@ -9,6 +9,12 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
+import Reanimated, {
+  interpolateColor,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { getApi } from "@/src/services/api";
@@ -22,6 +28,7 @@ import {
   AppButton,
   Bullet,
   Card,
+  REANIMATED_EASE_OUT,
   ErrorState,
   FadeSlideIn,
   Pill,
@@ -29,11 +36,43 @@ import {
   amenityIcon,
   getTurfGallery,
   staggerDelay,
+  useReducedMotion,
   WEEKDAY_LABELS,
 } from "@/src/ui";
 
+/**
+ * One paging dot. The active dot stretches into a pill and warms to green
+ * instead of snapping between two static shapes.
+ */
+function GalleryDot({ active }: { active: boolean }) {
+  const reduced = useReducedMotion();
+  const progress = useSharedValue(active ? 1 : 0);
+
+  useEffect(() => {
+    progress.value = reduced
+      ? active
+        ? 1
+        : 0
+      : withTiming(active ? 1 : 0, { duration: 280, easing: REANIMATED_EASE_OUT });
+  }, [active, progress, reduced]);
+
+  const style = useAnimatedStyle(() => {
+    const p = progress.value;
+    return {
+      width: 6 + p * 12,
+      backgroundColor: interpolateColor(p, [0, 1], [colors.outlineVariant, colors.primary]),
+    };
+  });
+
+  return <Reanimated.View style={[{ height: 6, borderRadius: 3 }, style]} />;
+}
+
 export default function TurfDetails() {
   const router = useRouter();
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/(tabs)");
+  };
   const { state } = useSession();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { width } = useWindowDimensions();
@@ -82,7 +121,7 @@ export default function TurfDetails() {
 
   if (loading) {
     return (
-      <AnimatedScreen header={<AppBar title="Turf Details" onBack={() => router.back()} />}>
+      <AnimatedScreen header={<AppBar title="Turf Details" onBack={goBack} />}>
         <View style={{ gap: spacing.md, paddingTop: spacing.lg }}>
           <FadeSlideIn scaleFrom={0.98}>
             <View
@@ -102,11 +141,11 @@ export default function TurfDetails() {
 
   if (!turf) {
     return (
-      <AnimatedScreen header={<AppBar title="Turf Details" onBack={() => router.back()} />}>
+      <AnimatedScreen header={<AppBar title="Turf Details" onBack={goBack} />}>
         <ErrorState
           title="Turf unavailable"
           message={error || "This turf could not be found."}
-          onRetry={() => router.back()}
+          onRetry={goBack}
           retryLabel="Go back"
         />
       </AnimatedScreen>
@@ -129,7 +168,7 @@ export default function TurfDetails() {
   return (
     <AnimatedScreen
       padded
-      header={<AppBar title="Turf Details" onBack={() => router.back()} />}
+      header={<AppBar title="Turf Details" onBack={goBack} />}
       footer={
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.lg }}>
           <View>
@@ -196,15 +235,7 @@ export default function TurfDetails() {
           {gallery.length > 1 ? (
             <View style={{ flexDirection: "row", justifyContent: "center", gap: 5, marginTop: spacing.sm }}>
               {gallery.map((_, index) => (
-                <View
-                  key={index}
-                  style={{
-                    width: index === galleryIndex ? 18 : 6,
-                    height: 6,
-                    borderRadius: 3,
-                    backgroundColor: index === galleryIndex ? colors.primary : colors.outlineVariant,
-                  }}
-                />
+                <GalleryDot key={index} active={index === galleryIndex} />
               ))}
             </View>
           ) : null}
@@ -367,7 +398,7 @@ export default function TurfDetails() {
             </Text>
             <Bullet>Booking is completely free for verified KAHE students.</Bullet>
             <Bullet>One fixed hourly slot per booking, one booking per student per day.</Bullet>
-            <Bullet>Cancellation closes 2 hours before the slot starts.</Bullet>
+            <Bullet>You can cancel confirmed bookings at any time.</Bullet>
           </Card>
         </FadeSlideIn>
       </View>

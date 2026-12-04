@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
-import { useRouter } from "expo-router";
+import { Redirect, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { getApi } from "@/src/services/api";
 import { useSession } from "@/src/auth/session";
@@ -23,26 +23,30 @@ import {
  */
 export default function EditProfile() {
   const router = useRouter();
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/(tabs)/profile");
+  };
   const { state, refreshSession } = useSession();
   const user = state.status === "authenticated" ? state.session.user : null;
 
-  const [name, setName] = useState(user?.name ?? "");
+  const [draftName, setDraftName] = useState<string | null>(null);
+  const name = draftName ?? user?.name ?? "";
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
 
-  if (!user) return null;
+  if (state.status === "loading") return null;
+  if (!user) return <Redirect href="/(tabs)/profile" />;
+  if (user.role !== "student") return <Redirect href="/(admin)/settings" />;
 
   const save = async () => {
     if (saving) return;
     setSaving(true);
     setError("");
-    setNotice("");
     try {
       await getApi().updateStudentProfile({ name });
       await refreshSession();
-      setNotice("Profile updated.");
-      setTimeout(() => router.back(), 500);
+      goBack();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save your profile.");
     } finally {
@@ -54,10 +58,9 @@ export default function EditProfile() {
     <Screen
       keyboard
       statusBar="dark-content"
-      header={<AppBar title="Edit Profile" subtitle="Only permitted fields" onBack={() => router.back()} />}
+      header={<AppBar title="Edit Profile" subtitle="Only permitted fields" onBack={goBack} />}
     >
       <View style={{ paddingTop: spacing.md, gap: spacing.lg }}>
-        {notice ? <Banner tone="success" message={notice} /> : null}
         {error ? <Banner tone="error" message={error} /> : null}
 
         <FadeSlideIn offset={12}>
@@ -65,7 +68,7 @@ export default function EditProfile() {
           <TextField
             label="Full Name"
             value={name}
-            onChangeText={setName}
+            onChangeText={setDraftName}
             placeholder="Your full name"
             icon="person-outline"
             autoCapitalize="words"

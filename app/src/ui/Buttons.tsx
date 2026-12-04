@@ -11,7 +11,7 @@ type ButtonSize = "sm" | "md";
 
 export type AppButtonProps = {
   label: string;
-  onPress?: () => void;
+  onPress: () => void;
   variant?: ButtonVariant;
   size?: ButtonSize;
   icon?: IoniconName;
@@ -22,10 +22,12 @@ export type AppButtonProps = {
   style?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;
   accessibilityHint?: string;
+  /** Marks an admin control that changes stored data with the edit accent. */
+  editable?: boolean;
 };
 
 /**
- * Two-colour button system.
+ * Two-colour button system, plus the admin-only editable accent.
  * - primary: deep green fill, white label
  * - secondary: white fill, green border and label
  * - outline: white fill, hairline neutral border
@@ -53,11 +55,15 @@ export function AppButton({
   style,
   accessibilityLabel,
   accessibilityHint,
+  editable = false,
 }: AppButtonProps) {
   const palette = PALETTE[variant];
+  const buttonPalette = editable
+    ? { bg: colors.editableSoft, border: colors.editable, text: colors.editable }
+    : palette;
   const inactive = disabled || loading;
   const height = size === "sm" ? layout.buttonHeightSmall : layout.buttonHeight;
-  const textColor = disabled ? colors.onSurfaceDisabled : palette.text;
+  const textColor = disabled ? colors.onSurfaceDisabled : buttonPalette.text;
   const { scale, onPressIn, onPressOut } = usePressScale(0.97);
 
   return (
@@ -80,9 +86,9 @@ export function AppButton({
           gap: spacing.sm,
           paddingHorizontal: spacing.xl,
           borderRadius: radius.lg,
-          backgroundColor: disabled ? colors.disabled : palette.bg,
+          backgroundColor: disabled ? colors.disabled : buttonPalette.bg,
           borderWidth: 1,
-          borderColor: disabled ? colors.disabled : palette.border,
+          borderColor: disabled ? colors.disabled : buttonPalette.border,
           transform: [{ scale }],
         },
         style,
@@ -91,7 +97,7 @@ export function AppButton({
       {loading ? (
         <ActivityIndicator
           size="small"
-          color={variant === "primary" || variant === "danger" ? colors.onPrimary : colors.primary}
+            color={editable ? colors.editable : variant === "primary" || variant === "danger" ? colors.onPrimary : colors.primary}
         />
       ) : icon ? (
         <Ionicons name={icon} size={size === "sm" ? 16 : 18} color={textColor} />
@@ -123,7 +129,7 @@ type IconButtonTone = "soft" | "ghost" | "light" | "dark" | "mint";
 
 export type IconButtonProps = {
   name: IoniconName;
-  onPress?: () => void;
+  onPress: () => void;
   tone?: IconButtonTone;
   size?: number;
   accessibilityLabel: string;

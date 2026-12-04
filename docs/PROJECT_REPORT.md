@@ -17,7 +17,7 @@ It is **not production-ready**. Three things stand between this and a release:
 
 ## What the app is
 
-Karpagam Academy of Higher Education students book a free one-hour slot on one of three campus football turfs, one booking per student per day. Admins manage turfs, slots, availability, bookings, students and gate check-in. Booking is free: there is no payment, price, checkout or receipt anywhere in the product.
+Karpagam Academy of Higher Education students book a free one-hour slot on one of three campus football turfs, one booking per student per day. Admins manage turfs, slots, availability, bookings and students. Booking is free: there is no payment, price, checkout or receipt anywhere in the product.
 
 ## Product surface
 
@@ -25,7 +25,7 @@ Karpagam Academy of Higher Education students book a free one-hour slot on one o
 
 Get Started → Login → (Create an Account → 4-step onboarding → Email Verification) → Dashboard. An authenticated student goes straight to the Dashboard; an unverified account is held on Email Verification; an admin lands on the admin dashboard.
 
-- **Universal opener** (`app/(auth)/splash.tsx`) — rebuilt on 28 Nov 2026 from the Stitch reference: full-bleed campus turf photo, white "KAHE TURF" brand pill with a green football badge, dark "CAMPUS SPORTS" pill, a smooth top and bottom scrim, "KAHE SPORTS ARENA" eyebrow, "CAMPUS TURF BOOKING" headline, the subtitle, a white 56 px "GET STARTED →" pill and a "3 Turfs • Live Slots • Instant QR" footer.
+- **Universal opener** (`app/(auth)/splash.tsx`) — rebuilt on 28 Nov 2026 from the Stitch reference: full-bleed campus turf photo, white "KAHE TURF" brand pill with a green football badge, dark "CAMPUS SPORTS" pill, a smooth top and bottom scrim, "KAHE SPORTS ARENA" eyebrow, "CAMPUS TURF BOOKING" headline, the subtitle, a white 56 px "GET STARTED →" pill and a "3 Turfs • Live Slots" footer.
   - Photo motion, header, copy and CTA animate in sequence with the native driver; the whole entrance is skipped when reduced motion is on.
   - A signed-in user is redirected from here to the Dashboard/admin area, so the opener is never a dead end for an existing session.
   - Scrims are built from 28 compounding translucent bands instead of a gradient dependency; a green veil unifies the photo with the two-colour system.
@@ -38,8 +38,8 @@ Get Started → Login → (Create an Account → 4-step onboarding → Email Ver
 
 - Tabs: Home, My Bookings, Notifications, Profile.
 - Turf details with photo, sports, amenities, open days and availability CTA.
-- Booking: sport → date → slot → review (with the turf-rules agreement) → confirmation with a QR pass.
-- Booking details with cancellation, the cutoff explained, and the status timeline.
+- Booking: sport → date → slot → review (with the turf-rules agreement) → booking confirmation.
+- Booking details with cancellation and the status timeline.
 - Profile with roll number, programme, academic standing, verification state, Help, Privacy, Terms, About, and a guest panel when browsing as a guest.
 - Guest mode is read-only: turfs, photos, sports, amenities, dates and slot availability. Booking, history, notifications and admin routes are refused at the service layer.
 
@@ -51,12 +51,11 @@ Guarded routes under `app/(admin)/`, reachable only with an admin session:
 |---|---|
 | Dashboard | Today's counts, quick actions, next bookings |
 | Bookings | Filters by date, status, turf and sport; opens booking detail |
-| Booking detail | Mark checked in, cancel with a required reason |
+| Booking detail | Edit turf, sport, date or slot, or cancel with a required reason |
 | Turfs | List, enable/disable, edit metadata |
 | Availability | Block slot/date ranges with a reason |
-| Students | Search/filter, block with reason and end date, unblock, verify roll number, flag, correct the academic record, see booking history and no-show count |
+| Students | Search/filter, block with reason and end date, unblock, verify roll number, flag, correct the academic record, see booking history |
 | Settings | Read-only booking rules, recent admin activity (10 newest audit entries), admin profile, log out |
-| Scanner | Expo Camera QR check-in through `scanQr` |
 
 Every admin mutation writes an audit entry (actor, action, target, old value, new value, reason, timestamp). Audit entries cannot be edited or deleted from the app.
 
@@ -64,7 +63,7 @@ Every admin mutation writes an audit entry (actor, action, target, old value, ne
 
 - Three turfs, six fixed PM slots (15:30–16:30, 16:45–17:45, 18:00–19:00, 19:15–20:15, 20:30–21:30, 21:45–22:45), Asia/Kolkata only.
 - Each booking stores a snapshot of its slot start/end; later slot edits never rewrite history.
-- Enforced in `src/rules.ts` and re-checked in MockApi: one active booking per student per day, one active booking per turf/date/slot, no past slots, 15-minute booking close, 7-day window, blocked slots/dates, disabled turfs and closed weekdays, 2-hour cancellation cutoff, blocked/suspended students.
+- Enforced in `src/rules.ts` and re-checked in MockApi: one active booking per student per day, one active booking per turf/date/slot, no past slots, 15-minute booking close, 7-day window, blocked slots/dates, disabled turfs and closed weekdays, blocked/suspended students.
 - MockApi serialises mutations through a `SerialQueue`, so rapid taps cannot produce two bookings.
 - Weekday and academic-year resolution uses IST, not the device clock or locale.
 - Academic year and semester are derived from a permanent admission year plus the calendar in `src/academic/catalogue.ts` / `standing.ts`; the stored suggestion is advisory and admin-correctable.
@@ -77,7 +76,7 @@ app/
     (auth)/           opener, login, register, verify-email, forgot-password
     (tabs)/           home, bookings, notifications, profile
     (admin)/          dashboard, bookings, booking detail, turfs, edit-turf,
-                      availability, students, settings, scanner
+                      availability, students, settings
     booking/          slot-picker, summary, [id] details, confirmed/[id]
     turf/[id]         turf details
     profile/edit      profile edit
@@ -118,7 +117,7 @@ Latest results (28 November 2026):
 
 Earlier in this codebase generation: `npx expo export --platform android` produced a bundle, and the student/admin flow was exercised in local mode.
 
-Not verified anywhere yet: device animation smoothness, the camera scanner, keyboard/safe-area behaviour on real phones, Firebase authentication, push notifications, `npx expo-doctor` on the current dependency set.
+Not verified anywhere yet: device animation smoothness, keyboard/safe-area behaviour on real phones, Firebase authentication, push notifications, `npx expo-doctor` on the current dependency set.
 
 ## Configuration required before real auth
 
@@ -134,7 +133,7 @@ EXPO_PUBLIC_FIREBASE_APP_ID=
 EXPO_PUBLIC_ALLOWED_EMAIL_DOMAIN=kahedu.edu.in
 ```
 
-Enable Email/Password in Firebase and create verified college accounts. Without these values the app stays in local mode: seeded test accounts accept any non-empty password and verification email is simulated.
+Enable Email/Password in Firebase and create verified college accounts. Without these values the app stays in local mode: seeded test accounts require `Turf2026pass`, registered accounts use a local password verifier, and verification email is simulated.
 
 ## Phase 1 test accounts (local mode)
 
@@ -144,7 +143,10 @@ Enable Email/Password in Firebase and create verified college accounts. Without 
 | `student2@kahedu.edu.in` | student | Priya M. · KA21CS002 |
 | `admin@kahedu.edu.in` | admin | Sports Office Admin · STAFF001 |
 
-Any non-empty password works in local mode (suggested: `Turf2026pass`). A made-up address fails with "No account found for this email"; registration creates a real local profile instead.
+Seeded accounts require `Turf2026pass` in local mode, and both the college email and password
+are checked before a session is created. Registration stores only a password verifier locally.
+A made-up address fails with "No account found for this email"; registration creates a real local
+profile instead.
 
 ## Production gaps
 

@@ -29,7 +29,7 @@ export type SlotCardProps = {
   /** Block reason shown under a blocked slot. */
   reason?: string;
   selected?: boolean;
-  onPress?: () => void;
+  onPress: () => void;
   /** Position in the list, used for the staggered entrance. */
   index?: number;
   style?: StyleProp<ViewStyle>;

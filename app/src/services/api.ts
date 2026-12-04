@@ -22,7 +22,6 @@ import {
   GuestSession,
   Session,
 } from "../types";
-
 // ---------------------------------------------------------------------------
 // Auth / session
 // ---------------------------------------------------------------------------
@@ -78,8 +77,8 @@ export interface Api {
   refreshStudentProfile(): Promise<User>;
   /** Only fields a student may change themselves. */
   updateStudentProfile(patch: { name?: string }): Promise<User>;
-  /** Phase 1 seeded staff account for exercising guarded admin screens. */
-  loginWithTestAdmin(): Promise<LoginResult>;
+  /** Phase 1 seeded staff account; both email and password are required. */
+  loginWithTestAdmin(email: string, password: string): Promise<LoginResult>;
   createGuestSession(): Promise<GuestSession>;
   getSession(): Promise<Session | null>;
   logout(): Promise<void>;
@@ -97,6 +96,8 @@ export interface Api {
   getTurfs(): Promise<Turf[]>;
   getTurf(id: string): Promise<Turf | null>;
 
+  getBookingSettings(): Promise<Record<string, SettingsEntry["value"]>>;
+
   // Slots
   getSlotsForTurf(turfId: string): Promise<SlotTemplate[]>;
   getSlotsForTurfWeekday(turfId: string, weekday: number): Promise<SlotTemplate[]>;
@@ -110,7 +111,7 @@ export interface Api {
     sport: string;
     date: string; // YYYY-MM-DD
     slotId: string;
-  }): Promise<{ booking: Booking; qrData: string }>;
+  }): Promise<{ booking: Booking }>;
   cancelBooking(bookingId: string): Promise<Booking>;
 
   // Admin: turfs
@@ -146,7 +147,8 @@ export interface Api {
     newTurfId: string,
     newDate: string,
     newSlotId: string,
-    reason: string
+    reason: string,
+    newSport?: string
   ): Promise<Booking>;
 
   // Admin: blocks
@@ -172,7 +174,7 @@ export interface Api {
   }): Promise<User[]>;
   blockStudent(studentId: string, reason: string, until?: string): Promise<User>;
   unblockStudent(studentId: string): Promise<User>;
-  getStudentHistory(studentId: string): Promise<{ bookings: Booking[]; noShows: number }>;
+  getStudentHistory(studentId: string): Promise<{ bookings: Booking[] }>;
   /** Confirms a student's identity details (audited). */
   adminVerifyStudent(studentId: string, note: string): Promise<User>;
   /** Corrects a student's academic year/semester (audited). */
@@ -184,9 +186,6 @@ export interface Api {
   ): Promise<User>;
   /** Flags a roll number that needs correction (audited, student can still book). */
   adminFlagStudent(studentId: string, reason: string): Promise<User>;
-
-  // Admin: QR check-in
-  scanQr(qrData: string): Promise<{ booking: Booking; checkedInAt: string }>;
 
   // Admin: audit log
   getAuditLog(limit?: number): Promise<AuditLog[]>;

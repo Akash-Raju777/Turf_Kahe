@@ -24,6 +24,8 @@ export type TextFieldProps = {
   autoComplete?: TextInputProps["autoComplete"];
   textContentType?: TextInputProps["textContentType"];
   multiline?: boolean;
+  /** Uses the admin edit accent for labels, focus borders and icons. */
+  editableAccent?: boolean;
 };
 
 /**
@@ -51,6 +53,7 @@ export function TextField({
   autoComplete,
   textContentType,
   multiline = false,
+  editableAccent = false,
 }: TextFieldProps) {
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(secure);
@@ -72,9 +75,10 @@ export function TextField({
     }).start();
   }, [focused, focus, labelLift]);
 
+  const accentColor = editableAccent ? colors.editable : colors.primary;
   const borderColor = error
     ? colors.primaryDeep
-    : focus.interpolate({ inputRange: [0, 1], outputRange: [colors.outlineVariant, colors.primary] });
+    : focus.interpolate({ inputRange: [0, 1], outputRange: [colors.outlineVariant, accentColor] });
 
   const background = !editable
     ? colors.surfaceContainerHigh
@@ -90,7 +94,7 @@ export function TextField({
           style={[
             typography.labelMd,
             {
-              color: error ? colors.primaryDeep : colors.onSurfaceVariant,
+              color: error ? colors.primaryDeep : editableAccent ? colors.editable : colors.onSurfaceVariant,
               transform: [
                 { translateX: labelLift.interpolate({ inputRange: [0, 1], outputRange: [0, 2] }) },
               ],
@@ -126,7 +130,7 @@ export function TextField({
             <Ionicons
               name={icon}
               size={18}
-              color={focused ? colors.primary : colors.onSurfaceMuted}
+              color={focused ? accentColor : colors.onSurfaceMuted}
             />
           </Animated.View>
         ) : null}

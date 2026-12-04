@@ -15,10 +15,9 @@ export const APP_NAME = "Kahe Turf";
 export const IS_DEV: boolean = typeof __DEV__ !== "undefined" ? __DEV__ : false;
 
 /**
- * Phase 1 staff test sign-in opens an admin session without a credential check.
- * It is therefore allowed only in development builds, unless explicitly enabled
- * with EXPO_PUBLIC_ENABLE_TEST_ADMIN_SIGN_IN=1. Release builds must use a real
- * backend/admin login instead (see README.md).
+ * Phase 1 staff test sign-in is development-only and still requires the exact
+ * seeded admin email and this password. This is a demo credential, not a
+ * production secret; Firebase/server auth must be used for a release build.
  */
 export function isTestAdminSignInEnabled(): boolean {
   const override = process.env.EXPO_PUBLIC_ENABLE_TEST_ADMIN_SIGN_IN;
@@ -27,6 +26,9 @@ export function isTestAdminSignInEnabled(): boolean {
   // __DEV__ is false in a release build; undefined in the Node test runner.
   return typeof __DEV__ !== "undefined" ? __DEV__ : true;
 }
+
+/** Password for the seeded Phase 1 accounts (local development only). */
+export const LOCAL_TEST_PASSWORD = "Turf2026pass";
 
 /**
  * Backend base URL. Phase 1 uses MockApi so this is unused at runtime,
@@ -65,14 +67,8 @@ export const FIREBASE_CONFIG = {
  */
 export const DEFAULT_SETTINGS = {
   dailyLimit: 1,                                    // max active bookings per student per day
-  cancellationCutoffMinutes: 120,                   // 2 hours before slot start
   bookingWindowDays: 7,                             // book from today up to 7 days ahead
   bookingClosesMinutesBeforeStart: 15,              // booking closes 15 min before slot
-  checkInWindowMinutesBefore: 15,                   // check-in from 15 min before start
-  checkInWindowMinutesAfter: 15,                    // check-in until 15 min after start
-  noShowThreshold: 3,                               // no-shows within window
-  noShowWindowDays: 30,                             // suspension evaluation window
-  noShowSuspensionDays: 7,                          // suspension length
 } as const;
 
 /**

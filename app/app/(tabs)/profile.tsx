@@ -1,6 +1,7 @@
-import { useCallback, useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { useCallback, useRef, useState, type ComponentRef } from "react";
+import { BackHandler, ScrollView, Text, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
+import { BlurTargetView } from "expo-blur";
 import { Ionicons } from "@expo/vector-icons";
 import { getApi } from "@/src/services/api";
 import { IS_DEV } from "@/src/config";
@@ -12,6 +13,7 @@ import {
   AppBar,
   AppButton,
   Avatar,
+  Banner,
   Card,
   ConfirmDialog,
   Divider,
@@ -30,8 +32,23 @@ export default function Profile() {
   const router = useRouter();
   const { state, refreshSession, endGuest } = useSession();
   const [sheet, setSheet] = useState<DocKey | null>(null);
+  const blurTarget = useRef<ComponentRef<typeof View>>(null);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [working, setWorking] = useState(false);
+  const [actionError, setActionError] = useState("");
+
+  useFocusEffect(useCallback(() => () => setSheet(null), []));
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!sheet) return;
+      const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+        setSheet(null);
+        return true;
+      });
+      return () => subscription.remove();
+    }, [sheet])
+  );
 
   const user = state.status === "authenticated" ? state.session.user : null;
 
@@ -49,19 +66,21 @@ export default function Profile() {
   if (state.status === "guest") {
     const exitGuest = async () => {
       setWorking(true);
+      setActionError("");
       try {
         await endGuest();
-      } catch {
-        // The session is local; navigation must still work.
+        router.replace("/(auth)/login");
+      } catch (e) {
+        setActionError(e instanceof Error ? e.message : "Could not leave guest mode.");
       } finally {
         setWorking(false);
-        router.replace("/(auth)/login");
       }
     };
 
     return (
       <Screen header={<AppBar title="Guest" subtitle="Browsing KAHE Campus Turf" />} padded>
         <View style={{ gap: spacing.lg, paddingTop: spacing.md }}>
+          {actionError ? <Banner tone="error" message={actionError} /> : null}
           <FadeSlideIn>
             <Card tone="green" style={{ gap: spacing.sm }}>
               <Text
@@ -106,15 +125,16 @@ export default function Profile() {
 
   const handleLogout = async () => {
     setWorking(true);
+    setActionError("");
     try {
       await getApi().logout();
-    } catch {
-      // Even if local cleanup fails, the student must be able to leave.
+      await refreshSession();
+      router.replace("/(auth)/login");
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : "Could not log out.");
     } finally {
-      await refreshSession().catch(() => undefined);
       setLogoutOpen(false);
       setWorking(false);
-      router.replace("/(auth)/login");
     }
   };
 
@@ -126,7 +146,7 @@ export default function Profile() {
         ? `${yearLabel(user.currentYear)} · ${semesterLabel(user.currentSemester)}`
         : "Semester pending verification";
 
-  return (
+  const profileContent = (
     <Screen
       scroll={false}
       padded={false}
@@ -140,6 +160,7 @@ export default function Profile() {
         }}
         showsVerticalScrollIndicator={false}
       >
+        {actionError ? <Banner tone="error" message={actionError} /> : null}
         <FadeSlideIn scaleFrom={0.97} offset={10}>
           <Card tone="green" style={{ overflow: "hidden" }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
@@ -266,7 +287,7 @@ export default function Profile() {
             <MenuRow
               icon="help-circle-outline"
               label="Help & Support"
-              description="Booking, check-in and turf rules"
+              description="Booking and turf rules"
               onPress={() => setSheet("help")}
             />
             <Divider style={{ marginLeft: 64 }} />
@@ -313,7 +334,7 @@ export default function Profile() {
                     void getApi()
                       .clearOnboardingSeen()
                       .then(() => router.replace("/onboarding"))
-                      .catch(() => undefined);
+                      .catch((e: unknown) => setActionError(e instanceof Error ? e.message : "Could not reset onboarding."));
                   }}
                 />
               </>
@@ -331,11 +352,36 @@ export default function Profile() {
         </View>
       </ScrollView>
 
+      <ConfirmDialog
+        visible={logoutOpen}
+        title="Logout?"
+        body="You will need to sign in again with your college email to book a turf."
+        confirmLabel="Logout"
+        cancelLabel="Stay Signed In"
+        destructive
+        loading={working}
+        onCancel={() => setLogoutOpen(false)}
+        onConfirm={() => void handleLogout()}
+      />
+    </Screen>
+  );
+
+  return (
+    <View style={{ flex: 1 }}>
+      <BlurTargetView
+        ref={blurTarget}
+        style={{ flex: 1 }}
+        importantForAccessibility={doc ? "no-hide-descendants" : "auto"}
+        accessibilityElementsHidden={!!doc}
+      >
+        {profileContent}
+      </BlurTargetView>
       <InfoSheet
         visible={!!doc}
         title={doc?.title ?? ""}
         subtitle={doc?.subtitle}
         onClose={() => setSheet(null)}
+        blurTarget={blurTarget}
       >
         {doc?.sections.map((section) => (
           <View key={section.heading} style={{ marginBottom: spacing.lg }}>
@@ -351,18 +397,6 @@ export default function Profile() {
           </View>
         ))}
       </InfoSheet>
-
-      <ConfirmDialog
-        visible={logoutOpen}
-        title="Logout?"
-        body="You will need to sign in again with your college email to book a turf."
-        confirmLabel="Logout"
-        cancelLabel="Stay Signed In"
-        destructive
-        loading={working}
-        onCancel={() => setLogoutOpen(false)}
-        onConfirm={() => void handleLogout()}
-      />
-    </Screen>
+    </View>
   );
 }

@@ -79,13 +79,13 @@ export default function MyBookings() {
   const isPast = (booking: Booking) =>
     kolkataDateTime(booking.date, booking.slotEnd).getTime() < Date.now();
   const isActive = (booking: Booking) =>
-    booking.status === "confirmed" || booking.status === "checked_in";
+    booking.status === "confirmed";
 
   const filtered = bookings
     .filter((booking) => {
       if (tab === "upcoming") return isActive(booking) && !isPast(booking);
       if (tab === "past")
-        return booking.status === "completed" || booking.status === "no_show" || (isActive(booking) && isPast(booking));
+        return booking.status === "completed" || (isActive(booking) && isPast(booking));
       return booking.status === "cancelled" || booking.status === "cancelled_by_admin";
     })
     .sort((a, b) =>
@@ -208,7 +208,7 @@ export default function MyBookings() {
             }}
             showsVerticalScrollIndicator={false}
             renderItem={({ item, index }) => {
-              const cancelAllowed = tab === "upcoming" && isActive(item) && canCancel(item, {}).allowed;
+              const cancelAllowed = canCancel(item).allowed;
               return (
                 <FadeSlideIn delay={staggerDelay(index, 55)} offset={12}>
                   <BookingCard

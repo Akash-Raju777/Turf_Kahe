@@ -1,17 +1,22 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ComponentRef, type ReactNode, type RefObject } from "react";
 import {
   ActivityIndicator,
   Modal,
   Pressable,
   ScrollView,
+  StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { BlurView } from "expo-blur";
+import Animated, { FadeInDown, ReduceMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppButton } from "./Buttons";
 import { colors, radius, spacing, typography } from "../theme";
+
+const infoSheetEntrance = FadeInDown.duration(220).reduceMotion(ReduceMotion.System);
 
 export type ConfirmDialogProps = {
   visible: boolean;
@@ -54,6 +59,9 @@ export function ConfirmDialog({
   }, [visible]);
 
   const reasonMissing = withReason && reason.trim().length < 3;
+  const closeIfIdle = () => {
+    if (!loading) onCancel();
+  };
 
   return (
     <Modal
@@ -61,12 +69,13 @@ export function ConfirmDialog({
       transparent
       animationType="fade"
       statusBarTranslucent
-      onRequestClose={onCancel}
+      onRequestClose={closeIfIdle}
     >
       <View style={{ flex: 1, backgroundColor: colors.overlay, justifyContent: "center", padding: spacing.page }}>
         <Pressable
           style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }}
-          onPress={onCancel}
+          onPress={closeIfIdle}
+          disabled={loading}
           accessibilityRole="button"
           accessibilityLabel="Close dialog"
         />
@@ -111,6 +120,7 @@ export function ConfirmDialog({
                 placeholder={reasonPlaceholder}
                 placeholderTextColor={colors.onSurfaceDisabled}
                 multiline
+                editable={!loading}
                 accessibilityLabel={reasonLabel}
                 style={[
                   typography.bodyMd,
@@ -169,14 +179,89 @@ export function InfoSheet({
   subtitle,
   children,
   onClose,
+  blurTarget,
 }: {
   visible: boolean;
   title: string;
   subtitle?: string;
   children: ReactNode;
   onClose: () => void;
+  blurTarget?: RefObject<ComponentRef<typeof View> | null>;
 }) {
   const insets = useSafeAreaInsets();
+
+  const sheet = (
+    <View style={{ flex: 1, backgroundColor: blurTarget ? "transparent" : colors.overlay, justifyContent: "flex-end" }}>
+      {blurTarget ? (
+        <BlurView
+          pointerEvents="none"
+          style={StyleSheet.absoluteFill}
+          blurTarget={blurTarget}
+          blurMethod="dimezisBlurView"
+          tint="light"
+          intensity={65}
+          blurReductionFactor={2}
+        />
+      ) : null}
+      <Pressable
+        style={{ flex: 1 }}
+        onPress={onClose}
+        accessibilityRole="button"
+        accessibilityLabel="Dismiss information sheet"
+      />
+      <Animated.View
+        entering={blurTarget ? infoSheetEntrance : undefined}
+        style={{
+          backgroundColor: blurTarget ? "rgba(255, 255, 255, 0.86)" : colors.surface,
+          borderTopLeftRadius: 26,
+          borderTopRightRadius: 26,
+          paddingHorizontal: spacing.page,
+          paddingTop: spacing.lg,
+          paddingBottom: spacing.xl + insets.bottom,
+          maxHeight: "84%",
+        }}
+        accessibilityViewIsModal
+      >
+        <View style={{ flexDirection: "row", alignItems: "flex-start", gap: spacing.md }}>
+          <View style={{ flex: 1 }}>
+            <Text style={[typography.headlineMd, { color: colors.onSurface }]}>{title}</Text>
+            {subtitle ? (
+              <Text style={[typography.bodySm, { color: colors.onSurfaceMuted, marginTop: 3 }]}>
+                {subtitle}
+              </Text>
+            ) : null}
+          </View>
+          <Pressable
+            onPress={onClose}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Close"
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: 18,
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: colors.surfaceTint,
+            }}
+          >
+            <Ionicons name="close" size={18} color={colors.onSurface} />
+          </Pressable>
+        </View>
+        <ScrollView
+          style={{ marginTop: spacing.md }}
+          contentContainerStyle={{ paddingBottom: spacing.lg }}
+          showsVerticalScrollIndicator={false}
+        >
+          {children}
+        </ScrollView>
+      </Animated.View>
+    </View>
+  );
+
+  if (blurTarget) {
+    return visible ? <View style={StyleSheet.absoluteFill}>{sheet}</View> : null;
+  }
 
   return (
     <Modal
@@ -186,60 +271,7 @@ export function InfoSheet({
       statusBarTranslucent
       onRequestClose={onClose}
     >
-      <View style={{ flex: 1, backgroundColor: colors.overlay, justifyContent: "flex-end" }}>
-        <Pressable
-          style={{ flex: 1 }}
-          onPress={onClose}
-          accessibilityRole="button"
-          accessibilityLabel="Close"
-        />
-        <View
-          style={{
-            backgroundColor: colors.surface,
-            borderTopLeftRadius: 26,
-            borderTopRightRadius: 26,
-            paddingHorizontal: spacing.page,
-            paddingTop: spacing.lg,
-            paddingBottom: spacing.xl + insets.bottom,
-            maxHeight: "84%",
-          }}
-          accessibilityViewIsModal
-        >
-          <View style={{ flexDirection: "row", alignItems: "flex-start", gap: spacing.md }}>
-            <View style={{ flex: 1 }}>
-              <Text style={[typography.headlineMd, { color: colors.onSurface }]}>{title}</Text>
-              {subtitle ? (
-                <Text style={[typography.bodySm, { color: colors.onSurfaceMuted, marginTop: 3 }]}>
-                  {subtitle}
-                </Text>
-              ) : null}
-            </View>
-            <Pressable
-              onPress={onClose}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel="Close"
-              style={{
-                width: 36,
-                height: 36,
-                borderRadius: 18,
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: colors.surfaceTint,
-              }}
-            >
-              <Ionicons name="close" size={18} color={colors.onSurface} />
-            </Pressable>
-          </View>
-          <ScrollView
-            style={{ marginTop: spacing.md }}
-            contentContainerStyle={{ paddingBottom: spacing.lg }}
-            showsVerticalScrollIndicator={false}
-          >
-            {children}
-          </ScrollView>
-        </View>
-      </View>
+      {sheet}
     </Modal>
   );
 }

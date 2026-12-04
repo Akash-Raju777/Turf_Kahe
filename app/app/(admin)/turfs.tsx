@@ -124,7 +124,7 @@ export default function ManageTurfs() {
               const booked = todays.filter(
                 (booking) =>
                   booking.turfId === turf.id &&
-                  (booking.status === "confirmed" || booking.status === "checked_in")
+                  (booking.status === "confirmed")
               ).length;
               const available = Math.max(0, totalSlots - booked);
 
@@ -192,6 +192,7 @@ export default function ManageTurfs() {
                         size="sm"
                         variant="outline"
                         icon="create-outline"
+                        editable
                         onPress={() =>
                           router.push({ pathname: "/(admin)/edit-turf/[id]", params: { id: turf.id } })
                         }
@@ -202,6 +203,7 @@ export default function ManageTurfs() {
                         size="sm"
                         variant="secondary"
                         icon="calendar-outline"
+                        editable
                         onPress={() =>
                           router.push({ pathname: "/(admin)/availability", params: { turfId: turf.id } })
                         }
@@ -212,6 +214,7 @@ export default function ManageTurfs() {
                       label={turf.enabled ? "Disable bookings" : "Enable bookings"}
                       size="sm"
                       variant={turf.enabled ? "dangerOutline" : "primary"}
+                      editable
                       onPress={() => setPendingToggle(turf)}
                     />
                   </View>

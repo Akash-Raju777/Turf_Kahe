@@ -5,12 +5,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, spacing, typography } from "../theme";
 import type { IoniconName } from "./format";
 
-export type AdminTabKey = "dashboard" | "bookings" | "scan" | "turfs" | "more";
+export type AdminTabKey = "dashboard" | "bookings" | "turfs" | "more";
 
 const ITEMS: { key: AdminTabKey; label: string; icon: IoniconName; activeIcon: IoniconName; href: Href }[] = [
   { key: "dashboard", label: "Dashboard", icon: "grid-outline", activeIcon: "grid", href: "/(admin)" },
   { key: "bookings", label: "Bookings", icon: "calendar-outline", activeIcon: "calendar", href: "/(admin)/bookings" },
-  { key: "scan", label: "Scan QR", icon: "qr-code-outline", activeIcon: "qr-code", href: "/(admin)/scanner" },
   { key: "turfs", label: "Turfs", icon: "football-outline", activeIcon: "football", href: "/(admin)/turfs" },
   { key: "more", label: "More", icon: "menu-outline", activeIcon: "menu", href: "/(admin)/settings" },
 ];

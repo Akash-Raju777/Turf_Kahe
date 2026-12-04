@@ -1,81 +1,101 @@
-/**
- * The splash timeline.
- *
- * Every stage is written as Reanimated animations that run on the UI thread, so
- * JS-thread jank cannot stutter the reveal:
- *
- *   0.00s  emblem springs in (0.6 -> 1, slight overshoot)
- *   0.35s  emblem rises while the wordmark wipes in left to right
- *   0.90s  brand hold
- *   1.35s  white circle grows from the centre (cubic-out) over the diagonal,
- *          the green lockup is clipped inside it and cross-fades in
- *   2.10s  white hold, then finish() at 2.40s
- *
- * Reduced motion replaces the whole sequence with a ~0.6s cross-fade.
- *
- * The shared values are plain function parameters here (not hook arguments),
- * which keeps every mutation inside this module's scope.
- */
-import { Easing, runOnJS, withDelay, withSpring, withTiming, type SharedValue } from "react-native-reanimated";
+import {
+  Easing,
+  runOnJS,
+  withDelay,
+  withRepeat,
+  withSequence,
+  withTiming,
+  type SharedValue,
+} from "react-native-reanimated";
 
-const OUT_CUBIC = Easing.out(Easing.cubic);
+/**
+ * Launch sequence timings.
+ *
+ * The whole reveal is built on one slow "settle" curve (ease-out quint) so
+ * nothing snaps or bounces: light blooms, the crest resolves, a hairline draws
+ * outward from its centre, the wordmark and slogan rise, and finally a white
+ * disc opens past the screen edge while the lockup crossfades white → green.
+ *
+ * Every phase overlaps the previous one slightly, so the eye reads a single
+ * continuous movement instead of a chain of separate steps.
+ */
+const OUT_SETTLE = Easing.bezier(0.22, 1, 0.36, 1);
+const INOUT_SINE = Easing.inOut(Easing.sin);
+const INOUT_SOFT = Easing.bezier(0.45, 0, 0.55, 1);
 
 export type SplashTimeline = {
-  emblemScale: SharedValue<number>;
-  emblemOpacity: SharedValue<number>;
-  lockupY: SharedValue<number>;
-  wordOpacity: SharedValue<number>;
-  reveal: SharedValue<number>;
+  /** Soft radial bloom behind the lockup. */
+  light: SharedValue<number>;
+  /** Slow 0→1→0 breath layered on the bloom so it never sits still. */
+  breathe: SharedValue<number>;
+  /** Karpagam crest artwork. */
+  crest: SharedValue<number>;
+  /** Hairline rule drawn outward from the centre. */
+  rule: SharedValue<number>;
+  /** "KAHE TURF" wordmark. */
+  wordmark: SharedValue<number>;
+  /** Slogan line. */
+  slogan: SharedValue<number>;
+  /** Expanding white disc that hands the lockup over to green. */
   circle: SharedValue<number>;
   whiteOpacity: SharedValue<number>;
   greenOpacity: SharedValue<number>;
-  whiteBackdrop: SharedValue<number>;
   done: SharedValue<number>;
 };
 
-/**
- * Starts the timeline once. `reduced` selects the accessible 0.6s path.
- * Returns false if it has already been started (guards double taps/queries).
- */
+/** Runs the launch sequence on the UI thread and routes at ~2.8s. */
 export function startSplashTimeline(sv: SplashTimeline, reduced: boolean, finish: () => void): boolean {
   if (reduced) {
-    sv.emblemScale.value = 1;
-    sv.lockupY.value = 0;
-    sv.reveal.value = 1;
-    sv.emblemOpacity.value = withTiming(1, { duration: 220, easing: OUT_CUBIC });
-    sv.wordOpacity.value = withTiming(1, { duration: 220, easing: OUT_CUBIC });
-    sv.whiteBackdrop.value = withDelay(320, withTiming(1, { duration: 260 }));
-    sv.whiteOpacity.value = withDelay(320, withTiming(0, { duration: 260 }));
-    sv.greenOpacity.value = withDelay(320, withTiming(1, { duration: 260 }));
-    sv.done.value = withDelay(
-      600,
-      withTiming(1, { duration: 1 }, (finished) => {
-        if (finished) runOnJS(finish)();
-      })
-    );
+    sv.light.value = 1;
+    sv.breathe.value = 0;
+    sv.crest.value = 1;
+    sv.rule.value = 1;
+    sv.wordmark.value = 1;
+    sv.slogan.value = 1;
+    sv.circle.value = withDelay(260, withTiming(1, { duration: 1 }));
+    sv.whiteOpacity.value = withDelay(260, withTiming(0, { duration: 1 }));
+    sv.greenOpacity.value = withDelay(260, withTiming(1, { duration: 1 }));
+    sv.done.value = withDelay(600, withTiming(1, { duration: 1 }, (finished) => {
+      if (finished) runOnJS(finish)();
+    }));
     return true;
   }
 
-  // Stage 1 — emblem reveal.
-  sv.emblemOpacity.value = withTiming(1, { duration: 320, easing: OUT_CUBIC });
-  sv.emblemScale.value = withSpring(1, { damping: 13, stiffness: 130, mass: 0.9 });
+  // 0.00–0.80: a soft radial bloom opens behind the mark.
+  sv.light.value = withTiming(1, { duration: 800, easing: OUT_SETTLE });
 
-  // Stage 2 — the emblem rises as the wordmark wipes in.
-  sv.lockupY.value = withDelay(350, withTiming(0, { duration: 430, easing: OUT_CUBIC }));
-  sv.reveal.value = withDelay(350, withTiming(1, { duration: 520, easing: OUT_CUBIC }));
-  sv.wordOpacity.value = withDelay(350, withTiming(1, { duration: 420, easing: OUT_CUBIC }));
-
-  // Stage 4 — circular reveal plus white/green cross-fade.
-  sv.circle.value = withDelay(1350, withTiming(1, { duration: 750, easing: OUT_CUBIC }));
-  sv.whiteOpacity.value = withDelay(1500, withTiming(0, { duration: 550, easing: Easing.inOut(Easing.quad) }));
-  sv.greenOpacity.value = withDelay(1500, withTiming(1, { duration: 550, easing: Easing.inOut(Easing.quad) }));
-
-  // Stage 5 — total run time stays at 2.4s.
-  sv.done.value = withDelay(
-    2400,
-    withTiming(1, { duration: 1 }, (finished) => {
-      if (finished) runOnJS(finish)();
-    })
+  // 0.00–∞: one very slow breath layered on the bloom (3.2s each way).
+  sv.breathe.value = withRepeat(
+    withSequence(
+      withTiming(1, { duration: 3200, easing: INOUT_SINE }),
+      withTiming(0, { duration: 3200, easing: INOUT_SINE })
+    ),
+    -1,
+    false
   );
+
+  // 0.08–0.80: the crest resolves in place — fade, tiny scale, no bounce.
+  sv.crest.value = withDelay(80, withTiming(1, { duration: 720, easing: OUT_SETTLE }));
+
+  // 0.52–1.08: the hairline draws outward from its centre.
+  sv.rule.value = withDelay(520, withTiming(1, { duration: 560, easing: OUT_SETTLE }));
+
+  // 0.68–1.30: the wordmark settles in with a restrained scale and rise.
+  sv.wordmark.value = withDelay(680, withTiming(1, { duration: 620, easing: OUT_SETTLE }));
+
+  // 0.96–1.52: the slogan follows, quieter than the wordmark.
+  sv.slogan.value = withDelay(960, withTiming(1, { duration: 560, easing: OUT_SETTLE }));
+
+  // 1.60–2.44: expand a white disc beyond the viewport diagonal.
+  sv.circle.value = withDelay(1600, withTiming(1, { duration: 840, easing: OUT_SETTLE }));
+
+  // 1.95–2.41: crossfade the white lockup to the green one inside the disc.
+  sv.whiteOpacity.value = withDelay(1950, withTiming(0, { duration: 460, easing: INOUT_SOFT }));
+  sv.greenOpacity.value = withDelay(1950, withTiming(1, { duration: 460, easing: INOUT_SOFT }));
+
+  // 2.80: final hold on the green lockup, then route.
+  sv.done.value = withDelay(2800, withTiming(1, { duration: 1 }, (finished) => {
+    if (finished) runOnJS(finish)();
+  }));
   return true;
 }

@@ -25,17 +25,26 @@ export function kolkataDateTime(dateStr: string, timeStr: string): Date {
 }
 
 /**
- * Today's date in Asia/Kolkata as YYYY-MM-DD.
+ * The Kolkata civil date (YYYY-MM-DD) for a given instant.
+ *
+ * Business-rule checks take an injectable `referenceNow` so they can be tested;
+ * this keeps "today" anchored to that instant instead of the device clock.
  */
-export function todayKolkata(): string {
-  const utcNow = now();
-  // Shift UTC back by 5:30 to get Kolkata wall-clock date
-  const kolkataMs = utcNow.getTime() - KOLKATA_OFFSET_MINUTES * 60 * 1000;
+export function todayKolkataAt(reference: Date): string {
+  // Shift UTC forward by 5:30 to get the Kolkata wall-clock date.
+  const kolkataMs = reference.getTime() + KOLKATA_OFFSET_MINUTES * 60 * 1000;
   const d = new Date(kolkataMs);
   const yyyy = d.getUTCFullYear();
   const mo = String(d.getUTCMonth() + 1).padStart(2, "0");
   const dd = String(d.getUTCDate()).padStart(2, "0");
   return `${yyyy}-${mo}-${dd}`;
+}
+
+/**
+ * Today's date in Asia/Kolkata as YYYY-MM-DD.
+ */
+export function todayKolkata(): string {
+  return todayKolkataAt(now());
 }
 
 /**

@@ -1,8 +1,11 @@
 import type { ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Animated, Pressable, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, spacing, typography } from "../theme";
+import { usePressScale } from "./motion";
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 export type AppBarProps = {
   title?: string;
@@ -25,6 +28,7 @@ export function AppBar({
   const insets = useSafeAreaInsets();
   const green = variant === "green";
   const bg = variant === "green" ? colors.primary : variant === "plain" ? "transparent" : colors.surface;
+  const backPress = usePressScale(0.92);
 
   return (
     <View
@@ -41,23 +45,26 @@ export function AppBar({
       }}
     >
       {onBack ? (
-        <Pressable
+        <AnimatedPressable
           onPress={onBack}
+          onPressIn={backPress.onPressIn}
+          onPressOut={backPress.onPressOut}
           hitSlop={10}
           accessibilityRole="button"
           accessibilityLabel="Go back"
           style={({ pressed }) => ({
-            width: 40,
-            height: 40,
-            borderRadius: 13,
+            width: 36,
+            height: 36,
+            borderRadius: 12,
             alignItems: "center",
             justifyContent: "center",
             backgroundColor: green ? "rgba(255,255,255,0.14)" : colors.surfaceTint,
             opacity: pressed ? 0.7 : 1,
+            transform: [{ scale: backPress.scale }],
           })}
         >
-          <Ionicons name="arrow-back" size={20} color={green ? colors.onPrimary : colors.onSurface} />
-        </Pressable>
+          <Ionicons name="arrow-back" size={18} color={green ? colors.onPrimary : colors.onSurface} />
+        </AnimatedPressable>
       ) : null}
 
       <View style={{ flex: 1, alignItems: centerTitle ? "center" : "flex-start" }}>
@@ -109,6 +116,7 @@ export function AdminHeader({
   children,
 }: AdminHeaderProps) {
   const insets = useSafeAreaInsets();
+  const backPress = usePressScale(0.92);
 
   return (
     <View
@@ -123,23 +131,26 @@ export function AdminHeader({
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
         {onBack ? (
-          <Pressable
+          <AnimatedPressable
             onPress={onBack}
+            onPressIn={backPress.onPressIn}
+            onPressOut={backPress.onPressOut}
             hitSlop={10}
             accessibilityRole="button"
             accessibilityLabel="Go back"
             style={({ pressed }) => ({
-              width: 38,
-              height: 38,
-              borderRadius: 12,
+              width: 36,
+              height: 36,
+              borderRadius: 11,
               alignItems: "center",
               justifyContent: "center",
               backgroundColor: "rgba(255,255,255,0.14)",
               opacity: pressed ? 0.7 : 1,
+              transform: [{ scale: backPress.scale }],
             })}
           >
-            <Ionicons name="arrow-back" size={19} color={colors.onPrimary} />
-          </Pressable>
+            <Ionicons name="arrow-back" size={18} color={colors.onPrimary} />
+          </AnimatedPressable>
         ) : null}
         <View style={{ flex: 1 }}>
           <Text style={[typography.labelSm, { color: "rgba(223,243,229,0.85)", letterSpacing: 1.1 }]}>

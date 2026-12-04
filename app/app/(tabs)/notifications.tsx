@@ -1,16 +1,19 @@
 import { useCallback, useState } from "react";
 import { FlatList, Pressable, Text, View } from "react-native";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { getApi } from "@/src/services/api";
 import { Notification as AppNotification } from "@/src/types";
 import { colors, radius, spacing, typography } from "@/src/theme";
 import {
   AppBar,
+  AppButton,
+  Banner,
   EmptyState,
   ErrorState,
   FadeSlideIn,
   IconButton,
+  InfoSheet,
   Screen,
   SkeletonCard,
   notificationIcon,
@@ -26,7 +29,6 @@ function toneFor(type: AppNotification["type"]): Tone {
     case "suspension_ended":
       return "success";
     case "booking_cancelled":
-    case "no_show_recorded":
     case "suspension_started":
       return "danger";
     case "slot_blocked":
@@ -47,9 +49,11 @@ const TONE_COLORS: Record<Tone, { bg: string; fg: string }> = {
 };
 
 export default function Notifications() {
+  const router = useRouter();
   const [items, setItems] = useState<AppNotification[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [selected, setSelected] = useState<AppNotification | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -68,12 +72,14 @@ export default function Notifications() {
     }, [load])
   );
 
-  const markRead = async (notification: AppNotification) => {
+  const openNotification = async (notification: AppNotification) => {
+    setSelected(notification);
     if (notification.read) return;
     setItems((current) => current.map((item) => (item.id === notification.id ? { ...item, read: true } : item)));
     try {
       await getApi().markNotificationRead(notification.id);
-    } catch {
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not mark this update as read.");
       setItems((current) =>
         current.map((item) => (item.id === notification.id ? { ...item, read: false } : item))
       );
@@ -127,12 +133,13 @@ export default function Notifications() {
             flexGrow: 1,
           }}
           showsVerticalScrollIndicator={false}
+          ListHeaderComponent={error ? <Banner tone="error" message={error} /> : undefined}
           renderItem={({ item, index }) => {
             const tone = TONE_COLORS[toneFor(item.type)];
             return (
               <FadeSlideIn delay={staggerDelay(index, 45)} offset={10}>
               <Pressable
-                onPress={() => void markRead(item)}
+                onPress={() => void openNotification(item)}
                 accessibilityRole="button"
                 accessibilityLabel={`${item.title}. ${item.body}. ${item.read ? "Read" : "Unread"}`}
                 style={({ pressed }) => ({
@@ -190,6 +197,24 @@ export default function Notifications() {
           }
         />
       )}
+      <InfoSheet
+        visible={selected !== null}
+        title={selected?.title ?? "Notification"}
+        subtitle={selected ? timeAgo(selected.createdAt) : undefined}
+        onClose={() => setSelected(null)}
+      >
+        <Text style={[typography.bodyMd, { color: colors.onSurface, marginBottom: spacing.md }]}>
+          {selected?.body}
+        </Text>
+        {selected?.bookingId ? (
+          <AppButton label="View Booking" onPress={() => {
+            const id = selected.bookingId;
+            if (!id) return;
+            setSelected(null);
+            router.push({ pathname: "/booking/[id]", params: { id } });
+          }} />
+        ) : null}
+      </InfoSheet>
     </Screen>
   );
 }

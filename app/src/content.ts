@@ -19,19 +19,19 @@ export type InfoDoc = {
 export const INFO_DOCS: Record<"help" | "privacy" | "terms" | "about", InfoDoc> = {
   help: {
     title: "Help & Support",
-    subtitle: "Booking, check-in and turf rules",
+    subtitle: "Booking and turf rules",
     sections: [
       {
         heading: "Booking a slot",
         body: "Sign in with your college email, choose one of the three campus turfs, pick a sport, then a date and one fixed hourly slot. Bookings are free and limited to one per student per day.",
       },
       {
-        heading: "Check-in",
-        body: "Open your booking and show the QR pass at the turf gate. Check-in opens 15 minutes before your slot starts and closes 15 minutes after. Booking closes 15 minutes before the slot starts.",
+        heading: "Booking cutoff",
+        body: "Booking closes 15 minutes before the slot starts.",
       },
       {
         heading: "Cancelling",
-        body: "You can cancel from the booking details screen until 2 hours before your slot. The slot is released immediately. After the cutoff, contact the sports office.",
+        body: "You can cancel a confirmed booking at any time from My Bookings. The slot is released immediately.",
       },
       {
         heading: "Turf rules",
@@ -49,11 +49,11 @@ export const INFO_DOCS: Record<"help" | "privacy" | "terms" | "about", InfoDoc> 
     sections: [
       {
         heading: "What we collect",
-        body: "Your college email, name, student ID, department and year (where provided), plus your bookings and check-in history. We collect the minimum needed to run campus turf bookings.",
+        body: "Your college email, name, student ID, department and year (where provided), plus your booking history. We collect the minimum needed to run campus turf bookings.",
       },
       {
         heading: "How it is used",
-        body: "Your details are used to verify eligibility, prevent duplicate bookings, show your booking pass and let the sports office manage the turfs. Administrators only see the data required to manage bookings.",
+        body: "Your details are used to verify eligibility, prevent duplicate bookings, show your booking details and let the sports office manage the turfs. Administrators only see the data required to manage bookings.",
       },
       {
         heading: "Retention",
@@ -78,8 +78,8 @@ export const INFO_DOCS: Record<"help" | "privacy" | "terms" | "about", InfoDoc> 
         body: "Bookings are free. Each booking is one fixed slot on one turf. Only one active booking per student per day is allowed, and a slot can be held by only one student.",
       },
       {
-        heading: "Cancellations and no-shows",
-        body: "Student cancellation closes 2 hours before the slot. Repeated no-shows may pause booking access for a period set by the sports office. Admin cancellations for maintenance, weather or campus events never count against you.",
+        heading: "Cancellations",
+        body: "Students can cancel their own confirmed bookings at any time. Admin cancellations for maintenance, weather or campus events never count against you.",
       },
       {
         heading: "Conduct",
@@ -93,7 +93,7 @@ export const INFO_DOCS: Record<"help" | "privacy" | "terms" | "about", InfoDoc> 
     sections: [
       {
         heading: "Karpagam Campus Turf",
-        body: "The official booking app for the three campus turfs at Karpagam Academy of Higher Education. Book a slot, get a QR pass and play.",
+        body: "The official booking app for the three campus turfs at Karpagam Academy of Higher Education. Book a slot and play.",
       },
       {
         heading: "Free student bookings",

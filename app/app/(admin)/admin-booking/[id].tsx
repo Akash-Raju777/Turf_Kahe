@@ -2,9 +2,11 @@ import { useCallback, useEffect, useState } from "react";
 import { Image, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import QrCode from "react-native-qrcode-svg";
 import { getApi } from "@/src/services/api";
-import { Booking } from "@/src/types";
+import { DEFAULT_SETTINGS } from "@/src/config";
+import { isBlocked, isBookingClosed, isTurfOpen } from "@/src/rules";
+import { addDaysKolkata, kolkataWeekday, todayKolkata } from "@/src/utils/date";
+import { Booking, Turf, SlotTemplate, SettingsEntry } from "@/src/types";
 import { colors, radius, spacing, typography } from "@/src/theme";
 import {
   AdminHeader,
@@ -18,9 +20,9 @@ import {
   ErrorState,
   FadeSlideIn,
   InfoRow,
-  Pill,
   Screen,
   SectionHeader,
+  SelectField,
   StatusBadge,
   durationLabel,
   formatDateLong,
@@ -31,16 +33,29 @@ import {
 
 export default function AdminBookingDetails() {
   const router = useRouter();
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/(admin)/bookings");
+  };
   const params = useLocalSearchParams();
   const id = typeof params.id === "string" ? params.id : "";
   const [booking, setBooking] = useState<Booking | null>(null);
-  const [noShows, setNoShows] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [checkInOpen, setCheckInOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [working, setWorking] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [turfs, setTurfs] = useState<Turf[]>([]);
+  const [settings, setSettings] = useState<Record<string, SettingsEntry["value"]>>(DEFAULT_SETTINGS);
+  const [turfId, setTurfId] = useState("");
+  const [sport, setSport] = useState("");
+  const [date, setDate] = useState("");
+  const [slotId, setSlotId] = useState("");
+  const [slots, setSlots] = useState<SlotTemplate[]>([]);
+  const [slotsLoading, setSlotsLoading] = useState(false);
+  const turf = turfs.find((item) => item.id === turfId);
 
   const load = useCallback(async () => {
     try {
@@ -48,10 +63,6 @@ export default function AdminBookingDetails() {
       const all = await getApi().getAllBookings();
       const found = all.find((item) => item.id === id) ?? null;
       setBooking(found);
-      if (found) {
-        const history = await getApi().getStudentHistory(found.studentId);
-        setNoShows(history.noShows);
-      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load this booking.");
     } finally {
@@ -63,19 +74,66 @@ export default function AdminBookingDetails() {
     void load();
   }, [load]);
 
-  const doCheckIn = async () => {
+  const startEdit = async () => {
+    if (!booking) return;
+    setWorking(true);
+    setError("");
+    setNotice("");
+    try {
+      const [availableTurfs, entries] = await Promise.all([getApi().getTurfs(), getApi().getSettings()]);
+      setTurfs(availableTurfs.filter((item) => item.enabled));
+      setSettings({ ...DEFAULT_SETTINGS, ...Object.fromEntries(entries.map(({ key, value }) => [key, value])) });
+      setTurfId(booking.turfId);
+      setSport(booking.sport);
+      setDate(booking.date);
+      setSlotId(booking.slotId);
+      setEditing(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not load booking options.");
+    } finally {
+      setWorking(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!editing || !booking || !turf || !date) return;
+    const weekday = kolkataWeekday(date);
+    if (!isTurfOpen(turf, weekday)) return;
+    let current = true;
+    setSlotsLoading(true);
+    const api = getApi();
+    void Promise.all([
+      api.getSlotsForTurfWeekday(turf.id, weekday),
+      api.getBookedSlotIds(turf.id, date),
+      api.getBlockedSlots(),
+    ]).then(([templates, booked, blocks]) => {
+      if (!current) return;
+      setSlots(templates.filter((slot) => {
+        const ownSlot = booking.turfId === turf.id && booking.date === date && booking.slotId === slot.id;
+        return (ownSlot || !booked.includes(slot.id)) &&
+          !isBlocked(turf.id, date, slot.id, blocks) && !isBookingClosed(date, slot, settings);
+      }).sort((a, b) => a.order - b.order));
+    }).catch((e: unknown) => {
+      if (current) setError(e instanceof Error ? e.message : "Could not load available slots.");
+    }).finally(() => {
+      if (current) setSlotsLoading(false);
+    });
+    return () => { current = false; };
+  }, [booking, date, editing, settings, turf]);
+
+  const saveEdit = async (reason: string) => {
     if (!booking) return;
     setWorking(true);
     setError("");
     try {
-      const result = await getApi().scanQr(booking.id);
-      setCheckInOpen(false);
-      setNotice(`Checked in ${result.booking.studentName} at ${formatDateTime(result.checkedInAt)}.`);
-      await load();
+      const updated = await getApi().adminMoveBooking(booking.id, turfId, date, slotId, reason, sport);
+      setBooking(updated);
+      setEditing(false);
+      setNotice("Booking updated and the student was notified.");
     } catch (e) {
-      setCheckInOpen(false);
-      setError(e instanceof Error ? e.message : "Check-in failed.");
+      setError(e instanceof Error ? e.message : "Could not update the booking.");
     } finally {
+      setEditOpen(false);
       setWorking(false);
     }
   };
@@ -100,7 +158,7 @@ export default function AdminBookingDetails() {
   if (loading) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.surfaceTint }}>
-        <AdminHeader title="Booking Details" onBack={() => router.back()} />
+        <AdminHeader title="Booking Details" onBack={goBack} />
         <Text style={[typography.bodyMd, { color: colors.onSurfaceMuted, padding: spacing.page }]}>
           Loading booking…
         </Text>
@@ -111,44 +169,79 @@ export default function AdminBookingDetails() {
   if (!booking) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.surfaceTint }}>
-        <AdminHeader title="Booking Details" onBack={() => router.back()} />
+        <AdminHeader title="Booking Details" onBack={goBack} />
         <ErrorState title="Booking unavailable" message={error} onRetry={() => void load()} />
         <AdminNavBar active="bookings" />
       </View>
     );
   }
 
-  const isActive = booking.status === "confirmed" || booking.status === "checked_in";
-  const canCheckIn = booking.status === "confirmed";
+  const isActive = booking.status === "confirmed";
+  const today = todayKolkata();
+  const dates = Array.from({ length: Number(settings.bookingWindowDays) + 1 }, (_, day) => {
+    const value = addDaysKolkata(today, day);
+    return { value, label: formatDateLong(value) };
+  });
+  const dateSelected = dates.some((option) => option.value === date);
+  const canSave = dateSelected && !!turf?.sports.includes(sport) &&
+    slots.some((slot) => slot.id === slotId) &&
+    (turfId !== booking.turfId || date !== booking.date || slotId !== booking.slotId || sport !== booking.sport);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.surfaceTint }}>
       <Screen
-        header={<AdminHeader title="Booking Details" eyebrow="KAHE TURF ADMIN" onBack={() => router.back()} />}
+        header={<AdminHeader title="Booking Details" eyebrow="KAHE TURF ADMIN" onBack={goBack} />}
         padded
         footer={
-          booking.status === "cancelled" || booking.status === "cancelled_by_admin" ? undefined : (
+          isActive && !editing ? (
             <View style={{ gap: spacing.sm }}>
-              {canCheckIn ? (
-                <AppButton
-                  label="Mark Checked In"
-                  icon="checkmark-circle-outline"
-                  onPress={() => setCheckInOpen(true)}
-                />
-              ) : null}
+              <AppButton label="Edit Booking" icon="create-outline" loading={working && !cancelOpen} onPress={() => void startEdit()} />
               <AppButton
                 label="Cancel Booking"
                 variant="dangerOutline"
                 icon="close-circle-outline"
+                editable
+                disabled={working}
                 onPress={() => setCancelOpen(true)}
               />
             </View>
-          )
+          ) : undefined
         }
       >
         <View style={{ paddingTop: spacing.lg, gap: spacing.lg }}>
           {notice ? <Banner tone="success" message={notice} /> : null}
           {error ? <Banner tone="error" message={error} /> : null}
+
+          {editing ? (
+            <Card style={{ gap: spacing.md }}>
+              <SectionHeader title="Edit Booking" />
+              <SelectField label="Turf" value={turfId} options={turfs.map((item) => ({ value: item.id, label: item.name }))}
+                onChange={(value) => {
+                  if (value === turfId) return;
+                  setTurfId(value);
+                  const sports = turfs.find((item) => item.id === value)?.sports ?? [];
+                  setSport(sports.includes(sport) ? sport : "");
+                  setSlotId("");
+                  setSlots([]);
+                  setSlotsLoading(false);
+                }} />
+              <SelectField label="Sport" value={sport} options={(turf?.sports ?? []).map((value) => ({ value, label: value }))}
+                onChange={setSport} disabled={!turf} />
+              <SelectField label="Date" value={date} options={dates} onChange={(value) => {
+                if (value === date) return;
+                setDate(value);
+                setSlotId("");
+                setSlots([]);
+                setSlotsLoading(false);
+              }} />
+              <SelectField label="Time slot" value={slotId} disabled={slotsLoading || slots.length === 0 || !dateSelected}
+                placeholder={slotsLoading ? "Loading slots..." : slots.length ? "Select a slot" : "No available slots"}
+                options={slots.map((slot) => ({ value: slot.id, label: slotRange(slot.startTime, slot.endTime) }))}
+                onChange={setSlotId} />
+              <AppButton label="Review Changes" disabled={!canSave || slotsLoading} onPress={() => setEditOpen(true)} />
+              <AppButton label="Discard Changes" variant="outline" onPress={() => { setEditing(false); setSlots([]); setSlotsLoading(false); setError(""); }} />
+            </Card>
+          ) : null}
 
           <FadeSlideIn offset={12}>
           <Card>
@@ -167,19 +260,6 @@ export default function AdminBookingDetails() {
 
           <FadeSlideIn delay={70} offset={12}>
           <Card>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-              <StatusBadge status={booking.status} />
-              <View style={{ flex: 1 }} />
-              <Text selectable style={[typography.labelMd, { color: colors.onSurfaceMuted }]}>
-                {booking.id}
-              </Text>
-            </View>
-            <Text style={[typography.fine, { color: colors.onSurfaceDisabled, marginTop: spacing.sm }]}>
-              Created {formatDateTime(booking.createdAt)}
-            </Text>
-          </Card>
-
-          <Card>
             <SectionHeader title="Student" />
             <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
               <Avatar name={booking.studentName} size={46} />
@@ -191,12 +271,6 @@ export default function AdminBookingDetails() {
                   {booking.studentEmail}
                 </Text>
               </View>
-              {noShows !== null ? (
-                <Pill
-                  label={`${noShows} no-show${noShows === 1 ? "" : "s"}`}
-                  tone={noShows > 0 ? "warning" : "success"}
-                />
-              ) : null}
             </View>
             <Divider style={{ marginVertical: spacing.md }} />
             <InfoRow label="Booking type" value="Student · Free" icon="person-outline" />
@@ -225,34 +299,8 @@ export default function AdminBookingDetails() {
             <InfoRow label="Date" value={formatDateLong(booking.date)} icon="calendar-outline" />
             <InfoRow label="Time" value={slotRange(booking.slotStart, booking.slotEnd)} icon="time-outline" />
             <InfoRow label="Duration" value={durationLabel(booking.slotStart, booking.slotEnd)} icon="hourglass-outline" />
-            <InfoRow
-              label="Attendance"
-              value={booking.checkedInAt ? `Checked in ${formatDateTime(booking.checkedInAt)}` : "Pending check-in"}
-              icon="shield-checkmark-outline"
-            />
           </Card>
           </FadeSlideIn>
-
-          {isActive ? (
-            <FadeSlideIn delay={210} offset={12}>
-            <Card style={{ alignItems: "center" }}>
-              <SectionHeader title="Booking QR Ticket" />
-              <View
-                style={{
-                  padding: spacing.md,
-                  borderRadius: radius.md,
-                  borderWidth: 1,
-                  borderColor: colors.outlineVariant,
-                }}
-              >
-                <QrCode value={booking.id} size={150} color={colors.primary} backgroundColor={colors.surface} />
-              </View>
-              <Text style={[typography.fine, { color: colors.onSurfaceMuted, marginTop: spacing.sm }]}>
-                Valid for {formatDateLong(booking.date)} · {slotRange(booking.slotStart, booking.slotEnd)}
-              </Text>
-            </Card>
-            </FadeSlideIn>
-          ) : null}
 
           {booking.cancelledAt ? (
             <Card tone="muted" flat>
@@ -273,13 +321,15 @@ export default function AdminBookingDetails() {
       <AdminNavBar active="bookings" />
 
       <ConfirmDialog
-        visible={checkInOpen}
-        title="Confirm check-in?"
-        body={`${booking.studentName} · ${booking.turfName} · ${slotRange(booking.slotStart, booking.slotEnd)}. This marks the booking as checked in at the turf gate.`}
-        confirmLabel="Confirm Check-In"
+        visible={editOpen}
+        title="Save booking changes?"
+        body={`${booking.studentName} will be notified of the updated booking.`}
+        confirmLabel="Save Changes"
+        withReason
+        reasonLabel="Reason for change"
         loading={working}
-        onCancel={() => setCheckInOpen(false)}
-        onConfirm={() => void doCheckIn()}
+        onCancel={() => setEditOpen(false)}
+        onConfirm={(reason) => void saveEdit(reason)}
       />
 
       <ConfirmDialog

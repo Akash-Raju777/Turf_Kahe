@@ -1,8 +1,16 @@
-import { useRef, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { useRef, useState, useCallback } from "react";
+import {
+  Pressable,
+  Text,
+  View,
+  Animated,
+  Easing,
+  StyleSheet,
+  TextInput,
+} from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { colors, radius, spacing, typography } from "@/src/theme";
+import { colors, radius, spacing, typography, shadows, motion } from "@/src/theme";
 import { ALLOWED_EMAIL_DOMAIN, isTestAdminSignInEnabled } from "@/src/config";
 import { getApi } from "@/src/services/api";
 import { authErrorMessage } from "@/src/services/firebase";
@@ -31,8 +39,47 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [guestLoading, setGuestLoading] = useState(false);
 
+  const login = useCallback(
+    async (mode: "student" | "admin") => {
+      if (actionInProgress.current) return;
+      setError("");
+      setFieldErrors({});
+
+      const trimmedEmail = email.trim().toLowerCase();
+      const nextErrors: FieldErrors = {};
+      if (!trimmedEmail) {
+        nextErrors.email = "Enter your college email.";
+      } else if (!trimmedEmail.endsWith(`@${ALLOWED_EMAIL_DOMAIN}`)) {
+        nextErrors.email = `Use your @${ALLOWED_EMAIL_DOMAIN} college email.`;
+      }
+      if (!password) nextErrors.password = "Enter your password.";
+      if (Object.keys(nextErrors).length > 0) {
+        setFieldErrors(nextErrors);
+        return;
+      }
+
+      actionInProgress.current = true;
+      setLoading(true);
+      try {
+        const result =
+          mode === "admin"
+            ? await getApi().loginWithTestAdmin(trimmedEmail, password)
+            : await getApi().loginWithEmail(trimmedEmail, password);
+        await enter(result);
+      } catch (e) {
+        setError(authErrorMessage(e));
+      } finally {
+        actionInProgress.current = false;
+        setLoading(false);
+      }
+    },
+    [email, password]
+  );
+
   /** After any successful sign-in: admins, unverified students, students. */
-  const enter = async (result: { user: { role: "student" | "admin"; emailVerified?: boolean; email: string } }) => {
+  const enter = async (result: {
+    user: { role: "student" | "admin"; emailVerified?: boolean; email: string };
+  }) => {
     await refreshSession();
     if (result.user.role === "admin") {
       router.replace("/(admin)");
@@ -48,77 +95,47 @@ export default function Login() {
     router.replace("/(tabs)");
   };
 
-  const login = async (mode: "student" | "admin") => {
-    if (actionInProgress.current) return;
-    setError("");
-    setFieldErrors({});
-
-    const trimmedEmail = email.trim().toLowerCase();
-    if (mode === "student") {
-      const nextErrors: FieldErrors = {};
-      if (!trimmedEmail) {
-        nextErrors.email = "Enter your college email.";
-      } else if (!trimmedEmail.endsWith(`@${ALLOWED_EMAIL_DOMAIN}`)) {
-        nextErrors.email = `Use your @${ALLOWED_EMAIL_DOMAIN} college email.`;
+  const loginWithGoogle = useCallback(
+    async () => {
+      if (actionInProgress.current) return;
+      actionInProgress.current = true;
+      setLoading(true);
+      setError("");
+      try {
+        const result = await getApi().loginWithGoogle();
+        await enter(result);
+      } catch (e) {
+        setError(authErrorMessage(e));
+      } finally {
+        actionInProgress.current = false;
+        setLoading(false);
       }
-      if (!password) nextErrors.password = "Enter your password.";
-      if (Object.keys(nextErrors).length > 0) {
-        setFieldErrors(nextErrors);
-        return;
-      }
-    }
-
-    actionInProgress.current = true;
-    setLoading(true);
-    try {
-      const result =
-        mode === "admin"
-          ? await getApi().loginWithTestAdmin()
-          : await getApi().loginWithEmail(trimmedEmail, password);
-      await enter(result);
-    } catch (e) {
-      setError(authErrorMessage(e));
-    } finally {
-      actionInProgress.current = false;
-      setLoading(false);
-    }
-  };
-
-  const loginWithGoogle = async () => {
-    if (actionInProgress.current) return;
-    actionInProgress.current = true;
-    setLoading(true);
-    setError("");
-    try {
-      const result = await getApi().loginWithGoogle();
-      await enter(result);
-    } catch (e) {
-      setError(authErrorMessage(e));
-    } finally {
-      actionInProgress.current = false;
-      setLoading(false);
-    }
-  };
+    },
+    []
+  );
 
   /**
    * Guest access is local only: no Firebase call, no network, no user record.
    * It simply stores a typed guest session and opens the existing Dashboard.
    */
-  const exploreAsGuest = async () => {
-    if (actionInProgress.current) return;
-    actionInProgress.current = true;
-    setGuestLoading(true);
-    setError("");
-    try {
-      await startGuest();
-      router.replace("/(tabs)");
-    } catch (e) {
-      setError(authErrorMessage(e));
-    } finally {
-      actionInProgress.current = false;
-      setGuestLoading(false);
-    }
-  };
+  const exploreAsGuest = useCallback(
+    async () => {
+      if (actionInProgress.current) return;
+      actionInProgress.current = true;
+      setGuestLoading(true);
+      setError("");
+      try {
+        await startGuest();
+        router.replace("/(tabs)");
+      } catch (e) {
+        setError(authErrorMessage(e));
+      } finally {
+        actionInProgress.current = false;
+        setGuestLoading(false);
+      }
+    },
+    []
+  );
 
   const busy = loading || guestLoading;
 
@@ -214,7 +231,20 @@ export default function Login() {
         </Pressable>
       </FadeSlideIn>
 
-      {error ? <Banner tone="error" message={error} style={{ marginTop: spacing.md }} /> : null}
+      {error ? (
+        <Banner
+          tone="error"
+          message={error}
+          style={[
+            { marginTop: spacing.md },
+            {
+              borderRadius: radius.md,
+              backgroundColor: colors.errorSoft,
+              padding: spacing.md,
+            },
+          ]}
+        />
+      ) : null}
 
       <FadeSlideIn delay={170} offset={12} style={{ marginTop: spacing.lg, gap: spacing.md }}>
         <AppButton
@@ -223,6 +253,11 @@ export default function Login() {
           iconRight="arrow-forward"
           disabled={busy}
           loading={loading}
+          style={{
+            borderRadius: radius.lg,
+            backgroundColor: colors.primary,
+            ...shadows.sm,
+          }}
         />
 
         {isTestAdminSignInEnabled() ? (
@@ -230,10 +265,14 @@ export default function Login() {
             onPress={() => void login("admin")}
             disabled={busy}
             accessibilityRole="button"
-            style={{ alignItems: "center", paddingVertical: spacing.xs }}
+            style={{
+              alignItems: "center",
+              paddingVertical: spacing.xs,
+              marginTop: spacing.xs,
+            }}
           >
             <Text style={[typography.fine, { color: colors.onSurfaceDisabled }]}>
-              Sports Office staff sign in (development)
+              Sports Office staff sign in (development — email + password required)
             </Text>
           </Pressable>
         ) : null}

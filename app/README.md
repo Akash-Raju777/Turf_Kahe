@@ -7,11 +7,10 @@ iOS is supported by the same codebase (untested on a device in this workspace).
 ## Current status
 
 Phase 1 prototype on device-local MockApi data: the full student booking journey, guest
-browsing, and the staff surface (turfs, availability, bookings, students, settings, QR
-scanner). All business rules live in `src/rules.ts` and are re-checked in MockApi.
+browsing, and the staff surface (turfs, availability, bookings, students, settings). All business rules live in `src/rules.ts` and are re-checked in MockApi.
 
 - `npm run typecheck` — passes.
-- `npm test` — 76 passed, 0 failed.
+- `npm test` — 78 passed, 0 failed.
 - Not done: Firebase credentials, shared backend, device QA, native splash/onboarding,
   admin screens for move/create booking and settings editing.
 
@@ -32,9 +31,9 @@ for status, report and remaining work.
     (tabs)/                index (home), bookings, notifications, profile, _layout
     (admin)/               index, bookings, admin-booking/[id], turfs,
                            edit-turf/[id], availability, students, settings,
-                           scanner, README.md, _layout
+                           README.md, _layout
     booking/               slot-picker, summary, [id] (details + cancel),
-                           confirmed/[id] (QR pass)
+                           confirmed/[id] (booking confirmation)
     turf/[id].tsx          turf details
     profile/edit.tsx       profile edit
     error.tsx              router error boundary
@@ -96,15 +95,13 @@ once, temporarily, to inspect the opener layout and then reverted.
 | `react-native` | 0.88.1 | Native runtime |
 | `expo-router` | ~58.0.33 | File-based routing and typed links |
 | `react-native-safe-area-context` | ~5.11.1 | Insets for notches and gesture bars |
-| `react-native-svg` | 15.16.0 | SVG rendering for the QR pass |
-| `react-native-qrcode-svg` | ^6.3.56 | Booking QR code |
+| `react-native-svg` | 15.16.0 | SVG rendering for gradients and animations |
 | `@expo/vector-icons` | 15.0.3 | Ionicons used across the UI |
-| `expo-camera` | ~58.0.14 | Admin QR scanner |
-| `expo-font`, `expo-constants`, `expo-linking`, `expo-status-bar` | SDK 58 | Expo runtime defaults |
+| `expo-constants` | ~58.0.16 | Expo runtime configuration |
 | `@react-native-async-storage/async-storage` | 2.2.0 | Device-local MockApi persistence |
-| `date-fns` / `date-fns-tz` | ^4.4.0 / ^3.2.0 | Date arithmetic and Asia/Kolkata handling |
 | `firebase` | ^13.4.0 | Centralized Auth client (inactive until configured) |
-| `react-native-worklets` / `react-native-reanimated` | 0.14.0 / 4.8.0 | Pulled in transitively by `expo-router`. No app code imports Reanimated; all motion uses React Native `Animated` with the native driver |
+| `expo-crypto` | ~58.0.9 | Local password hashing |
+| `react-native-worklets` / `react-native-reanimated` | 0.13.0 / 4.7.1 | UI-thread motion for the launch splash and onboarding; versions paired with this Expo/RN toolchain |
 
 ## Architecture guardrails
 
@@ -126,9 +123,10 @@ once, temporarily, to inspect the opener layout and then reverted.
 | `student2@kahedu.edu.in` | student | Priya M. · KA21CS002 |
 | `admin@kahedu.edu.in` | admin | Sports Office Admin · STAFF001 |
 
-Any **non-empty** password works in local mode, because no password is ever stored on the
-device (suggested: `Turf2026pass`). The domain comes from `EXPO_PUBLIC_ALLOWED_EMAIL_DOMAIN`
-and defaults to `kahedu.edu.in`; any other domain is rejected. "Explore as Guest" on Login
+Seeded accounts require `Turf2026pass` in local mode; both the college email and password are
+checked before a session is created. Newly registered local accounts store only a password
+verifier. The domain comes from `EXPO_PUBLIC_ALLOWED_EMAIL_DOMAIN` and defaults to
+`kahedu.edu.in`; any other domain is rejected. "Explore as Guest" on Login
 opens the student dashboard read-only without an account.
 
 With Firebase values present, the same emails must exist as verified Firebase accounts and the
@@ -150,8 +148,8 @@ active: passwords are not verified and the verification email is simulated (the 
 - No native splash configuration or animated launch/onboarding (not built).
 - No account deletion flow; Privacy/Terms/Help/About are in-app sheets only.
 - Push notifications and the 1-hour reminder need the Phase 2 backend.
-- Turf 2/Turf 3 use the supplied `turf-b.jpg` / `turf-c.jpg`; final approved photography is
-  still pending.
+- Turf 2 currently reuses the complete supplied Turf 1 gallery; Turf 3 uses `turf-c.jpg`.
+  Final approved Turf 2/Turf 3 photography is still pending.
 - No Android/iOS device pass has been recorded for this generation of the code.
 
 ## Design

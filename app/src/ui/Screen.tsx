@@ -10,7 +10,8 @@ import {
   ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, spacing } from "../theme";
+import { colors, motion, spacing } from "../theme";
+import { AmbientBackground } from "./BackgroundMotion";
 import { FadeSlideIn } from "./motion";
 
 type RefreshControlElement = ReactElement<ComponentProps<typeof RefreshControl>>;
@@ -32,6 +33,8 @@ export type ScreenProps = {
   bottomInset?: boolean;
   keyboard?: boolean;
   refreshControl?: RefreshControlElement;
+  /** Animate the screen body on mount. AnimatedScreen disables this to avoid nesting. */
+  animate?: boolean;
 };
 
 /**
@@ -50,6 +53,7 @@ export function Screen({
   bottomInset = false,
   keyboard = false,
   refreshControl,
+  animate = true,
 }: ScreenProps) {
   const insets = useSafeAreaInsets();
 
@@ -75,8 +79,15 @@ export function Screen({
     <View style={[{ flex: 1, paddingHorizontal: padded ? spacing.page : 0 }, contentStyle]}>{children}</View>
   );
 
+  const animatedBody = animate ? (
+    <FadeSlideIn offset={6} duration={motion.base} style={{ flex: 1 }}>
+      {body}
+    </FadeSlideIn>
+  ) : body;
+
   return (
-    <View style={{ flex: 1, backgroundColor: bg }}>
+    <View style={{ flex: 1, backgroundColor: bg, overflow: "hidden" }}>
+      <AmbientBackground />
       <StatusBar barStyle={statusBar} />
       {header}
       {keyboard ? (
@@ -84,10 +95,10 @@ export function Screen({
           style={{ flex: 1 }}
           behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
-          {body}
+          {animatedBody}
         </KeyboardAvoidingView>
       ) : (
-        body
+        animatedBody
       )}
       {footer ? (
         <View
@@ -115,7 +126,9 @@ export function AnimatedScreen({ children, ...props }: ScreenProps) {
   return (
     <View style={{ flex: 1, backgroundColor: props.bg ?? colors.surfaceTint }}>
       <FadeSlideIn offset={8} duration={300} style={{ flex: 1 }}>
-        <Screen {...props}>{children}</Screen>
+        <Screen {...props} animate={false}>
+          {children}
+        </Screen>
       </FadeSlideIn>
     </View>
   );

@@ -33,9 +33,9 @@ export const SLIDES: SlideContent[] = [
     showSkip: true,
   },
   {
-    id: "qr",
-    headline: "Show your QR at the gate",
-    subtitle: "Scan your booking pass at the turf and you are in. Cancel any time before the cutoff.",
+    id: "manage",
+    headline: "Manage your bookings",
+    subtitle: "Find your turf and slot details in My Bookings. Cancel confirmed bookings at any time.",
     cta: "Get Started",
     showSkip: false,
   },

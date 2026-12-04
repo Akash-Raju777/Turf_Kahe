@@ -3,9 +3,10 @@ import { Image, Pressable, ScrollView, Text, View } from "react-native";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { getApi } from "@/src/services/api";
-import { getTodayKolkata, isPastSlot } from "@/src/rules";
+import { DEFAULT_SETTINGS } from "@/src/config";
+import { getBlockedReason, getTodayKolkata, isBookingClosed, isPastSlot } from "@/src/rules";
 import { addDaysKolkata, kolkataWeekday } from "@/src/utils/date";
-import { BlockedSlot, SlotTemplate, Turf } from "@/src/types";
+import { BlockedSlot, SettingsEntry, SlotTemplate, Turf } from "@/src/types";
 import { colors, radius, spacing, typography } from "@/src/theme";
 import { useSession } from "@/src/auth/session";
 import {
@@ -31,6 +32,10 @@ import {
 
 export default function SlotPicker() {
   const router = useRouter();
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/(tabs)");
+  };
   const { turfId, sport } = useLocalSearchParams<{ turfId?: string; sport?: string }>();
   const { state, endGuest } = useSession();
   const isGuest = state.status === "guest";
@@ -43,10 +48,13 @@ export default function SlotPicker() {
   const [selectedSlot, setSelectedSlot] = useState<SlotTemplate | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [guestError, setGuestError] = useState("");
+  const [settings, setSettings] = useState<Record<string, SettingsEntry["value"]>>(DEFAULT_SETTINGS);
   const [reloadKey, setReloadKey] = useState(0);
   const [guestPrompt, setGuestPrompt] = useState(false);
 
-  const dates = Array.from({ length: 7 }, (_, index) => addDaysKolkata(getTodayKolkata(), index));
+  const windowDays = Number(settings.bookingWindowDays);
+  const dates = Array.from({ length: windowDays + 1 }, (_, index) => addDaysKolkata(getTodayKolkata(), index));
   const weekday = kolkataWeekday(selectedDate);
   const closedDay = !!turf && (!turf.enabled || !turf.openDays.includes(weekday));
 
@@ -64,14 +72,16 @@ export default function SlotPicker() {
     setSelectedSlot(null);
     (async () => {
       try {
-        const [loadedTurf, allSlots, blockedSlots, booked] = await Promise.all([
+        const [loadedTurf, allSlots, blockedSlots, booked, rules] = await Promise.all([
           getApi().getTurf(turfId),
           getApi().getSlotsForTurf(turfId),
           getApi().getBlockedSlots(),
           getApi().getBookedSlotIds(turfId, selectedDate),
+          getApi().getBookingSettings(),
         ]);
         if (!active) return;
         if (!loadedTurf) throw new Error("This turf could not be found.");
+        setSettings(rules);
         setTurf(loadedTurf);
         setSlots(
           allSlots
@@ -106,12 +116,10 @@ export default function SlotPicker() {
 
   const slotState = (slot: SlotTemplate): { status: SlotStatus; reason?: string } => {
     if (bookedSlotIds.includes(slot.id)) return { status: "booked" };
-    const block = blocks.find(
-      (item) =>
-        item.turfId === turfId && item.date === selectedDate && (!item.slotId || item.slotId === slot.id)
-    );
-    if (block) return { status: "blocked", reason: block.reason };
+    const reason = turfId ? getBlockedReason(turfId, selectedDate, slot.id, blocks) : undefined;
+    if (reason) return { status: "blocked", reason };
     if (isPastSlot(selectedDate, slot)) return { status: "past" };
+    if (isBookingClosed(selectedDate, slot, settings)) return { status: "blocked", reason: "Booking has closed for this slot." };
     return { status: "available" };
   };
 
@@ -119,7 +127,7 @@ export default function SlotPicker() {
     <AppBar
       title="Select Slots"
       subtitle={turf ? `${turf.name} · ${sport || turf.sports[0]}` : "Choose a date and fixed time slot"}
-      onBack={() => router.back()}
+      onBack={goBack}
     />
   );
 
@@ -143,7 +151,7 @@ export default function SlotPicker() {
           <AppButton
             label={isGuest ? "Sign in to book" : "Continue"}
             iconRight="arrow-forward"
-            disabled={!selectedSlot || closedDay}
+            disabled={!selectedSlot || closedDay || loading || !!error || !dates.includes(selectedDate)}
             onPress={() => {
               if (!selectedSlot || !turfId) return;
               if (isGuest) {
@@ -165,6 +173,7 @@ export default function SlotPicker() {
       }
     >
       <View style={{ paddingTop: spacing.lg }}>
+        {guestError ? <Banner tone="error" message={guestError} /> : null}
         {turf ? (
           <FadeSlideIn offset={8}>
             <View
@@ -200,7 +209,7 @@ export default function SlotPicker() {
         ) : null}
 
         <FadeSlideIn delay={70} offset={8} style={{ marginTop: spacing.xl }}>
-          <SectionHeader title="Choose Date" caption="Book up to 7 days ahead" />
+          <SectionHeader title="Choose Date" caption={windowDays ? `Book up to ${windowDays} days ahead` : "Today only"} />
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -294,7 +303,7 @@ export default function SlotPicker() {
             <EmptyState
               icon="time-outline"
               title="No slots for this date"
-              body="Try another date in the next 7 days."
+              body={windowDays ? "Try another date." : "Check again tomorrow."}
             />
           ) : (
             <View style={{ gap: spacing.sm }}>
@@ -330,9 +339,10 @@ export default function SlotPicker() {
         onContinue={() => setGuestPrompt(false)}
         onSignIn={() => {
           setGuestPrompt(false);
+          setGuestError("");
           void endGuest()
-            .catch(() => undefined)
-            .then(() => router.replace("/(auth)/login"));
+            .then(() => router.replace("/(auth)/login"))
+            .catch((e: unknown) => setGuestError(e instanceof Error ? e.message : "Could not leave guest mode."));
         }}
       />
     </AnimatedScreen>

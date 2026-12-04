@@ -9,7 +9,6 @@ import { describe, it, expect } from "./test-helpers";
 import {
   canBook,
   canCancel,
-  canCheckIn,
   generateBookingId,
   getNow,
   getTodayKolkata,
@@ -247,52 +246,17 @@ describe("canBook", () => {
 });
 
 describe("canCancel", () => {
-  it("allows cancellation well before cutoff", () => {
-    const booking = makeBooking({ status: "confirmed" });
-    const nowBeforeCutoff = new Date("2026-11-27T05:00:00.000Z"); // 10:30 Kolkata, 5h before 15:30
-    const result = canCancel(booking, settings, nowBeforeCutoff);
-    expect(result.allowed).toBe(true);
+  it("allows cancellation of confirmed bookings regardless of slot time", () => {
+    const future = makeBooking({ status: "confirmed", date: "2099-01-01" });
+    const past = makeBooking({ status: "confirmed", date: "2020-01-01" });
+    expect(canCancel(future).allowed).toBe(true);
+    expect(canCancel(past).allowed).toBe(true);
   });
 
-  it("rejects cancellation within cutoff (2h default)", () => {
-    // Slot: 2026-11-27 15:30 Kolkata = 10:00 UTC. Cutoff 2h before = 08:00 UTC.
-    const booking = makeBooking({ status: "confirmed", date: "2026-11-27" });
-    const nowAfterCutoff = new Date("2026-11-27T09:00:00.000Z"); // 14:30 Kolkata, 1h before start
-    const result = canCancel(booking, settings, nowAfterCutoff);
-    expect(result.allowed).toBe(false);
-    expect(result.reason).toContain("Cancellation closed");
-  });
-
-  it("rejects non-active booking", () => {
-    const booking = makeBooking({ status: "cancelled" });
-    const result = canCancel(booking, settings, referenceNow);
-    expect(result.allowed).toBe(false);
-  });
-});
-
-describe("canCheckIn", () => {
-  it("allows check-in within window (15 min before to 15 min after)", () => {
-    const booking = makeBooking({ status: "confirmed", date: "2026-11-27" });
-    // Slot starts 15:30 Kolkata = 10:00 UTC. Window: 09:45 UTC to 10:15 UTC.
-    const inWindow = new Date("2026-11-27T10:00:00.000Z"); // exactly at start
-    const result = canCheckIn(booking, settings, inWindow);
-    expect(result.allowed).toBe(true);
-  });
-
-  it("rejects check-in before window opens", () => {
-    const booking = makeBooking({ status: "confirmed", date: "2026-11-27" });
-    const tooEarly = new Date("2026-11-27T09:00:00.000Z"); // 14:30 Kolkata, 1h before
-    const result = canCheckIn(booking, settings, tooEarly);
-    expect(result.allowed).toBe(false);
-    expect(result.reason).toContain("Check-in opens");
-  });
-
-  it("rejects check-in after window closes", () => {
-    const booking = makeBooking({ status: "confirmed", date: "2026-11-27" });
-    const tooLate = new Date("2026-11-27T10:30:00.000Z"); // 16:00 Kolkata, 30min after
-    const result = canCheckIn(booking, settings, tooLate);
-    expect(result.allowed).toBe(false);
-    expect(result.reason).toContain("Check-in window has closed");
+  it("rejects cancelled and completed bookings", () => {
+    expect(canCancel(makeBooking({ status: "cancelled" })).allowed).toBe(false);
+    expect(canCancel(makeBooking({ status: "cancelled_by_admin" })).allowed).toBe(false);
+    expect(canCancel(makeBooking({ status: "completed" })).allowed).toBe(false);
   });
 });
 

@@ -23,6 +23,10 @@ import {
 
 export default function EditTurf() {
   const router = useRouter();
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/(admin)/turfs");
+  };
   const params = useLocalSearchParams();
   const id = typeof params.id === "string" ? params.id : "";
   const [turf, setTurf] = useState<Turf | null>(null);
@@ -104,7 +108,7 @@ export default function EditTurf() {
     }
   };
 
-  const header = <AdminHeader title="Edit Turf" eyebrow="TURF SETTINGS" onBack={() => router.back()} subtitle={turf?.name} />;
+  const header = <AdminHeader title="Edit Turf" eyebrow="TURF SETTINGS" onBack={goBack} subtitle={turf?.name} />;
 
   if (loading) {
     return (
@@ -122,7 +126,7 @@ export default function EditTurf() {
     return (
       <View style={{ flex: 1, backgroundColor: colors.surfaceTint }}>
         <Screen header={header}>
-          <ErrorState title="Turf unavailable" message={error} onRetry={() => router.back()} retryLabel="Go back" />
+          <ErrorState title="Turf unavailable" message={error} onRetry={goBack} retryLabel="Go back" />
         </Screen>
       </View>
     );
@@ -133,8 +137,8 @@ export default function EditTurf() {
       header={header}
       footer={
         <View style={{ gap: spacing.sm }}>
-          <AppButton label="Save Changes" onPress={() => void save()} loading={saving} icon="checkmark" />
-          <AppButton label="Cancel" variant="ghost" onPress={() => router.back()} disabled={saving} />
+          <AppButton label="Save Changes" onPress={() => void save()} loading={saving} icon="checkmark" editable />
+          <AppButton label="Cancel" variant="ghost" onPress={goBack} disabled={saving} />
         </View>
       }
     >
@@ -202,6 +206,7 @@ export default function EditTurf() {
               placeholder="e.g. Turf 1"
               autoCapitalize="words"
               editable={!saving}
+              editableAccent
             />
             <TextField
               label="Description"
@@ -211,6 +216,7 @@ export default function EditTurf() {
               multiline
               autoCapitalize="sentences"
               editable={!saving}
+              editableAccent
             />
           </View>
         </Card>
@@ -226,6 +232,7 @@ export default function EditTurf() {
                 label={sport}
                 selected={sports.includes(sport)}
                 onPress={() => setSports((current) => toggleIn(current, sport))}
+                editable
               />
             ))}
           </View>
@@ -242,6 +249,7 @@ export default function EditTurf() {
                 label={amenity}
                 selected={amenities.includes(amenity)}
                 onPress={() => setAmenities((current) => toggleIn(current, amenity))}
+                editable
               />
             ))}
           </View>
@@ -264,6 +272,7 @@ export default function EditTurf() {
                       : [...current, index]
                   )
                 }
+                editable
               />
             ))}
           </View>
@@ -274,7 +283,7 @@ export default function EditTurf() {
         <Card>
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
             <View style={{ flex: 1 }}>
-              <Text style={[typography.titleMd, { color: colors.onSurface }]}>Turf active for booking</Text>
+              <Text style={[typography.titleMd, { color: colors.editable }]}>Turf active for booking</Text>
               <Text style={[typography.bodySm, { color: colors.onSurfaceMuted, marginTop: 2 }]}>
                 Disable to pause all new student bookings.
               </Text>
@@ -282,7 +291,7 @@ export default function EditTurf() {
             <Switch
               value={enabled}
               onValueChange={setEnabled}
-              trackColor={{ false: colors.disabled, true: colors.primaryAccent }}
+              trackColor={{ false: colors.disabled, true: colors.editable }}
               thumbColor={colors.surface}
               accessibilityLabel="Turf active for booking"
             />

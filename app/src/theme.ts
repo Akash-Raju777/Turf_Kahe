@@ -1,7 +1,7 @@
 /**
  * Shared KAHE Turf design tokens.
  *
- * STRICT TWO-COLOUR SYSTEM
+ * STRICT TWO-COLOUR SYSTEM (with an admin edit accent)
  * ------------------------
  * The application is built from exactly two colours:
  *   1. Deep Karpagam Green  #075B35
@@ -64,6 +64,11 @@ export const colors = {
   errorSoft: "#E8F0EA",
   info: "#075B35",
   infoSoft: "#EAF3ED",
+
+  // Admin-only edit affordance. Editable controls use this red accent so they
+  // are visually distinct from read-only information across the admin area.
+  editable: "#C62828",
+  editableSoft: "#FDECEC",
 
   // Scrims and elevation.
   overlay: "rgba(3,58,33,0.62)",

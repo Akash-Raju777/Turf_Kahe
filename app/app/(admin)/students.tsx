@@ -41,6 +41,10 @@ function academicLine(student: User): string {
 
 export default function AdminStudents() {
   const router = useRouter();
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/(admin)/settings");
+  };
   const [students, setStudents] = useState<User[]>([]);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
@@ -197,7 +201,7 @@ export default function AdminStudents() {
             title="Students"
             eyebrow="STUDENT ACCESS"
             subtitle={`${students.length} registered · ${pendingCount} pending verification · ${students.filter((s) => s.blocked).length} paused`}
-            onBack={() => router.back()}
+            onBack={goBack}
           />
         }
         padded
@@ -280,6 +284,7 @@ export default function AdminStudents() {
                         label="Verify Details"
                         size="sm"
                         icon="shield-checkmark-outline"
+                        editable
                         onPress={() => setVerifyTarget(student)}
                         style={{ flexGrow: 1 }}
                       />
@@ -289,6 +294,7 @@ export default function AdminStudents() {
                         size="sm"
                         variant="secondary"
                         icon="flag-outline"
+                        editable
                         onPress={() => setFlagTarget(student)}
                         style={{ flexGrow: 1 }}
                       />
@@ -298,6 +304,7 @@ export default function AdminStudents() {
                       size="sm"
                       variant="outline"
                       icon="school-outline"
+                      editable
                       onPress={() => openAcademic(student)}
                       style={{ flexGrow: 1 }}
                     />
@@ -305,6 +312,7 @@ export default function AdminStudents() {
                       label={student.blocked ? "Restore Access" : "Pause Access"}
                       size="sm"
                       variant={student.blocked ? "secondary" : "dangerOutline"}
+                      editable
                       onPress={() => (student.blocked ? setUnblockTarget(student) : setBlockTarget(student))}
                       style={{ flexGrow: 1 }}
                     />
@@ -363,7 +371,7 @@ export default function AdminStudents() {
         destructive
         withReason
         reasonLabel="Reason"
-        reasonPlaceholder="e.g. Repeated no-shows, misuse of turf"
+        reasonPlaceholder="e.g. Misuse of turf"
         loading={working}
         onCancel={() => setBlockTarget(null)}
         onConfirm={(reason) => void blockStudent(reason)}
@@ -408,13 +416,14 @@ export default function AdminStudents() {
                 : ""}
             </Text>
 
-            <Text style={[typography.labelMd, { color: colors.onSurfaceVariant }]}>Academic Year</Text>
+            <Text style={[typography.labelMd, { color: colors.editable }]}>Academic Year</Text>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
               {yearOptionsForDuration(academicTarget?.programmeDurationYears ?? 4).map((year) => (
                 <Chip
                   key={year}
                   label={yearLabel(year)}
                   selected={academicYear === year}
+                  editable
                   onPress={() => {
                     setAcademicYear(year);
                     const options = semesterOptionsForYear(year);
@@ -424,13 +433,14 @@ export default function AdminStudents() {
               ))}
             </View>
 
-            <Text style={[typography.labelMd, { color: colors.onSurfaceVariant }]}>Semester</Text>
+            <Text style={[typography.labelMd, { color: colors.editable }]}>Semester</Text>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
               {semesterOptionsForYear(academicYear).map((semester) => (
                 <Chip
                   key={semester}
                   label={semesterLabel(semester)}
                   selected={academicSemester === semester}
+                  editable
                   onPress={() => setAcademicSemester(semester)}
                 />
               ))}
@@ -449,11 +459,11 @@ export default function AdminStudents() {
                   minHeight: 64,
                   textAlignVertical: "top",
                   borderWidth: 1.5,
-                  borderColor: colors.outlineVariant,
+                  borderColor: colors.editable,
                   borderRadius: radius.md,
                   padding: spacing.md,
                   color: colors.onSurface,
-                  backgroundColor: colors.surfaceContainerLow,
+                  backgroundColor: colors.editableSoft,
                 },
               ]}
             />
@@ -474,6 +484,7 @@ export default function AdminStudents() {
                 label="Save Record"
                 onPress={() => void saveAcademic()}
                 loading={working}
+                editable
                 style={{ flex: 1 }}
               />
             </View>

@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, shadows, spacing, typography } from "../../theme";
 import { AuthBackdrop } from "./AuthBackdrop";
 import { KaheLoader } from "./KaheLoader";
+import { AmbientBackground } from "../BackgroundMotion";
 
 /**
  * Shared shell for the pre-dashboard flow.
@@ -79,6 +80,7 @@ export function AuthScreen({
         image={backdropImage}
         variant={layout === "sheet" ? "photo" : "atmosphere"}
       />
+      <AmbientBackground tone="green" />
 
       {layout === "sheet" ? (
         <KeyboardAvoidingView
@@ -107,6 +109,9 @@ export function AuthScreen({
                 borderTopLeftRadius: 30,
                 borderTopRightRadius: 30,
                 overflow: "hidden",
+                borderTopWidth: 1,
+                borderTopColor: colors.outlineVariant,
+                ...shadows.md,
               }}
             >
               <ScrollView
@@ -242,9 +247,9 @@ export function AuthHeader({
           accessibilityRole="button"
           accessibilityLabel="Go back"
           style={({ pressed }) => ({
-            width: 40,
-            height: 40,
-            borderRadius: 14,
+            width: 36,
+            height: 36,
+            borderRadius: 12,
             alignItems: "center",
             justifyContent: "center",
             backgroundColor: "rgba(255,255,255,0.14)",
@@ -253,7 +258,7 @@ export function AuthHeader({
             opacity: pressed ? 0.7 : 1,
           })}
         >
-          <Ionicons name="arrow-back" size={19} color={colors.onPrimary} />
+          <Ionicons name="arrow-back" size={18} color={colors.onPrimary} />
         </Pressable>
       ) : null}
 

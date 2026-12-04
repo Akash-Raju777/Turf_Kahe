@@ -17,7 +17,7 @@ export const ASSET_PHOTOS: Record<string, ImageSourcePropType> = {
 
 const DEFAULT_PHOTO: Record<string, ImageSourcePropType> = {
   "turf-1": ASSET_PHOTOS["turf1-02"],
-  "turf-2": ASSET_PHOTOS["turf-b"],
+  "turf-2": ASSET_PHOTOS["turf1-02"],
   "turf-3": ASSET_PHOTOS["turf-c"],
 };
 
@@ -28,7 +28,12 @@ const GALLERY: Record<string, ImageSourcePropType[]> = {
     ASSET_PHOTOS["turf1-03"],
     ASSET_PHOTOS["turf1-04"],
   ],
-  "turf-2": [ASSET_PHOTOS["turf-b"]],
+  "turf-2": [
+    ASSET_PHOTOS["turf1-02"],
+    ASSET_PHOTOS["turf1-01"],
+    ASSET_PHOTOS["turf1-03"],
+    ASSET_PHOTOS["turf1-04"],
+  ],
   "turf-3": [ASSET_PHOTOS["turf-c"]],
 };
 

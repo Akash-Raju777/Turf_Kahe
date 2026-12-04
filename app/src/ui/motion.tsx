@@ -13,12 +13,41 @@ import {
   Animated,
   Easing,
   Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View,
   type PressableProps,
   type StyleProp,
   type ViewStyle,
 } from "react-native";
 import Svg, { Path } from "react-native-svg";
+import { LinearGradient } from "expo-linear-gradient";
+import Reanimated, {
+  Easing as ReanimatedEasing,
+  cancelAnimation,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withRepeat,
+  withTiming,
+} from "react-native-reanimated";
 import { colors, motion, shadows } from "../theme";
+
+/* -------------------------------------------------------------------------- */
+/* Shared curves                                                              */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * The one entrance curve: ease-out quint. It leaves fast and lands without a
+ * single frame of overshoot, which is what makes movement read as "effortless"
+ * instead of springy. Every entrance in the app uses it so screens, lists and
+ * dialogs all feel like they were animated by the same hand.
+ */
+const EASE_OUT = Easing.bezier(0.22, 1, 0.36, 1);
+export const REANIMATED_EASE_OUT = ReanimatedEasing.bezier(0.22, 1, 0.36, 1);
+
+/** Symmetric ease for crossfades and anything that moves out and back. */
+const EASE_IN_OUT = ReanimatedEasing.bezier(0.45, 0, 0.55, 1);
 
 /* -------------------------------------------------------------------------- */
 /* Reduced motion                                                             */
@@ -94,7 +123,7 @@ export function FadeSlideIn({
       toValue: 1,
       duration,
       delay,
-      easing: Easing.out(Easing.cubic),
+      easing: EASE_OUT,
       useNativeDriver: true,
     });
     animation.start();
@@ -153,8 +182,8 @@ export function usePressScale(scaleTo: number = motion.pressScale) {
     Animated.spring(scale, {
       toValue: 1,
       useNativeDriver: true,
-      speed: 22,
-      bounciness: 5,
+      speed: 26,
+      bounciness: 3,
     }).start();
   };
 
@@ -215,20 +244,22 @@ export function useSelectionPop(selected: boolean, scaleTo = 1.012) {
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 /**
- * Booking success mark: the green disc scales in and the checkmark draws
- * itself. No confetti, no looping.
+ * Booking success mark: a soft ring blooms outward, the green disc scales in
+ * and the checkmark draws itself. No confetti, no looping.
  */
 export function SuccessMark({ size = 92 }: { size?: number }) {
   const reduced = useReducedMotion();
   const scale = useRef(new Animated.Value(reduced ? 1 : 0.62)).current;
   const opacity = useRef(new Animated.Value(0)).current;
   const draw = useRef(new Animated.Value(reduced ? 1 : 0)).current;
+  const ripple = useSharedValue(reduced ? 1 : 0);
 
   useEffect(() => {
     if (reduced) {
       scale.setValue(1);
       opacity.setValue(1);
       draw.setValue(1);
+      ripple.value = 1;
       return;
     }
     Animated.parallel([
@@ -236,7 +267,7 @@ export function SuccessMark({ size = 92 }: { size?: number }) {
       Animated.timing(opacity, {
         toValue: 1,
         duration: motion.base,
-        easing: Easing.out(Easing.quad),
+        easing: EASE_OUT,
         useNativeDriver: true,
       }),
     ]).start();
@@ -244,38 +275,62 @@ export function SuccessMark({ size = 92 }: { size?: number }) {
       toValue: 1,
       duration: 460,
       delay: 150,
-      easing: Easing.out(Easing.cubic),
+      easing: EASE_OUT,
       useNativeDriver: false,
     }).start();
-  }, [reduced, scale, opacity, draw]);
+    ripple.value = withDelay(140, withTiming(1, { duration: 900, easing: REANIMATED_EASE_OUT }));
+    return () => cancelAnimation(ripple);
+  }, [reduced, scale, opacity, draw, ripple]);
+
+  const rippleStyle = useAnimatedStyle(() => ({
+    opacity: (1 - ripple.value) * 0.4,
+    transform: [{ scale: 0.82 + ripple.value * 0.88 }],
+  }));
 
   return (
     <Animated.View
       accessible={false}
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size / 2,
-        backgroundColor: colors.primary,
-        alignItems: "center",
-        justifyContent: "center",
-        opacity,
-        transform: [{ scale }],
-        ...shadows.md,
-      }}
+      style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}
     >
-      <Svg width={size * 0.54} height={size * 0.54} viewBox="0 0 32 32">
-        <AnimatedPath
-          d="M7 17 L13 23 L25 9"
-          stroke={colors.onPrimary}
-          strokeWidth={3.2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          fill="none"
-          strokeDasharray={30}
-          strokeDashoffset={draw.interpolate({ inputRange: [0, 1], outputRange: [30, 0] })}
-        />
-      </Svg>
+      <Reanimated.View
+        pointerEvents="none"
+        style={[
+          {
+            position: "absolute",
+            width: size,
+            height: size,
+            borderRadius: size / 2,
+            backgroundColor: colors.primary,
+          },
+          rippleStyle,
+        ]}
+      />
+      <Animated.View
+        style={{
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          backgroundColor: colors.primary,
+          alignItems: "center",
+          justifyContent: "center",
+          opacity,
+          transform: [{ scale }],
+          ...shadows.md,
+        }}
+      >
+        <Svg width={size * 0.54} height={size * 0.54} viewBox="0 0 32 32">
+          <AnimatedPath
+            d="M7 17 L13 23 L25 9"
+            stroke={colors.onPrimary}
+            strokeWidth={3.2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            fill="none"
+            strokeDasharray={30}
+            strokeDashoffset={draw.interpolate({ inputRange: [0, 1], outputRange: [30, 0] })}
+          />
+        </Svg>
+      </Animated.View>
     </Animated.View>
   );
 }
@@ -352,10 +407,138 @@ export function useContentFade(key: string | number) {
     Animated.timing(value, {
       toValue: 1,
       duration: motion.base,
-      easing: Easing.out(Easing.quad),
+      easing: EASE_OUT,
       useNativeDriver: true,
     }).start();
   }, [key, reduced, value]);
 
   return value;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Eye candy                                                                  */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * One soft band of light that crosses its container once on mount, then rests
+ * invisible. The band's opacity follows a sine envelope, so the animation can
+ * restart without a visible jump — it reads as a single gleam passing over the
+ * surface. The parent must clip (a rounded hero card already does).
+ */
+export function LightSweep({
+  delay = 600,
+  duration = 1200,
+  strength = 0.24,
+  bandWidth = 170,
+}: {
+  delay?: number;
+  duration?: number;
+  strength?: number;
+  bandWidth?: number;
+}) {
+  const reduced = useReducedMotion();
+  const { width } = useWindowDimensions();
+  const progress = useSharedValue(0);
+
+  useEffect(() => {
+    if (reduced) {
+      progress.value = 0;
+      return;
+    }
+    progress.value = withDelay(delay, withTiming(1, { duration, easing: EASE_IN_OUT }));
+    return () => cancelAnimation(progress);
+  }, [delay, duration, progress, reduced]);
+
+  const sweepStyle = useAnimatedStyle(() => {
+    const p = progress.value;
+    const travel = bandWidth + 120;
+    return {
+      opacity: p <= 0 || p >= 1 ? 0 : Math.sin(Math.PI * p),
+      transform: [{ translateX: -travel + p * (width + travel * 2) }, { rotate: "12deg" }],
+    };
+  });
+
+  if (reduced) return null;
+
+  return (
+    <Reanimated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: "hidden" }]}>
+      <Reanimated.View
+        style={[
+          { position: "absolute", left: 0, top: -120, bottom: -120, width: bandWidth },
+          sweepStyle,
+        ]}
+      >
+        <LinearGradient
+          colors={[
+            "rgba(255,255,255,0)",
+            `rgba(255,255,255,${strength})`,
+            "rgba(255,255,255,0)",
+          ]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={{ flex: 1 }}
+        />
+      </Reanimated.View>
+    </Reanimated.View>
+  );
+}
+
+/**
+ * A live-status dot: a solid core with a ring that quietly swells away from it
+ * and dissolves. Used for "on now" markers; loops on the UI thread and renders
+ * as a plain dot when the device asks for reduced motion.
+ */
+export function PulseDot({
+  size = 6,
+  color = colors.primaryBright,
+  duration = 2000,
+}: {
+  size?: number;
+  color?: string;
+  duration?: number;
+}) {
+  const reduced = useReducedMotion();
+  const progress = useSharedValue(0);
+
+  useEffect(() => {
+    if (reduced) {
+      progress.value = 0;
+      return;
+    }
+    progress.value = withRepeat(withTiming(1, { duration, easing: EASE_IN_OUT }), -1, false);
+    return () => cancelAnimation(progress);
+  }, [duration, progress, reduced]);
+
+  const ringStyle = useAnimatedStyle(() => {
+    const p = progress.value;
+    return {
+      opacity: Math.sin(Math.PI * p) * 0.6,
+      transform: [{ scale: 1 + p * 1.5 }],
+    };
+  });
+
+  const halo = size * 3;
+
+  return (
+    <View
+      accessible={false}
+      style={{ width: halo, height: halo, alignItems: "center", justifyContent: "center" }}
+    >
+      <Reanimated.View
+        pointerEvents="none"
+        style={[
+          {
+            position: "absolute",
+            width: size,
+            height: size,
+            borderRadius: size / 2,
+            borderWidth: 1.5,
+            borderColor: color,
+          },
+          ringStyle,
+        ]}
+      />
+      <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color }} />
+    </View>
+  );
 }

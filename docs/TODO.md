@@ -20,24 +20,21 @@ Priority order is the order we intend to build in. Each item names what "done" m
       unchanged against it.
 - [ ] **Enforce every rule server-side and in the database.** Unique active booking per
       student/day and per turf/date/slot, role checks on every admin endpoint, booking window,
-      cancellation cutoff, blocked dates, turf status, rate limiting and an authoritative
+      cancellation eligibility, blocked dates, turf status, rate limiting and an authoritative
       Asia/Kolkata clock. Done when the app cannot bypass any rule even if modified.
-- [ ] **Android device smoke test.** Login, guest, booking, cancellation, QR display, QR scan,
-      admin check-in, notification list, keyboard and safe areas on a real phone. Done when
+- [ ] **Android device smoke test.** Login, guest, booking, cancellation, notification list, keyboard and safe areas on a real phone. Done when
       each is recorded as passing on a named device and Android version.
 
 ## P1 — finish the Phase 1 product surface
 
 ### Admin screens for capabilities that already exist in the API
 
-- [ ] **Settings editing.** `updateSetting` is unused by the UI, so booking rules are read-only
-      on device. Add editable daily limit, cutoff, booking window, check-in window and no-show
-      rule, each with validation and an audit entry.
-- [ ] **Slot management.** `createSlot`, `updateSlot` and `deleteSlot` have no screen. Add
-      per-turf, per-weekday slot editing, with future-only effect and a warning that existing
-      bookings keep their snapshot.
-- [ ] **Create and move bookings.** `adminCreateBooking` and `adminMoveBooking` are unused.
-      Add both with a required reason, plus the conflict and one-per-day checks.
+- [x] **Settings editing.** Admins can edit daily limit and booking window with validation and an audit entry.
+- [x] **Slot management.** Admins can add, edit, disable and delete per-turf, per-weekday
+      slots, with overlap validation and future-only effect; existing bookings keep snapshots.
+- [x] **Edit bookings.** Admins can change turf, sport, date or slot with a required reason.
+      The service checks conflicts and daily booking limits and notifies the student.
+- [ ] **Create bookings for students.** Add a screen for `adminCreateBooking`.
 - [ ] **Turf deletion / open-day editing.** `deleteTurf` is unused; open days are editable but
       unverified on device. Add a guarded delete (refuse when future bookings exist).
 - [ ] **Full audit detail.** Settings shows the 10 newest entries. Add a searchable audit view
@@ -62,8 +59,8 @@ Priority order is the order we intend to build in. Each item names what "done" m
 
 ## P2 — release preparation
 
-- [ ] Final approved Turf 2 / Turf 3 photography (current files are the supplied
-      `turf-b.jpg` / `turf-c.jpg`), and any additional approved campus shots.
+- [ ] Final approved Turf 2 / Turf 3 photography (Turf 2 currently reuses the supplied
+      Turf 1 gallery; Turf 3 uses `turf-c.jpg`), and any additional approved campus shots.
 - [ ] Approved app icon, adaptive icon and splash metadata.
 - [ ] `npx expo-doctor` clean on the final dependency set.
 - [ ] EAS Android/iOS build profiles, signing and environment handling.
@@ -91,4 +88,4 @@ npm test
 npm start
 ```
 
-Latest automated result (28 Nov 2026): TypeScript passed; **76 tests passed, 0 failed**.
+Latest automated result (1 Dec 2026): TypeScript passed; **78 tests passed, 0 failed**.

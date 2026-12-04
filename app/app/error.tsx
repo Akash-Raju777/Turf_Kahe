@@ -12,16 +12,16 @@ const ERRORS: Record<string, { title: string; body: string }> = {
     title: "Already booked today",
     body: "You already have a booking today. Cancel it first to pick a different slot.",
   },
-  too_late_cancel: {
-    title: "Cancellation closed",
-    body: "Cancellation closed before the slot. Contact the sports office.",
-  },
-  suspended: { title: "Booking paused", body: "Booking is paused because of repeated no-shows." },
+  suspended: { title: "Booking paused", body: "Booking is paused." },
   generic: { title: "Something went wrong", body: "Please try again." },
 };
 
 export default function ErrorScreen() {
   const router = useRouter();
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/");
+  };
   const { type } = useLocalSearchParams<{ type?: string }>();
   const info = ERRORS[type ?? "generic"] ?? ERRORS.generic;
 
@@ -32,7 +32,7 @@ export default function ErrorScreen() {
           <ErrorState
             title={info.title}
             message={info.body}
-            onRetry={() => router.back()}
+            onRetry={goBack}
             retryLabel="Go back"
           />
         </FadeSlideIn>

@@ -1,4 +1,5 @@
 export * from "./motion";
+export * from "./BackgroundMotion";
 export * from "./Screen";
 export * from "./AppBar";
 export * from "./Buttons";
