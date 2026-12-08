@@ -1,0 +1,59 @@
+# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
+
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+*.pem
+
+# local env files
+.env*.local
+
+# typescript
+*.tsbuildinfo
+
+# generated native folders
+/ios
+/android
+
+# Local pilot output and tooling
+/.claude/
+/*.apk
+/*.apk.download
+/expo_output.txt
+/output.txt
+/stderr.txt
+/stdout.txt
+/start_expo.bat
+
+# The original app tracks these source photos. The pilot bundles WebP.
+/assets/login-bg.png
+/assets/turf1/0[1-4].png
+/assets/turf-1-field.png
+/assets/turf-1-main.png
+/assets/turf-1-overhead.png
+/assets/turf-1-wide.png

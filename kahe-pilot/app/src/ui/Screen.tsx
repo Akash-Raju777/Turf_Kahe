@@ -1,0 +1,164 @@
+import { useRef, useState, type ComponentProps, type ReactElement, type ReactNode } from "react";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  RefreshControl,
+  ScrollView,
+  StatusBar,
+  StyleProp,
+  View,
+  ViewStyle,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { colors, motion, spacing } from "../theme";
+import { AmbientBackground } from "./BackgroundMotion";
+import { FadeSlideIn } from "./motion";
+
+type RefreshControlElement = ReactElement<ComponentProps<typeof RefreshControl>>;
+
+export function usePullToRefresh(load: () => Promise<void>) {
+  const [refreshing, setRefreshing] = useState(false);
+  const inProgress = useRef(false);
+
+  const refresh = async () => {
+    if (inProgress.current) return;
+    inProgress.current = true;
+    setRefreshing(true);
+    try {
+      await load();
+    } finally {
+      inProgress.current = false;
+      setRefreshing(false);
+    }
+  };
+
+  return {
+    refresh,
+    refreshControl: (
+      <RefreshControl
+        refreshing={refreshing}
+        onRefresh={() => void refresh()}
+        colors={[colors.primary]}
+        tintColor={colors.primary}
+      />
+    ),
+  };
+}
+
+export type ScreenProps = {
+  children: ReactNode;
+  /** Render children inside a vertical ScrollView (default true). */
+  scroll?: boolean;
+  /** Apply the standard 20pt horizontal page padding. */
+  padded?: boolean;
+  /** Fixed header rendered above the scrolling content. */
+  header?: ReactNode;
+  /** Sticky bottom action area rendered above the device safe area. */
+  footer?: ReactNode;
+  bg?: string;
+  contentStyle?: StyleProp<ViewStyle>;
+  statusBar?: "dark-content" | "light-content";
+  /** Add the device bottom inset to the footer (use outside a tab navigator). */
+  bottomInset?: boolean;
+  keyboard?: boolean;
+  refreshControl?: RefreshControlElement;
+  /** Animate the screen body on mount. AnimatedScreen disables this to avoid nesting. */
+  animate?: boolean;
+};
+
+/**
+ * Every screen shares this container so backgrounds, page padding, scroll
+ * behaviour and sticky footers stay consistent across the app.
+ */
+export function Screen({
+  children,
+  scroll = true,
+  padded = true,
+  header,
+  footer,
+  bg = colors.surfaceTint,
+  contentStyle,
+  statusBar = "dark-content",
+  bottomInset = false,
+  keyboard = false,
+  refreshControl,
+  animate = true,
+}: ScreenProps) {
+  const insets = useSafeAreaInsets();
+
+  const body = scroll ? (
+    <ScrollView
+      style={{ flex: 1 }}
+      contentContainerStyle={[
+        {
+          paddingHorizontal: padded ? spacing.page : 0,
+          paddingBottom: footer ? spacing.xxl : spacing.xxxl,
+          flexGrow: 1,
+        },
+        contentStyle,
+      ]}
+      showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
+      refreshControl={refreshControl}
+    >
+      {children}
+    </ScrollView>
+  ) : (
+    <View style={[{ flex: 1, paddingHorizontal: padded ? spacing.page : 0 }, contentStyle]}>{children}</View>
+  );
+
+  const animatedBody = animate ? (
+    <FadeSlideIn offset={6} duration={motion.base} style={{ flex: 1 }}>
+      {body}
+    </FadeSlideIn>
+  ) : body;
+
+  return (
+    <View style={{ flex: 1, backgroundColor: bg, overflow: "hidden" }}>
+      <AmbientBackground />
+      <StatusBar barStyle={statusBar} />
+      {header}
+      {keyboard ? (
+        <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+        >
+          {animatedBody}
+        </KeyboardAvoidingView>
+      ) : (
+        animatedBody
+      )}
+      {footer ? (
+        <View
+          style={{
+            backgroundColor: colors.surface,
+            borderTopWidth: 1,
+            borderTopColor: colors.outlineVariant,
+            paddingHorizontal: spacing.page,
+            paddingTop: spacing.md,
+            paddingBottom: spacing.lg + (bottomInset ? insets.bottom : 0),
+          }}
+        >
+          {footer}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * A screen whose whole body fades and lifts in on mount. Used by the student
+ * flow so a navigation never cuts abruptly from one screen to the next.
+ */
+export function AnimatedScreen({ children, ...props }: ScreenProps) {
+  return (
+    <View style={{ flex: 1, backgroundColor: props.bg ?? colors.surfaceTint }}>
+      <FadeSlideIn offset={8} duration={300} style={{ flex: 1 }}>
+        <Screen {...props} animate={false}>
+          {children}
+        </Screen>
+      </FadeSlideIn>
+    </View>
+  );
+}

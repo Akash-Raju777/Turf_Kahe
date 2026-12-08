@@ -1,0 +1,129 @@
+import { useState } from "react";
+import { Text, View } from "react-native";
+import { Redirect, useRouter } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+import { getApi } from "@/src/services/api";
+import { useSession } from "@/src/auth/session";
+import { colors, radius, spacing, typography } from "@/src/theme";
+import {
+  AppBar,
+  AppButton,
+  Banner,
+  Card,
+  Divider,
+  FadeSlideIn,
+  InfoRow,
+  Screen,
+  TextField,
+} from "@/src/ui";
+
+/**
+ * Students may correct their display name. Roll number, programme, department
+ * and admission year are verified identity details and stay read-only here.
+ */
+export default function EditProfile() {
+  const router = useRouter();
+  const goBack = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/(tabs)/profile");
+  };
+  const { state, refreshSession } = useSession();
+  const user = state.status === "authenticated" ? state.session.user : null;
+
+  const [draftName, setDraftName] = useState<string | null>(null);
+  const name = draftName ?? user?.name ?? "";
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  if (state.status === "loading") return null;
+  if (!user) return <Redirect href="/(tabs)/profile" />;
+  if (user.role !== "student") return <Redirect href="/(admin)/settings" />;
+
+  const save = async () => {
+    if (saving) return;
+    setSaving(true);
+    setError("");
+    try {
+      await getApi().updateStudentProfile({ name });
+      await refreshSession();
+      goBack();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not save your profile.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Screen
+      keyboard
+      statusBar="dark-content"
+      header={<AppBar title="Edit Profile" subtitle="Only permitted fields" onBack={goBack} />}
+    >
+      <View style={{ paddingTop: spacing.md, gap: spacing.lg }}>
+        {error ? <Banner tone="error" message={error} /> : null}
+
+        <FadeSlideIn offset={12}>
+        <Card style={{ gap: spacing.lg }}>
+          <TextField
+            label="Full Name"
+            value={name}
+            onChangeText={setDraftName}
+            placeholder="Your full name"
+            icon="person-outline"
+            autoCapitalize="words"
+            editable={!saving}
+          />
+          <Text style={[typography.fine, { color: colors.onSurfaceMuted, lineHeight: 16 }]}>
+            Use the name printed on your college record. The sports office sees this name on bookings.
+          </Text>
+        </Card>
+        </FadeSlideIn>
+
+        <FadeSlideIn delay={70} offset={12}>
+        <Card padded={false} flat style={{ paddingHorizontal: spacing.lg, paddingVertical: spacing.sm }}>
+          <InfoRow label="Roll Number" value={user.rollNumber ?? user.studentId ?? "Not set"} icon="id-card-outline" />
+          <Divider />
+          <InfoRow label="Programme" value={user.programmeName ?? "Not set"} icon="school-outline" />
+          <Divider />
+          <InfoRow label="Department" value={user.department ?? "Not set"} icon="business-outline" />
+          <Divider />
+          <InfoRow
+            label="Admission Year"
+            value={user.admissionYear ? String(user.admissionYear) : "Not set"}
+            icon="calendar-outline"
+          />
+        </Card>
+        </FadeSlideIn>
+
+        <FadeSlideIn delay={140} offset={12}>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "flex-start",
+            gap: spacing.sm,
+            backgroundColor: colors.surfaceTint,
+            borderRadius: radius.md,
+            padding: spacing.md,
+          }}
+        >
+          <Ionicons name="lock-closed-outline" size={15} color={colors.primary} style={{ marginTop: 1 }} />
+          <Text style={[typography.bodySm, { color: colors.onSurfaceMuted, flex: 1, lineHeight: 18 }]}>
+            Roll number, programme, department and admission year are verified details. To change them,
+            contact the KAHE Sports Office — they will verify and update your record.
+          </Text>
+        </View>
+        </FadeSlideIn>
+
+        <FadeSlideIn delay={200} offset={12}>
+          <AppButton
+            label="Save Changes"
+            onPress={() => void save()}
+            loading={saving}
+            disabled={saving || name.trim().length < 3 || name.trim() === user.name}
+          />
+        </FadeSlideIn>
+      </View>
+    </Screen>
+  );
+}
