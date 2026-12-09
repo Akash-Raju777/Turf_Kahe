@@ -80,7 +80,10 @@ export function AuthScreen({
         image={backdropImage}
         variant={layout === "sheet" ? "photo" : "atmosphere"}
       />
-      <AmbientBackground tone="green" />
+      {/* Ambient decoration is a flat-screen effect: the pitch outline and
+          football outlines read as ghost tiles when drawn over a photograph,
+          so they stay off the photo-backed login layout. */}
+      {layout !== "sheet" ? <AmbientBackground tone="green" /> : null}
 
       {layout === "sheet" ? (
         <KeyboardAvoidingView

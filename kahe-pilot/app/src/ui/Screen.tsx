@@ -1,4 +1,4 @@
-import { useRef, useState, type ComponentProps, type ReactElement, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type ReactElement, type ReactNode } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -11,26 +11,44 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, motion, spacing } from "../theme";
+import { createRefreshGuard } from "../utils/refresh";
 import { AmbientBackground } from "./BackgroundMotion";
 import { FadeSlideIn } from "./motion";
 
 type RefreshControlElement = ReactElement<ComponentProps<typeof RefreshControl>>;
 
+/**
+ * Pull-to-refresh wired to a screen's existing loader.
+ *
+ * The spinner state is deliberately separate from a screen's first-load
+ * `loading` state: a pull only ever shows the small spinner and keeps the
+ * current content on screen. Overlapping pulls are ignored, and a refresh
+ * that settles after the screen unmounts never touches state.
+ */
 export function usePullToRefresh(load: () => Promise<void>) {
   const [refreshing, setRefreshing] = useState(false);
-  const inProgress = useRef(false);
+  // Created once via the state initializer: stable across renders and never
+  // read from a ref during render.
+  const [guard] = useState(createRefreshGuard);
+  const mounted = useRef(true);
 
-  const refresh = async () => {
-    if (inProgress.current) return;
-    inProgress.current = true;
-    setRefreshing(true);
-    try {
-      await load();
-    } finally {
-      inProgress.current = false;
-      setRefreshing(false);
-    }
-  };
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      guard.dispose();
+    };
+  }, [guard]);
+
+  const refresh = () =>
+    guard.run(async () => {
+      if (mounted.current) setRefreshing(true);
+      try {
+        await load();
+      } finally {
+        if (mounted.current) setRefreshing(false);
+      }
+    });
 
   return {
     refresh,
@@ -40,6 +58,7 @@ export function usePullToRefresh(load: () => Promise<void>) {
         onRefresh={() => void refresh()}
         colors={[colors.primary]}
         tintColor={colors.primary}
+        progressBackgroundColor={colors.surface}
       />
     ),
   };

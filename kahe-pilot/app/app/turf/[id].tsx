@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Image,
   NativeScrollEvent,
@@ -26,6 +26,7 @@ import {
   AnimatedScreen,
   AppBar,
   AppButton,
+  Banner,
   Bullet,
   Card,
   REANIMATED_EASE_OUT,
@@ -36,6 +37,7 @@ import {
   amenityIcon,
   getTurfGallery,
   staggerDelay,
+  usePullToRefresh,
   useReducedMotion,
   WEEKDAY_LABELS,
 } from "@/src/ui";
@@ -81,33 +83,53 @@ export default function TurfDetails() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [galleryIndex, setGalleryIndex] = useState(0);
+  // A response that arrives after the screen closed, or after a newer id was
+  // chosen, must never overwrite fresher data.
+  const requestIdRef = useRef(0);
+  const activeRef = useRef(true);
 
-  useEffect(() => {
-    let active = true;
+  /** The one loader: first load, retry and pull-to-refresh all call this. */
+  const load = useCallback(async () => {
+    const requestId = ++requestIdRef.current;
+    const isCurrent = () => activeRef.current && requestIdRef.current === requestId;
     if (!id) {
-      setLoading(false);
       setError("Choose a turf before viewing its details.");
-      return () => {
-        active = false;
-      };
+      setLoading(false);
+      return;
     }
-    getApi()
-      .getTurf(id)
-      .then((item) => {
-        if (!active) return;
-        setTurf(item);
-        setSelectedSport(item?.sports[0] ?? "");
-      })
-      .catch((e: unknown) => {
-        if (active) setError(e instanceof Error ? e.message : "Could not load this turf.");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
+    try {
+      const item = await getApi().getTurf(id);
+      if (!isCurrent()) return;
+      setTurf(item);
+      // A refresh keeps the sport the user picked while it still exists.
+      setSelectedSport((previous) =>
+        item?.sports.includes(previous) ? previous : item?.sports[0] ?? ""
+      );
+      setError("");
+    } catch (e) {
+      if (isCurrent()) setError(e instanceof Error ? e.message : "Could not load this turf.");
+    } finally {
+      if (isCurrent()) setLoading(false);
+    }
   }, [id]);
+
+  // The skeleton shows for the first load (or a new id) only — a pull-to-
+  // refresh calls `load` directly and never flips `loading`.
+  useEffect(() => {
+    if (!id) {
+      setError("Choose a turf before viewing its details.");
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    void load();
+  }, [id, load]);
+
+  useEffect(() => () => {
+    activeRef.current = false;
+  }, []);
+
+  const { refresh, refreshControl } = usePullToRefresh(load);
 
   if (state.status === "loading") return null;
   // Guests may browse turf details, sports, amenities and photos.
@@ -141,12 +163,15 @@ export default function TurfDetails() {
 
   if (!turf) {
     return (
-      <AnimatedScreen header={<AppBar title="Turf Details" onBack={goBack} />}>
+      <AnimatedScreen
+        header={<AppBar title="Turf Details" onBack={goBack} />}
+        refreshControl={refreshControl}
+      >
         <ErrorState
           title="Turf unavailable"
           message={error || "This turf could not be found."}
-          onRetry={goBack}
-          retryLabel="Go back"
+          onRetry={id ? () => void refresh() : goBack}
+          retryLabel={id ? undefined : "Go back"}
         />
       </AnimatedScreen>
     );
@@ -169,6 +194,7 @@ export default function TurfDetails() {
     <AnimatedScreen
       padded
       header={<AppBar title="Turf Details" onBack={goBack} />}
+      refreshControl={refreshControl}
       footer={
         <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.lg }}>
           <View>
@@ -192,6 +218,16 @@ export default function TurfDetails() {
       }
     >
       <View style={{ paddingTop: spacing.lg }}>
+        {error ? (
+          <Pressable
+            onPress={() => void refresh()}
+            accessibilityRole="button"
+            accessibilityLabel={`${error} Tap to retry.`}
+            style={{ marginBottom: spacing.md }}
+          >
+            <Banner tone="error" message={`${error} Tap to retry.`} />
+          </Pressable>
+        ) : null}
         <FadeSlideIn scaleFrom={0.97} duration={480}>
           <View
             style={{ borderRadius: radius.xxl, overflow: "hidden", backgroundColor: colors.surfaceContainer }}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Animated, Easing, StyleSheet, View, type ImageSourcePropType } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { colors } from "../../theme";
 import { useReducedMotion } from "../motion";
 
@@ -7,9 +8,14 @@ import { useReducedMotion } from "../motion";
  * Shared atmosphere for every pre-dashboard screen.
  *
  * variant:
- * - "photo":       the campus photograph IS the screen. Only a top scrim (for the
- *                  status bar and logo) and a soft bottom gradient (for the
- *                  headline) sit over it. Used by Get Started and Login.
+ * - "photo":       the campus photograph IS the screen. One continuous
+ *                  top-to-bottom gradient sits over it — deep where the status
+ *                  bar and brand line need contrast, clear through the middle
+ *                  so the photograph stays the photograph, and deepening again
+ *                  where it meets the white sheet. Used by Get Started and Login.
+ *                  It is deliberately a single gradient rather than stacked
+ *                  translucent bands: band edges are visible as faint horizontal
+ *                  lines on the flat part of a sky.
  * - "atmosphere":  deep green wash with drifting light, for screens that have no
  *                  photograph of their own (registration, verification).
  *
@@ -125,97 +131,42 @@ export function AuthBackdrop({
       {photo ? (
         <>
           {/*
-            Top scrim: three shallow bands instead of one block, so the top of
-            the photograph dims gradually and no hard edge cuts across it.
-          */}
-          <View
-            style={{
-              position: "absolute",
-              top: 0,
-              left: 0,
-              right: 0,
-              height: "26%",
-              backgroundColor: "rgba(3,58,33,0.08)",
-            }}
-          />
-          <View
-            style={{
-              position: "absolute",
-              top: 0,
-              left: 0,
-              right: 0,
-              height: "16%",
-              backgroundColor: "rgba(3,58,33,0.10)",
-            }}
-          />
-          <View
-            style={{
-              position: "absolute",
-              top: 0,
-              left: 0,
-              right: 0,
-              height: "8%",
-              backgroundColor: "rgba(3,58,33,0.12)",
-            }}
-          />
-
-          {/*
-            Bottom gradient built from stacked bands (no gradient dependency):
-            five shallow steps that start above mid-screen and deepen toward the
-            CTA. The campus and turf stay clearly visible; only the text area is
-            protected. A slow opacity breath keeps it alive without a shape.
+            One continuous gradient instead of stacked bands. The old version
+            used five translucent boxes whose edges showed as faint horizontal
+            lines across the flat sky — this has no internal edges at all.
+            The stops are derived from the photograph's own sky (it already runs
+            #1372D4 at the top to #67B3FA near the horizon) rather than the brand
+            green, so the blue is preserved exactly; it is only a little deeper
+            where the status bar, back button and brand line need contrast, and
+            again at the very bottom so the photograph melts into the white sheet
+            instead of ending on a hard edge.
           */}
           <Animated.View
-            style={{
-              position: "absolute",
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: "60%",
-              backgroundColor: "rgba(3,58,33,0.04)",
-              opacity: veil.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }),
-            }}
-          />
-          <View
-            style={{
-              position: "absolute",
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: "46%",
-              backgroundColor: "rgba(3,58,33,0.05)",
-            }}
-          />
-          <View
-            style={{
-              position: "absolute",
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: "32%",
-              backgroundColor: "rgba(3,58,33,0.06)",
-            }}
-          />
-          <View
-            style={{
-              position: "absolute",
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: "20%",
-              backgroundColor: "rgba(3,58,33,0.07)",
-            }}
-          />
-          <View
-            style={{
-              position: "absolute",
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: "10%",
-              backgroundColor: "rgba(3,58,33,0.08)",
-            }}
-          />
+            pointerEvents="none"
+            style={[
+              StyleSheet.absoluteFill,
+              {
+                opacity: veil.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }),
+              },
+            ]}
+          >
+            <LinearGradient
+              pointerEvents="none"
+              style={StyleSheet.absoluteFill}
+              colors={[
+                "rgba(6,58,110,0.42)",
+                "rgba(6,58,110,0.12)",
+                "rgba(6,58,110,0)",
+                "rgba(4,44,86,0.12)",
+                "rgba(4,44,86,0.34)",
+              ]}
+              locations={[0, 0.2, 0.45, 0.72, 1]}
+            />
+          </Animated.View>
+
+          {/* The bottom of the gradient is handled by the same LinearGradient
+              above: it fades in again toward the sheet so the photograph melts
+              into the white form without ending on a hard edge. */}
         </>
       ) : (
         <>

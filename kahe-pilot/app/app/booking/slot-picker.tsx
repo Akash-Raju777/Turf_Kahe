@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Image, Pressable, ScrollView, Text, View } from "react-native";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -28,6 +28,7 @@ import {
   formatMonth,
   formatWeekday,
   slotRange,
+  usePullToRefresh,
 } from "@/src/ui";
 
 export default function SlotPicker() {
@@ -50,56 +51,83 @@ export default function SlotPicker() {
   const [error, setError] = useState("");
   const [guestError, setGuestError] = useState("");
   const [settings, setSettings] = useState<Record<string, SettingsEntry["value"]>>(DEFAULT_SETTINGS);
-  const [reloadKey, setReloadKey] = useState(0);
   const [guestPrompt, setGuestPrompt] = useState(false);
+  // A response that arrives after the screen closed, or after a newer date
+  // was chosen, must never write stale slots into state.
+  const requestIdRef = useRef(0);
+  const activeRef = useRef(true);
 
   const windowDays = Number(settings.bookingWindowDays);
   const dates = Array.from({ length: windowDays + 1 }, (_, index) => addDaysKolkata(getTodayKolkata(), index));
   const weekday = kolkataWeekday(selectedDate);
   const closedDay = !!turf && (!turf.enabled || !turf.openDays.includes(weekday));
 
-  useEffect(() => {
-    let active = true;
+  /** The one loader: first load, retry and pull-to-refresh all call this. */
+  const load = useCallback(async () => {
+    const requestId = ++requestIdRef.current;
+    const isCurrent = () => activeRef.current && requestIdRef.current === requestId;
     if (!turfId) {
       setError("Choose a turf before viewing its slots.");
       setLoading(false);
-      return () => {
-        active = false;
-      };
+      return;
+    }
+    try {
+      const [loadedTurf, allSlots, blockedSlots, booked, rules] = await Promise.all([
+        getApi().getTurf(turfId),
+        getApi().getSlotsForTurf(turfId),
+        getApi().getBlockedSlots(),
+        getApi().getBookedSlotIds(turfId, selectedDate),
+        getApi().getBookingSettings(),
+      ]);
+      if (!isCurrent()) return;
+      if (!loadedTurf) throw new Error("This turf could not be found.");
+      setSettings(rules);
+      setTurf(loadedTurf);
+      setSlots(
+        allSlots
+          .filter((slot) => slot.weekday === weekday && slot.enabled)
+          .sort((a, b) => a.order - b.order)
+      );
+      setBlocks(blockedSlots);
+      setBookedSlotIds(booked);
+      // A pull keeps the chosen slot unless the fresh data made it unbookable
+      // (someone else took it, it was blocked, or booking has closed).
+      setSelectedSlot((previous) => {
+        if (!previous) return previous;
+        const stillBookable =
+          !booked.includes(previous.id) &&
+          !getBlockedReason(turfId, selectedDate, previous.id, blockedSlots) &&
+          !isPastSlot(selectedDate, previous) &&
+          !isBookingClosed(selectedDate, previous, rules);
+        return stillBookable ? previous : null;
+      });
+      setError("");
+    } catch (e) {
+      if (isCurrent()) setError(e instanceof Error ? e.message : "Could not load slots.");
+    } finally {
+      if (isCurrent()) setLoading(false);
+    }
+  }, [turfId, selectedDate, weekday]);
+
+  // The skeleton shows for the first load and for a date/turf change only.
+  // A pull-to-refresh calls `load` directly and never flips `loading`, so the
+  // current slots stay on screen under the small spinner.
+  useEffect(() => {
+    if (!turfId) {
+      setError("Choose a turf before viewing its slots.");
+      setLoading(false);
+      return;
     }
     setLoading(true);
-    setError("");
     setSelectedSlot(null);
-    (async () => {
-      try {
-        const [loadedTurf, allSlots, blockedSlots, booked, rules] = await Promise.all([
-          getApi().getTurf(turfId),
-          getApi().getSlotsForTurf(turfId),
-          getApi().getBlockedSlots(),
-          getApi().getBookedSlotIds(turfId, selectedDate),
-          getApi().getBookingSettings(),
-        ]);
-        if (!active) return;
-        if (!loadedTurf) throw new Error("This turf could not be found.");
-        setSettings(rules);
-        setTurf(loadedTurf);
-        setSlots(
-          allSlots
-            .filter((slot) => slot.weekday === weekday && slot.enabled)
-            .sort((a, b) => a.order - b.order)
-        );
-        setBlocks(blockedSlots);
-        setBookedSlotIds(booked);
-      } catch (e) {
-        if (active) setError(e instanceof Error ? e.message : "Could not load slots.");
-      } finally {
-        if (active) setLoading(false);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [turfId, selectedDate, weekday, reloadKey]);
+    void load();
+  }, [turfId, load]);
+
+  useEffect(() => () => {
+    activeRef.current = false;
+  }, []);
+
+  const { refresh, refreshControl } = usePullToRefresh(load);
 
   if (state.status === "loading") return null;
   // Guests may browse dates and slot availability; booking is blocked at the act.
@@ -136,6 +164,7 @@ export default function SlotPicker() {
       scroll
       padded
       header={header}
+      refreshControl={refreshControl}
       footer={
         <View style={{ gap: spacing.sm }}>
           <Text
@@ -288,8 +317,8 @@ export default function SlotPicker() {
                 <Skeleton key={key} height={62} style={{ borderRadius: radius.lg }} />
               ))}
             </View>
-          ) : error ? (
-            <ErrorState message={error} onRetry={() => setReloadKey((key) => key + 1)} />
+          ) : error && slots.length === 0 ? (
+            <ErrorState message={error} onRetry={() => void refresh()} />
           ) : closedDay ? (
             <Banner
               tone="warning"
@@ -330,7 +359,14 @@ export default function SlotPicker() {
         </View>
 
         {error && !loading && slots.length > 0 ? (
-          <Banner tone="error" message={error} style={{ marginTop: spacing.md }} />
+          <Pressable
+            onPress={() => void refresh()}
+            accessibilityRole="button"
+            accessibilityLabel={`${error} Tap to retry.`}
+            style={{ marginTop: spacing.md }}
+          >
+            <Banner tone="error" message={`${error} Tap to retry.`} />
+          </Pressable>
         ) : null}
       </View>
 

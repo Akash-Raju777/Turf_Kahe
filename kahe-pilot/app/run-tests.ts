@@ -23,5 +23,6 @@ require("./src/mockApi.test"); // registers local auth/session tests after stora
 require("./src/academic/standing.test"); // academic calendar, roll numbers, registration validation
 require("./src/services/registration.test"); // registration + admin verification against MockApi
 require("./src/services/booking.test"); // Kolkata date helpers, booking serialisation, storage resilience
+require("./src/utils/refresh.test"); // pull-to-refresh guard: overlap, failure recovery, disposal
 
 void runTests();

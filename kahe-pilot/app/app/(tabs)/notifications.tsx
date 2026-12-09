@@ -3,6 +3,7 @@ import { FlatList, Pressable, Text, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { getApi } from "@/src/services/api";
+import { useSession } from "@/src/auth/session";
 import { Notification as AppNotification } from "@/src/types";
 import { colors, radius, spacing, typography } from "@/src/theme";
 import {
@@ -51,6 +52,9 @@ const TONE_COLORS: Record<Tone, { bg: string; fg: string }> = {
 
 export default function Notifications() {
   const router = useRouter();
+  const { state } = useSession();
+  // Notifications are sign-in data: guests browse read-only screens without pull.
+  const isGuest = state.status === "guest";
   const [items, setItems] = useState<AppNotification[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -116,7 +120,7 @@ export default function Notifications() {
       ) : (
         <FlatList
           data={items}
-          refreshControl={refreshControl}
+          refreshControl={isGuest ? undefined : refreshControl}
           keyExtractor={(item) => item.id}
           contentContainerStyle={{
             padding: spacing.page,

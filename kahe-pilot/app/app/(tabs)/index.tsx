@@ -207,7 +207,7 @@ export default function Home() {
         </View>
 
         {error ? (
-          <Pressable onPress={() => void load()} style={{ marginTop: spacing.md }}>
+          <Pressable onPress={() => void refresh()} style={{ marginTop: spacing.md }}>
             <Text style={[typography.fine, { color: colors.error }]}>{error} Tap to retry.</Text>
           </Pressable>
         ) : null}

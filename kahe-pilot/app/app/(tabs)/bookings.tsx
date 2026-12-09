@@ -3,6 +3,7 @@ import { Animated, FlatList, Pressable, Text, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { getApi } from "@/src/services/api";
 import { canCancel } from "@/src/rules";
+import { useSession } from "@/src/auth/session";
 import { kolkataDateTime } from "@/src/utils/date";
 import { Booking } from "@/src/types";
 import { colors, radius, spacing, typography } from "@/src/theme";
@@ -50,6 +51,9 @@ const EMPTY: Record<TabKey, { title: string; body: string; action?: string }> = 
 
 export default function MyBookings() {
   const router = useRouter();
+  const { state } = useSession();
+  // Bookings are sign-in data: guests browse read-only screens without pull.
+  const isGuest = state.status === "guest";
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [bookingTime, setBookingTime] = useState(Date.now);
   const [tab, setTab] = useState<TabKey>("upcoming");
@@ -191,7 +195,7 @@ export default function MyBookings() {
           <Animated.View style={{ flex: 1, opacity: tabFade }}>
             <FlatList
             data={filtered}
-            refreshControl={refreshControl}
+            refreshControl={isGuest ? undefined : refreshControl}
             keyExtractor={(item) => item.id}
             contentContainerStyle={{
               paddingHorizontal: spacing.page,
