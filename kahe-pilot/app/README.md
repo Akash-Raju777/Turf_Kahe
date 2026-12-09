@@ -23,11 +23,15 @@ points to the phone. The Android preview profile below supports private Wi-Fi
 testing over HTTP. Rebuild any existing native binary to include Expo SecureStore.
 
 In HTTP mode, Android and iOS keep the server token in SecureStore. The web token
-stays in memory for the current page. Guests and the onboarding flag persist
+stays in memory for the current page. Guest sessions persist
 locally on the device. A rejected session signs the user out. Connection failures
 keep a valid local token so the user can retry. If the response to a booking
 request is lost, retrying the same request in the current app session reuses its
 idempotency key. Live booking reads and writes require access to the server.
+
+### Landing photo
+
+Add a campus photo at `assets/landing.jpg` and restart Metro. The landing uses a solid green background when the file is absent.
 
 ### Build the Android preview APK with EAS
 
@@ -56,7 +60,7 @@ device-local data. HTTP mode uses the pilot server for shared bookings and autho
 
 - `npm run typecheck` — passes.
 - `npm test` — 78 passed, 0 failed.
-- Not done: Firebase credentials, shared backend, device QA, native splash/onboarding,
+- Not done: Firebase credentials, shared backend, device QA, native splash,
   admin screens for move/create booking and settings editing.
 
 See the root [`README.md`](../README.md) for product scope, [`POLICIES.md`](../POLICIES.md)
@@ -146,7 +150,7 @@ once, temporarily, to inspect the opener layout and then reverted.
 | `@react-native-async-storage/async-storage` | 2.2.0 | Device-local MockApi persistence |
 | `firebase` | ^13.4.0 | Centralized Auth client (inactive until configured) |
 | `expo-crypto` | ~58.0.9 | Local password hashing |
-| `react-native-worklets` / `react-native-reanimated` | 0.13.0 / 4.7.1 | UI-thread motion for the launch splash and onboarding; versions paired with this Expo/RN toolchain |
+| `react-native-worklets` / `react-native-reanimated` | 0.13.0 / 4.7.1 | UI-thread motion for the launch splash and landing; versions paired with this Expo/RN toolchain |
 
 ## Architecture guardrails
 
@@ -190,7 +194,7 @@ active: passwords are not verified and the verification email is simulated (the 
 - Firebase auth state is not yet the authoritative persisted session source.
 - Admin move/create booking, settings editing, slot editing and turf deletion exist in the API
   but have no screen. Settings rules are read-only on device.
-- No native splash configuration or animated launch/onboarding (not built).
+- No native splash configuration or animated launch (not built).
 - No account deletion flow; Privacy/Terms/Help/About are in-app sheets only.
 - Push notifications and the 1-hour reminder need the Phase 2 backend.
 - Turf 2 currently reuses the complete supplied Turf 1 gallery; Turf 3 uses `turf-c.jpg`.

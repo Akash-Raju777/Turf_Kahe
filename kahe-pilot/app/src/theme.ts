@@ -26,6 +26,7 @@ export const colors = {
   primaryAccent: "#0E7A47",
   primaryBright: "#17A05C",
   onPrimary: "#FFFFFF",
+  onPrimaryMuted: "rgba(255,255,255,0.8)",
 
   // Surfaces — white, plus white tinted with the primary green.
   surface: "#FFFFFF",
@@ -78,18 +79,8 @@ export const colors = {
   shadowMd: "rgba(7,91,53,0.08)",
   shadowLg: "rgba(7,91,53,0.16)",
 
-  /**
-   * Cinematic surfaces used by the launch splash and the onboarding panel.
-   * Every value here is a transparent or lifted step of the same green — no new
-   * hue is introduced. `gradientTop` is primaryDeep at zero alpha, so the photo
-   * collage melts into the panel instead of ending on a hard edge.
-   */
+  /** Transparent green for photo overlays. */
   gradientTop: "rgba(3,58,33,0)",
-  gradientBottom: "#033A21",
-  glassBorder: "rgba(255,255,255,0.16)",
-  glassFill: "rgba(255,255,255,0.10)",
-  /** White at reduced strength — for dots, captions and Skip on the dark panel. */
-  onPrimaryDim: "rgba(255,255,255,0.32)",
 } as const;
 
 /** 4 / 8 / 12 / 16 / 20 / 24 / 32 / 40 spacing scale. */
@@ -167,8 +158,9 @@ export const layout = {
   buttonHeight: 52,
   buttonHeightSmall: 44,
   minTouchTarget: 44,
-  /** Onboarding primary action — spec requires a taller, fully rounded pill. */
   ctaHeight: 56,
+  landingLogoWidth: 160,
+  landingLogoHeight: 56,
   /** Every tappable control clears the 48px accessibility minimum. */
   touchTarget: 48,
 } as const;
@@ -189,4 +181,7 @@ export const motion = {
   staggerCap: 320,
   /** Press-down scale for cards and rows. */
   pressScale: 0.98,
+  landingDuration: 300,
+  landingStagger: 80,
+  landingPressScale: 0.97,
 } as const;

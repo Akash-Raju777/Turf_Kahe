@@ -169,12 +169,9 @@ describe("HttpApi", () => {
     expect(headers[1].get("X-Turf-Rules-Agreed")).toBe("true");
   });
 
-  it("keeps onboarding and a read-only guest session device-local", async () => {
+  it("keeps a read-only guest session device-local", async () => {
     const guest = { id: "guest-1", mode: "guest", isGuest: true, isAuthenticated: false };
     const { api, requests, stored } = fixture(() => json(guest, 201));
-    expect(await api.getOnboardingSeen()).toBe(false);
-    await api.setOnboardingSeen();
-    expect(await api.getOnboardingSeen()).toBe(true);
     expect(await api.createGuestSession()).toEqual(guest);
     expect(await api.getSession()).toEqual(guest);
     await api.logout();

@@ -57,7 +57,6 @@ type BookingAttempt = {
 };
 
 const GUEST_KEY = "http_guest";
-const ONBOARDING_KEY = "onboarding_seen";
 
 export class HttpApiError extends Error {
   constructor(
@@ -317,22 +316,6 @@ export class HttpApi implements Api {
 
   currentUser(): Promise<CurrentUserResult> {
     return this.request("/auth/current-user");
-  }
-
-  async getOnboardingSeen(): Promise<boolean> {
-    try {
-      return (await this.options.device.get<unknown>(ONBOARDING_KEY)) === true;
-    } catch {
-      return false;
-    }
-  }
-
-  setOnboardingSeen(): Promise<void> {
-    return this.options.device.set(ONBOARDING_KEY, true);
-  }
-
-  clearOnboardingSeen(): Promise<void> {
-    return this.options.device.remove(ONBOARDING_KEY);
   }
 
   getTurfs(): Promise<Turf[]> {

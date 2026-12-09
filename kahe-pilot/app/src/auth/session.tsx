@@ -62,13 +62,15 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let active = true;
+    let restoring = true;
     const invalidatePendingRefresh = () => { revision.current++; };
     const stopConnection = subscribeToApiConnection(setUnreachable);
     const stopExpiration = subscribeToApiSessionExpiration(() => {
       invalidatePendingRefresh();
       setState({ status: "unauthenticated" });
       setRestoreError(null);
-      router.replace("/(auth)/login");
+      // On cold start, let the splash route after it finishes.
+      if (!restoring) router.replace("/(auth)/login");
     });
     const initial = refreshSession();
     const request = revision.current;
@@ -76,6 +78,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       if (active && request === revision.current) {
         setRestoreError(error instanceof Error ? error.message : "Could not load your session.");
       }
+    }).finally(() => {
+      restoring = false;
     });
     return () => {
       active = false;
