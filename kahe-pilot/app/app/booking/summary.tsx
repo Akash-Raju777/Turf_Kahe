@@ -1,8 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Image, Text, View } from "react-native";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { getApi } from "@/src/services/api";
+import { getApi, HttpApiError } from "@/src/services/api";
+import { DEFAULT_SETTINGS } from "@/src/config";
+import { getTodayKolkata } from "@/src/rules";
+import { bookingDateProblem, idProblem } from "@/src/validation/fields";
 import { SlotTemplate, Turf } from "@/src/types";
 import { colors, radius, spacing, typography } from "@/src/theme";
 import { TURF_RULES } from "@/src/content";
@@ -38,28 +41,63 @@ export default function Summary() {
   const date = typeof params.date === "string" ? params.date : "";
   const slotId = typeof params.slotId === "string" ? params.slotId : "";
   const sport = typeof params.sport === "string" ? params.sport : "";
+  const routeErrors = {
+    turfId: idProblem(turfId, "turf"),
+    slotId: idProblem(slotId, "slot"),
+    date: bookingDateProblem(date, getTodayKolkata(), 36500),
+  };
+  const invalidRoute = Object.values(routeErrors).some(Boolean);
 
   const [agreed, setAgreed] = useState(false);
   const [loading, setLoading] = useState(false);
+  const confirmInProgress = useRef(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [turf, setTurf] = useState<Turf | null>(null);
   const [slot, setSlot] = useState<SlotTemplate | null>(null);
+  const [bookingWindowDays, setBookingWindowDays] = useState(Number(DEFAULT_SETTINGS.bookingWindowDays));
   const [loadError, setLoadError] = useState("");
   const [dataLoading, setDataLoading] = useState(true);
 
   useEffect(() => {
-    if (!turfId || !slotId) {
-      setLoadError("This booking is missing its turf or slot.");
+    if (invalidRoute) {
       setDataLoading(false);
+      setLoadError("This booking has invalid details. Please pick a slot again.");
       return;
     }
     let active = true;
-    Promise.all([getApi().getTurf(turfId), getApi().getSlotsForTurf(turfId)])
-      .then(([loadedTurf, slots]) => {
-        if (!active) return;
-        setTurf(loadedTurf);
-        setSlot(slots.find((item) => item.id === slotId) ?? null);
-      })
+    const loadSummary = async () => {
+      const settings = await getApi().getBookingSettings();
+      if (!active) return;
+      const configuredWindow = Number(settings.bookingWindowDays);
+      setBookingWindowDays(configuredWindow);
+      const dateProblem = bookingDateProblem(date, getTodayKolkata(), configuredWindow);
+      if (dateProblem) {
+        setFieldErrors({ date: dateProblem });
+        setLoadError(dateProblem);
+        return;
+      }
+
+      const loadedTurf = await getApi().getTurf(turfId);
+      if (!active) return;
+      if (!loadedTurf) {
+        setFieldErrors({ turfId: "Choose an available turf." });
+        setLoadError("This turf is no longer available. Please choose another turf.");
+        return;
+      }
+      setTurf(loadedTurf);
+      const slots = await getApi().getSlotsForTurf(turfId);
+      if (!active) return;
+      const selected = slots.find((item) => item.id === slotId) ?? null;
+      setSlot(selected);
+      const next: Record<string, string> = {};
+      if (sport && !loadedTurf.sports.includes(sport)) {
+        next.sport = "Choose a sport offered at this turf.";
+      }
+      if (!selected) next.slotId = "This slot is no longer available. Pick another slot.";
+      setFieldErrors(next);
+    };
+    loadSummary()
       .catch((e: unknown) => {
         if (active) setLoadError(e instanceof Error ? e.message : "Could not load booking summary.");
       })
@@ -69,17 +107,25 @@ export default function Summary() {
     return () => {
       active = false;
     };
-  }, [turfId, slotId]);
+  }, [invalidRoute, turfId, slotId, date, sport]);
 
   const confirmBooking = async () => {
-    if (!agreed) {
-      setError("Please agree to the turf rules and cancellation policy.");
+    if (confirmInProgress.current || !agreed) return;
+    const next: Record<string, string> = {};
+    const turfProblem = idProblem(turfId, "turf");
+    const slotProblem = idProblem(slotId, "slot");
+    const dateProblem = bookingDateProblem(date, getTodayKolkata(), bookingWindowDays);
+    if (turfProblem) next.turfId = turfProblem;
+    if (slotProblem) next.slotId = slotProblem;
+    if (dateProblem) next.date = dateProblem;
+    if (!turf || (sport && !turf.sports.includes(sport))) next.sport = "Choose a sport offered at this turf.";
+    if (!slot || slot.id !== slotId) next.slotId = "Choose an available time slot.";
+    if (Object.keys(next).length > 0) {
+      setFieldErrors(next);
+      setError("");
       return;
     }
-    if (!turfId || !date || !slotId) {
-      setError("This booking is incomplete. Please pick a slot again.");
-      return;
-    }
+    confirmInProgress.current = true;
     setLoading(true);
     setError("");
     try {
@@ -91,8 +137,23 @@ export default function Summary() {
       });
       router.replace(`/booking/confirmed/${result.booking.id}`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Booking failed. Please try again.");
+      if (e instanceof HttpApiError) {
+        const serverFields = { ...e.fieldErrors };
+        if (e.code === "PAST_SLOT" || e.code === "OUTSIDE_BOOKING_WINDOW") serverFields.date = e.message;
+        if (["SLOT_TAKEN", "SLOT_UNAVAILABLE", "SLOT_BLOCKED", "BOOKING_CLOSED"].includes(e.code)) {
+          serverFields.slotId = e.message;
+        }
+        if (Object.keys(serverFields).length > 0) {
+          setFieldErrors(serverFields);
+          setError("");
+        } else {
+          setError(e.message);
+        }
+      } else {
+        setError(e instanceof Error ? e.message : "Booking failed. Please try again.");
+      }
     } finally {
+      confirmInProgress.current = false;
       setLoading(false);
     }
   };
@@ -104,6 +165,22 @@ export default function Summary() {
   if (state.session.user.role !== "student") return <Redirect href="/(auth)/login" />;
 
   const header = <AppBar title="Booking Review" onBack={goBack} />;
+
+  // A review without valid route parameters can never load anything; the guard is
+  // derived at render instead of being written from the load effect.
+  const paramsMissing = invalidRoute;
+  if (paramsMissing) {
+    return (
+      <AnimatedScreen header={header}>
+        <ErrorState
+          title="Review unavailable"
+          message={routeErrors.turfId || routeErrors.slotId || routeErrors.date || "This booking is missing its turf or slot."}
+          onRetry={goBack}
+          retryLabel="Go back"
+        />
+      </AnimatedScreen>
+    );
+  }
 
   if (dataLoading) {
     return (
@@ -138,6 +215,7 @@ export default function Summary() {
             label="Confirm Booking"
             iconRight="checkmark"
             loading={loading}
+            disabled={loading || !agreed || Object.keys(fieldErrors).length > 0}
             onPress={() => void confirmBooking()}
           />
         </View>
@@ -155,9 +233,15 @@ export default function Summary() {
             />
             <View style={{ flex: 1 }}>
               <Text style={[typography.titleLg, { color: colors.onSurface }]}>{turf.name}</Text>
+              {fieldErrors.turfId ? (
+                <Text style={[typography.fine, { color: colors.error, marginTop: spacing.xs }]}>{fieldErrors.turfId}</Text>
+              ) : null}
               <Text style={[typography.bodySm, { color: colors.onSurfaceMuted, marginTop: 2 }]}>
                 {sport || turf.sports[0]}
               </Text>
+              {fieldErrors.sport ? (
+                <Text style={[typography.fine, { color: colors.error, marginTop: spacing.xs }]}>{fieldErrors.sport}</Text>
+              ) : null}
               <View
                 style={{
                   flexDirection: "row",
@@ -175,7 +259,17 @@ export default function Summary() {
           <Divider style={{ marginVertical: spacing.md }} />
 
           <InfoRow label="Date" value={formatDateLong(date)} icon="calendar-outline" />
+          {fieldErrors.date ? (
+            <Text style={[typography.fine, { color: colors.error, marginTop: -spacing.xs, marginBottom: spacing.sm }]}>
+              {fieldErrors.date}
+            </Text>
+          ) : null}
           <InfoRow label="Time slot" value={slotRange(slot.startTime, slot.endTime)} icon="time-outline" />
+          {fieldErrors.slotId ? (
+            <Text style={[typography.fine, { color: colors.error, marginTop: -spacing.xs, marginBottom: spacing.sm }]}>
+              {fieldErrors.slotId}
+            </Text>
+          ) : null}
           <InfoRow label="Duration" value={durationLabel(slot.startTime, slot.endTime)} icon="hourglass-outline" />
           <InfoRow label="Sport" value={sport || turf.sports[0]} icon="football-outline" emphasis />
         </Card>

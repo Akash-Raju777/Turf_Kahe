@@ -33,7 +33,8 @@
           "backgroundColor": "#075B35",
           "resizeMode": "contain"
         }
-      ]
+      ],
+      "expo-font"
     ]
   }
 }

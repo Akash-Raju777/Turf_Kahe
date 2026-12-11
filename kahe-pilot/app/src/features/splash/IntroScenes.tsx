@@ -1,6 +1,6 @@
 import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
-import { INTRO_BRAND_FULL, INTRO_BRAND_IN, INTRO_BRAND_SETTLE_IN, INTRO_BRAND_SETTLE_OUT, ramp } from "./film";
+import { INTRO_BRAND_FULL, INTRO_BRAND_IN, INTRO_BRAND_SETTLE_IN, INTRO_BRAND_SETTLE_OUT, smoothRamp } from "./film";
 
 /** Where the header brand lockup sits, in window coordinates. */
 export type BrandBox = { x: number; y: number; w: number; h: number };
@@ -31,20 +31,25 @@ export type IntroScenesProps = {
 export function IntroScenes({ clock, brand, screenWidth, screenHeight, children }: IntroScenesProps) {
   const style = useAnimatedStyle(() => {
     const t = clock.value;
-    const enter = ramp(t, INTRO_BRAND_IN, INTRO_BRAND_FULL);
-    const settle = ramp(t, INTRO_BRAND_SETTLE_IN, INTRO_BRAND_SETTLE_OUT);
+    // Use smoother easing for the entrance
+    const enter = smoothRamp(t, INTRO_BRAND_IN, INTRO_BRAND_FULL);
+    // Use smoother easing for the settle movement too
+    const settle = smoothRamp(t, INTRO_BRAND_SETTLE_IN, INTRO_BRAND_SETTLE_OUT);
     // The header brand is in place, so the enlarged copy can go.
-    const handover = ramp(t, INTRO_BRAND_SETTLE_OUT - 60, INTRO_BRAND_SETTLE_OUT + 90);
+    const handover = smoothRamp(t, INTRO_BRAND_SETTLE_OUT - 50, INTRO_BRAND_SETTLE_OUT + 80);
 
     const scale = OPEN_SCALE - (OPEN_SCALE - 1) * settle;
     const toCentreX = screenWidth / 2 - (brand.x + brand.w / 2);
     const toCentreY = screenHeight / 2 - (brand.y + brand.h / 2);
 
+    // Ensure we start at 0 opacity to prevent flash
+    const finalOpacity = t < INTRO_BRAND_IN ? 0 : enter * (1 - handover);
+
     return {
-      opacity: enter * (1 - handover),
+      opacity: finalOpacity,
       transform: [
         { translateX: toCentreX * (1 - settle) },
-        { translateY: toCentreY * (1 - settle) + (1 - enter) * 8 },
+        { translateY: toCentreY * (1 - settle) + (1 - enter) * 6 },
         { scale },
       ],
     };

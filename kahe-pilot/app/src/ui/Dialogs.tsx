@@ -1,4 +1,4 @@
-import { useEffect, useState, type ComponentRef, type ReactNode, type RefObject } from "react";
+import { useState, type ComponentRef, type ReactNode, type RefObject } from "react";
 import {
   ActivityIndicator,
   Modal,
@@ -48,17 +48,6 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
-  const [reason, setReason] = useState("");
-  const [touched, setTouched] = useState(false);
-
-  useEffect(() => {
-    if (visible) {
-      setReason("");
-      setTouched(false);
-    }
-  }, [visible]);
-
-  const reasonMissing = withReason && reason.trim().length < 3;
   const closeIfIdle = () => {
     if (!loading) onCancel();
   };
@@ -79,19 +68,65 @@ export function ConfirmDialog({
           accessibilityRole="button"
           accessibilityLabel="Close dialog"
         />
-        <View
-          style={{
-            width: "100%",
-            maxWidth: 300,
-            alignSelf: "center",
-            backgroundColor: colors.surface,
-            borderRadius: radius.xxl,
-            padding: spacing.xxl,
-            gap: spacing.sm,
-            ...shadows.lg,
-          }}
-          accessibilityViewIsModal
-        >
+        {visible ? (
+          <ConfirmDialogBody
+            title={title}
+            body={body}
+            confirmLabel={confirmLabel}
+            cancelLabel={cancelLabel}
+            destructive={destructive}
+            withReason={withReason}
+            reasonLabel={reasonLabel}
+            reasonPlaceholder={reasonPlaceholder}
+            loading={loading}
+            onConfirm={onConfirm}
+            onCancel={onCancel}
+          />
+        ) : null}
+      </View>
+    </Modal>
+  );
+}
+
+type ConfirmDialogBodyProps = Omit<ConfirmDialogProps, "visible">;
+
+/**
+ * The dialog card, mounted only while the dialog is open. Because it remounts
+ * on every open, the reason field always starts empty without an effect to
+ * reset it.
+ */
+function ConfirmDialogBody({
+  title,
+  body,
+  confirmLabel = "Confirm",
+  cancelLabel = "Cancel",
+  destructive = false,
+  withReason = false,
+  reasonLabel = "Reason",
+  reasonPlaceholder = "Add a short reason",
+  loading = false,
+  onConfirm,
+  onCancel,
+}: ConfirmDialogBodyProps) {
+  const [reason, setReason] = useState("");
+  const [touched, setTouched] = useState(false);
+
+  const reasonMissing = withReason && reason.trim().length < 3;
+
+  return (
+    <View
+      style={{
+        width: "100%",
+        maxWidth: 300,
+        alignSelf: "center",
+        backgroundColor: colors.surface,
+        borderRadius: radius.xxl,
+        padding: spacing.xxl,
+        gap: spacing.sm,
+        ...shadows.lg,
+      }}
+      accessibilityViewIsModal
+    >
           <View
             style={{
               width: 44,
@@ -170,9 +205,7 @@ export function ConfirmDialog({
               style={{ flex: 1 }}
             />
           </View>
-        </View>
-      </View>
-    </Modal>
+    </View>
   );
 }
 

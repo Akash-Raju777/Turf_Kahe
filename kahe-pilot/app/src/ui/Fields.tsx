@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Animated, Easing, Pressable, Text, TextInput, TextInputProps, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, layout, motion, radius, spacing, typography } from "../theme";
@@ -57,8 +57,8 @@ export function TextField({
 }: TextFieldProps) {
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(secure);
-  const focus = useRef(new Animated.Value(0)).current;
-  const labelLift = useRef(new Animated.Value(0)).current;
+  const [focus] = useState(() => new Animated.Value(0));
+  const [labelLift] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     Animated.timing(focus, {

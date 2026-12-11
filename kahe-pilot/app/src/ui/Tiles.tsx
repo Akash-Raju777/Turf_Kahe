@@ -1,5 +1,14 @@
 import { Animated, Image, Pressable, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import Reanimated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+  withSpring,
+  Easing,
+} from "react-native-reanimated";
+import { useEffect } from "react";
 import { Booking, Turf } from "../types";
 import { colors, motion, radius, shadows, spacing, typography } from "../theme";
 import { getTurfPhoto } from "./assets";
@@ -28,6 +37,35 @@ export function TurfCard({
   availableSlots?: number;
 }) {
   const { scale, onPressIn, onPressOut } = usePressScale(motion.pressScaleSoft);
+  const glow = useSharedValue(0);
+  const imageScale = useSharedValue(1);
+
+  useEffect(() => {
+    // Subtle glow pulse when slots are available
+    if (turf.enabled && availableSlots && availableSlots > 0) {
+      glow.value = withRepeat(
+        withTiming(1, { duration: 3200, easing: Easing.bezier(0.37, 0, 0.63, 1) }),
+        -1,
+        true
+      );
+    }
+    return () => {
+      glow.value = 0;
+    };
+  }, [turf.enabled, availableSlots, glow]);
+
+  const glowStyle = useAnimatedStyle(() => {
+    'worklet';
+    const g = glow.value;
+    const smoothGlow = g * g * (3 - 2 * g);
+    return {
+      opacity: smoothGlow * 0.12,
+    };
+  });
+
+  const imageStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: imageScale.value }],
+  }));
 
   // Availability indicator color and text
   const getAvailability = () => {
@@ -48,11 +86,21 @@ export function TurfCard({
 
   const availability = getAvailability();
 
+  const handlePressIn = () => {
+    onPressIn();
+    imageScale.value = withSpring(1.08, { damping: 15, stiffness: 200 });
+  };
+
+  const handlePressOut = () => {
+    onPressOut();
+    imageScale.value = withSpring(1, { damping: 15, stiffness: 200 });
+  };
+
   return (
     <AnimatedPressable
       onPress={onPress}
-      onPressIn={onPressIn}
-      onPressOut={onPressOut}
+      onPressIn={handlePressIn}
+      onPressOut={handlePressOut}
       accessibilityRole="button"
       accessibilityLabel={`${turf.name}. ${turf.sports.join(", ")}. ${availability.text}.`}
       style={{
@@ -69,13 +117,34 @@ export function TurfCard({
     >
       {({ pressed }) => (
         <>
-          <View style={{ height: 140, backgroundColor: colors.surfaceContainer }}>
-            <Image
-              source={getTurfPhoto(turf)}
-              style={{ width: "100%", height: "100%" }}
-              resizeMode="cover"
-              accessible={false}
+          {/* Glow effect for available slots */}
+          {turf.enabled && availableSlots && availableSlots > 0 ? (
+            <Reanimated.View
+              pointerEvents="none"
+              style={[
+                {
+                  position: 'absolute',
+                  top: -2,
+                  left: -2,
+                  right: -2,
+                  bottom: -2,
+                  borderRadius: radius.xl,
+                  backgroundColor: colors.primary,
+                  zIndex: -1,
+                },
+                glowStyle,
+              ]}
             />
+          ) : null}
+          <View style={{ height: 140, backgroundColor: colors.surfaceContainer, overflow: 'hidden' }}>
+            <Reanimated.View style={[{ width: "100%", height: "100%" }, imageStyle]}>
+              <Image
+                source={getTurfPhoto(turf)}
+                style={{ width: "100%", height: "100%" }}
+                resizeMode="cover"
+                accessible={false}
+              />
+            </Reanimated.View>
             {pressed ? (
               <AnimatedView
                 style={{
@@ -140,6 +209,21 @@ export function BookingCard({
   showActions?: boolean;
 }) {
   const card = usePressScale(motion.pressScaleSoft);
+  const shimmer = useSharedValue(0);
+
+  useEffect(() => {
+    // Run shimmer once on mount
+    shimmer.value = withTiming(1, { duration: 1200, easing: Easing.bezier(0.4, 0, 0.2, 1) });
+  }, [shimmer]);
+
+  const shimmerStyle = useAnimatedStyle(() => {
+    'worklet';
+    const s = shimmer.value;
+    return {
+      opacity: s <= 0 || s >= 1 ? 0 : Math.sin(Math.PI * s) * 0.3,
+      transform: [{ translateX: -120 + s * 400 }, { rotate: '12deg' }],
+    };
+  });
 
   return (
     <AnimatedPressable
@@ -155,12 +239,27 @@ export function BookingCard({
         backgroundColor: colors.surface,
         borderRadius: radius.xl,
         padding: spacing.lg,
+        overflow: 'hidden',
         ...shadows.md,
         transform: [{ scale: card.scale }],
       }}
     >
       {({ pressed }) => (
         <>
+          {/* Shimmer effect on load */}
+          <Reanimated.View
+            pointerEvents="none"
+            style={[
+              {
+                position: 'absolute',
+                top: -40,
+                bottom: -40,
+                width: 80,
+                backgroundColor: colors.onPrimary,
+              },
+              shimmerStyle,
+            ]}
+          />
           {pressed ? (
             <AnimatedView
               style={{

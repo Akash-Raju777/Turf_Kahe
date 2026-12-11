@@ -1,12 +1,13 @@
 import { useCallback, useState } from "react";
 import { Animated, FlatList, Pressable, Text, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
+import Reanimated, { FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 import { getApi } from "@/src/services/api";
 import { canCancel } from "@/src/rules";
 import { useSession } from "@/src/auth/session";
 import { kolkataDateTime } from "@/src/utils/date";
 import { Booking } from "@/src/types";
-import { colors, layout, radius, shadows, spacing, typography } from "@/src/theme";
+import { colors, layout, motion, radius, shadows, spacing, typography } from "@/src/theme";
 import {
   AppBar,
   Banner,
@@ -16,6 +17,7 @@ import {
   ErrorState,
   FadeSlideIn,
   IconButton,
+  PressableScale,
   Screen,
   SkeletonCard,
   formatDateLong,
@@ -166,7 +168,7 @@ export default function MyBookings() {
               const selected = tab === item.key;
               const count = groups[item.key].length;
               return (
-                <Pressable
+                <PressableScale
                   key={item.key}
                   onPress={() => {
                     setTab(item.key);
@@ -175,7 +177,8 @@ export default function MyBookings() {
                   accessibilityRole="tab"
                   accessibilityState={{ selected }}
                   accessibilityLabel={`${item.label}, ${count} booking${count === 1 ? "" : "s"}`}
-                  style={({ pressed }) => ({
+                  scaleTo={0.97}
+                  style={{
                     flex: 1,
                     minHeight: 40,
                     flexDirection: "row",
@@ -185,8 +188,7 @@ export default function MyBookings() {
                     borderRadius: radius.sm,
                     backgroundColor: selected ? colors.surface : "transparent",
                     ...(selected ? shadows.sm : null),
-                    opacity: pressed ? 0.85 : 1,
-                  })}
+                  }}
                 >
                   <Text
                     style={[
@@ -201,7 +203,9 @@ export default function MyBookings() {
                     {item.label}
                   </Text>
                   {count > 0 ? (
-                    <Text
+                    <Reanimated.Text
+                      entering={FadeIn.duration(200)}
+                      exiting={FadeOut.duration(150)}
                       style={[
                         typography.fine,
                         {
@@ -211,9 +215,9 @@ export default function MyBookings() {
                       ]}
                     >
                       {count}
-                    </Text>
+                    </Reanimated.Text>
                   ) : null}
-                </Pressable>
+                </PressableScale>
               );
             })}
           </View>

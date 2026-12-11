@@ -23,13 +23,13 @@ export const ROLL_MIN_LENGTH = 2;
 export const ROLL_MAX_LENGTH = 20;
 export const REASON_MIN_LENGTH = 3;
 export const REASON_MAX_LENGTH = 500;
-export const ID_MAX_LENGTH = 60;
+export const ID_MAX_LENGTH = 80;
 export const SEARCH_MAX_LENGTH = 100;
 /** The server accepts 0–1000 audit rows per page. */
 export const AUDIT_LIMIT_MAX = 1000;
 
 /** Characters that never belong in a field a person reads. */
-const FORBIDDEN_TEXT = /[<>]|\p{C}/u;
+const FORBIDDEN_TEXT = /[<>]|\p{Cc}/u;
 
 export function byteLength(value: string): number {
   return new TextEncoder().encode(value).length;
@@ -114,9 +114,10 @@ export function reasonProblem(value: string): string | null {
 
 /** Any record ID the app passes in a path or body: short, visible characters. */
 export function idProblem(value: string, label: string): string | null {
+  const maxLength = label === "turf" ? 60 : ID_MAX_LENGTH;
   if (!value || !value.trim()) return `Choose a ${label}.`;
-  if (value.length > ID_MAX_LENGTH) return `That ${label} is too long.`;
-  if (/\p{C}/u.test(value)) return `That ${label} is not valid.`;
+  if (value.length > maxLength) return `That ${label} is too long.`;
+  if (!/^[A-Za-z0-9_-]+$/.test(value)) return `That ${label} is not valid.`;
   return null;
 }
 

@@ -3,7 +3,7 @@
  * Animated confetti burst + scale pulse.
  */
 
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import { Animated, View } from "react-native";
 import { colors } from "../theme";
 import { useReducedMotion } from "./motion";
@@ -17,23 +17,41 @@ type Particle = {
   size: number;
 };
 
+const PARTICLE_COLORS = [colors.primary, colors.success, colors.onPrimary];
+
+/**
+ * The burst is created during render, which must stay pure, so the randomness
+ * comes from a small fixed-seed generator (mulberry32) instead of Math.random.
+ * Every celebration draws the same pretty scatter — which also keeps the
+ * animation stable across a remount.
+ */
+function makeParticles(): Particle[] {
+  let seed = 0x9e3779b9;
+  const random = () => {
+    seed |= 0;
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  return Array.from({ length: 12 }, () => ({
+    x: new Animated.Value(0),
+    y: new Animated.Value(0),
+    rotation: new Animated.Value(0),
+    opacity: new Animated.Value(1),
+    color: PARTICLE_COLORS[Math.floor(random() * PARTICLE_COLORS.length)],
+    size: 4 + random() * 4,
+  }));
+}
+
 /**
  * Confetti celebration that bursts from center on mount.
  * Reduced motion: static success mark only.
  */
 export function SuccessCelebration({ size = 120 }: { size?: number }) {
   const reduced = useReducedMotion();
-  const scale = useRef(new Animated.Value(0)).current;
-  const particles = useRef<Particle[]>(
-    Array.from({ length: 12 }, () => ({
-      x: new Animated.Value(0),
-      y: new Animated.Value(0),
-      rotation: new Animated.Value(0),
-      opacity: new Animated.Value(1),
-      color: [colors.primary, colors.success, colors.onPrimary][Math.floor(Math.random() * 3)],
-      size: 4 + Math.random() * 4,
-    }))
-  ).current;
+  const [scale] = useState(() => new Animated.Value(0));
+  const [particles] = useState(makeParticles);
 
   useEffect(() => {
     if (reduced) {

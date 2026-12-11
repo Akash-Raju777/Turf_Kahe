@@ -6,15 +6,23 @@ import static edu.kahe.turf.HttpSupport.empty;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import java.net.URI;
 import java.util.List;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.validation.annotation.Validated;
 
 @RestController
 @RequestMapping("/api")
+@Validated
 class PublicController {
     private static final String GUEST_COOKIE = "kahe_guest";
     private static final String ONBOARDING_COOKIE = "kahe_onboarding";
@@ -43,13 +51,13 @@ class PublicController {
     }
 
     @PostMapping("/auth/login")
-    ObjectNode login(@Valid @RequestBody Requests.Login input, HttpServletRequest request,
+    ObjectNode login(@NotNull(message = "Enter the request details.") @Valid @RequestBody Requests.Login input, HttpServletRequest request,
         @RequestHeader(name = "X-Device-Label", required = false) String device) {
         return login(input, request, false, device);
     }
 
     @PostMapping("/auth/test-admin")
-    ObjectNode staffLogin(@Valid @RequestBody Requests.Login input, HttpServletRequest request,
+    ObjectNode staffLogin(@NotNull(message = "Enter the request details.") @Valid @RequestBody Requests.Login input, HttpServletRequest request,
         @RequestHeader(name = "X-Device-Label", required = false) String device) {
         return login(input, request, true, device);
     }
@@ -61,7 +69,7 @@ class PublicController {
     }
 
     @PostMapping("/auth/register")
-    ResponseEntity<ObjectNode> register(@Valid @RequestBody Requests.Register input, HttpServletRequest request) {
+    ResponseEntity<ObjectNode> register(@NotNull(message = "Enter the request details.") @Valid @RequestBody Requests.Register input, HttpServletRequest request) {
         limits.login(request.getRemoteAddr(), input.email());
         return ResponseEntity.status(201).body(store.write(() -> accounts.register(input.body())));
     }
@@ -83,7 +91,7 @@ class PublicController {
     }
 
     @PatchMapping("/auth/profile")
-    ObjectNode profile(@Valid @RequestBody Requests.ProfilePatch patch, HttpServletRequest request) {
+    ObjectNode profile(@NotNull(message = "Enter the request details.") @Valid @RequestBody Requests.ProfilePatch patch, HttpServletRequest request) {
         return http.write(request, null, user -> {
             ObjectNode body = patch.body();
             if (body.has("name")) {
@@ -141,7 +149,7 @@ class PublicController {
 
     /** Changes the password and ends every session, including the current one. */
     @PostMapping("/auth/password")
-    ResponseEntity<Void> changePassword(@Valid @RequestBody Requests.PasswordChange input, HttpServletRequest request) {
+    ResponseEntity<Void> changePassword(@NotNull(message = "Enter the request details.") @Valid @RequestBody Requests.PasswordChange input, HttpServletRequest request) {
         return store.write(() -> {
             ObjectNode user = http.read(request, null, actor -> actor);
             accounts.changePassword(user, input.body());
@@ -177,7 +185,9 @@ class PublicController {
     }
 
     @GetMapping("/turfs/{id}")
-    com.fasterxml.jackson.databind.JsonNode turf(@PathVariable String id) {
+    com.fasterxml.jackson.databind.JsonNode turf(
+        @PathVariable @NotBlank(message = "That record ID is not valid.") @Size(max = 80, message = "That record ID is not valid.")
+        @Pattern(regexp = Requests.ID, message = "That record ID is not valid.") String id) {
         ObjectNode turf = store.find("turf", id);
         return turf == null ? com.fasterxml.jackson.databind.node.NullNode.instance : turf;
     }
@@ -188,12 +198,20 @@ class PublicController {
     }
 
     @GetMapping("/turfs/{id}/slots")
-    List<ObjectNode> slots(@PathVariable String id, @RequestParam(required = false) Integer weekday) {
+    List<ObjectNode> slots(
+        @PathVariable @NotBlank(message = "That record ID is not valid.") @Size(max = 80, message = "That record ID is not valid.")
+        @Pattern(regexp = Requests.ID, message = "That record ID is not valid.") String id,
+        @RequestParam(required = false) @Min(value = 0, message = "Use weekdays 0 through 6.")
+        @Max(value = 6, message = "Use weekdays 0 through 6.") Integer weekday) {
         return schedule.slots(id, weekday);
     }
 
     @GetMapping("/turfs/{id}/booked-slot-ids")
-    List<String> taken(@PathVariable String id, @RequestParam String date) {
+    List<String> taken(
+        @PathVariable @NotBlank(message = "That record ID is not valid.") @Size(max = 80, message = "That record ID is not valid.")
+        @Pattern(regexp = Requests.ID, message = "That record ID is not valid.") String id,
+        @RequestParam @NotBlank(message = "Choose a date.") @Pattern(regexp = Requests.DATE, message = "Use YYYY-MM-DD for the date.")
+        String date) {
         Fields.date(date);
         return bookings.all().stream().filter(row -> is(row, "turfId", id) && is(row, "date", date)
             && is(row, "status", "confirmed")).map(row -> row.path("slotId").asText()).distinct().toList();
@@ -215,7 +233,9 @@ class PublicController {
     }
 
     @GetMapping("/bookings/{id}")
-    com.fasterxml.jackson.databind.JsonNode myBooking(@PathVariable String id, HttpServletRequest request) {
+    com.fasterxml.jackson.databind.JsonNode myBooking(
+        @PathVariable @NotBlank(message = "That record ID is not valid.") @Size(max = 80, message = "That record ID is not valid.")
+        @Pattern(regexp = Requests.ID, message = "That record ID is not valid.") String id, HttpServletRequest request) {
         return http.read(request, "student", user -> {
             ObjectNode booking = store.find("booking", id);
             // A missing booking and another student's booking look the same on
@@ -228,7 +248,7 @@ class PublicController {
     }
 
     @PostMapping("/bookings")
-    ResponseEntity<ObjectNode> create(@Valid @RequestBody Requests.Booking input,
+    ResponseEntity<ObjectNode> create(@NotNull(message = "Enter the request details.") @Valid @RequestBody Requests.Booking input,
         @RequestHeader(name = "Idempotency-Key", required = false) String key,
         @RequestHeader(name = "X-Turf-Rules-Agreed", required = false) String agreed, HttpServletRequest request) {
         ObjectNode booking = http.write(request, "student", student -> {
@@ -242,7 +262,9 @@ class PublicController {
     }
 
     @PostMapping("/bookings/{id}/cancel")
-    ObjectNode cancel(@PathVariable String id, HttpServletRequest request) {
+    ObjectNode cancel(
+        @PathVariable @NotBlank(message = "That record ID is not valid.") @Size(max = 80, message = "That record ID is not valid.")
+        @Pattern(regexp = Requests.ID, message = "That record ID is not valid.") String id, HttpServletRequest request) {
         return http.write(request, "student", student -> bookings.cancel(student, id, "Student cancellation", false));
     }
 
@@ -254,7 +276,9 @@ class PublicController {
     }
 
     @PostMapping("/notifications/{id}/read")
-    ResponseEntity<Void> readNotification(@PathVariable String id, HttpServletRequest request) {
+    ResponseEntity<Void> readNotification(
+        @PathVariable @NotBlank(message = "That record ID is not valid.") @Size(max = 80, message = "That record ID is not valid.")
+        @Pattern(regexp = Requests.ID, message = "That record ID is not valid.") String id, HttpServletRequest request) {
         return http.write(request, "student", user -> {
             ObjectNode notification = store.find("notification", id);
             if (notification == null || !is(notification, "userId", user.path("id").asText())) {

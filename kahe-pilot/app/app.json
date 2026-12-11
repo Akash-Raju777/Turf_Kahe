@@ -15,7 +15,7 @@
       "package": "com.karpagam.turf",
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
-        "backgroundColor": "#075B35",
+        "backgroundColor": "#033A21",
         "foregroundImage": "./assets/android-icon-foreground.png"
       },
       "predictiveBackGestureEnabled": false
@@ -30,8 +30,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#075B35",
-          "resizeMode": "contain"
+          "backgroundColor": "#033A21",
+          "resizeMode": "contain",
+          "image": "./assets/splash.png"
         }
       ],
       "expo-secure-store",

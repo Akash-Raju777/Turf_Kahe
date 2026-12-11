@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Animated, Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -131,12 +131,8 @@ function OptionSheet({
   onClose: () => void;
 }) {
   const insets = useSafeAreaInsets();
-  const progress = useRef(new Animated.Value(0)).current;
+  const [progress] = useState(() => new Animated.Value(0));
   const [query, setQuery] = useState("");
-
-  useEffect(() => {
-    if (!visible) setQuery("");
-  }, [visible]);
 
   const visibleOptions = query.trim()
     ? options.filter((option) =>
@@ -152,6 +148,9 @@ function OptionSheet({
       statusBarTranslucent
       onRequestClose={onClose}
       onShow={() => {
+        // Fires each time the sheet opens, so the search starts empty and the
+        // entrance animation restarts from the top.
+        setQuery("");
         progress.setValue(0);
         Animated.timing(progress, {
           toValue: 1,

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
+import { useBackendHealth } from "@/src/hooks/useBackendHealth";
+import { FloatingParticles } from "@/src/ui/FloatingParticles";
 import {
   BackHandler,
   Image,
@@ -32,6 +34,7 @@ import Animated, {
   useSharedValue,
   withDelay,
   withRepeat,
+  withSequence,
   withTiming,
   type SharedValue,
 } from "react-native-reanimated";
@@ -66,10 +69,10 @@ import { colors, layout, motion, radius, shadows, spacing, typography } from "@/
  * still, so the eye rests on the brand and the one action.
  */
 
-const SHEEN_SECONDS = 6200;
+const SHEEN_SECONDS = 5400;
 
 /** Side of the logo tile in the header. The opening tile lands on it. */
-const HEADER_TILE = 44;
+const HEADER_TILE = 40;
 
 const STATS: { value: string; label: string }[] = [
   { value: "3", label: "Campus turfs" },
@@ -253,9 +256,9 @@ function BallOnPitch({ width, height }: { width: number; height: number }) {
 /* -------------------------------------------------------------------------- */
 
 /**
- * The KAHE mark with "KAHE TURF" over "Karpagam Academy". One component for the
- * header and for the opening, so the opening is literally the header brand,
- * larger; it cannot drift from the header.
+ * The KAHE mark with "KAHE TURF" over "Karpagam Academy of Higher Education".
+ * One component for the header and for the opening, so the opening is literally
+ * the header brand, larger; it cannot drift from the header.
  */
 function BrandLockup({ onWidth }: { onWidth?: (width: number) => void }) {
   return (
@@ -276,8 +279,8 @@ function BrandLockup({ onWidth }: { onWidth?: (width: number) => void }) {
         <Text style={styles.wordmark} numberOfLines={1}>
           KAHE TURF
         </Text>
-        <Text style={styles.wordmarkSub} numberOfLines={1}>
-          Karpagam Academy
+        <Text style={styles.wordmarkSub} numberOfLines={2}>
+          Karpagam Academy of Higher Education
         </Text>
       </View>
     </View>
@@ -291,6 +294,7 @@ function BrandLockup({ onWidth }: { onWidth?: (width: number) => void }) {
 /**
  * Page content that rises into place when the launch clock reaches its beat.
  * One shared clock drives the film and the page, so the two can never drift.
+ * Uses smootherstep easing for premium, buttery-smooth animation.
  */
 function Rise({
   clock,
@@ -308,14 +312,94 @@ function Rise({
   children: ReactNode;
 }) {
   const animated = useAnimatedStyle(() => {
-    const e = ramp(clock.value, from, to);
+    const t = clock.value;
+    const p = (t - from) / (to - from);
+    const x = p < 0 ? 0 : p > 1 ? 1 : p;
+    // Smootherstep for extra premium feel
+    const e = x * x * x * (x * (x * 6 - 15) + 10);
     return { opacity: e, transform: [{ translateY: (1 - e) * distance }] };
   });
 
   return <Animated.View style={[style, animated]}>{children}</Animated.View>;
 }
 
-/** A pale band that crosses the button on a slow loop. */
+/** CTA button with pulsing glow and premium interactions. */
+function CTAButton({
+  reduced,
+  onPress,
+  pageReady,
+}: {
+  reduced: boolean;
+  onPress: () => void;
+  pageReady: boolean;
+}) {
+  const glow = useSharedValue(0);
+
+  useEffect(() => {
+    if (!pageReady || reduced) {
+      glow.value = 0;
+      return;
+    }
+    glow.value = withDelay(
+      800,
+      withRepeat(
+        withTiming(1, { duration: 2800, easing: Easing.bezier(0.37, 0, 0.63, 1) }),
+        -1,
+        true
+      )
+    );
+    return () => cancelAnimation(glow);
+  }, [pageReady, reduced, glow]);
+
+  const glowStyle = useAnimatedStyle(() => {
+    'worklet';
+    const g = glow.value;
+    const smoothGlow = g * g * (3 - 2 * g);
+    return {
+      opacity: smoothGlow * 0.15,
+      transform: [{ scale: 1 + smoothGlow * 0.08 }],
+    };
+  });
+
+  return (
+    <View>
+      {/* Animated glow ring */}
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          {
+            position: 'absolute',
+            left: -4,
+            right: -4,
+            top: -4,
+            bottom: -4,
+            borderRadius: radius.full,
+            backgroundColor: colors.primary,
+          },
+          glowStyle,
+        ]}
+      />
+      <PressableScale
+        accessibilityRole="button"
+        accessibilityLabel="Get Started"
+        accessibilityHint="Opens the sign in screen"
+        onPress={onPress}
+        scaleTo={motion.landingPressScale}
+        style={{ ...styles.cta, ...shadows.lg }}
+      >
+        <ButtonSheen active={!reduced && pageReady} />
+        <View style={styles.ctaInner}>
+          <Text style={styles.ctaText}>Get Started</Text>
+          <View style={styles.ctaArrow}>
+            <Ionicons name="arrow-forward" size={15} color={colors.onPrimary} />
+          </View>
+        </View>
+      </PressableScale>
+    </View>
+  );
+}
+
+/** A pale band that crosses the button on a slow loop with premium easing. */
 function ButtonSheen({ active }: { active: boolean }) {
   const sweep = useSharedValue(0);
 
@@ -325,9 +409,9 @@ function ButtonSheen({ active }: { active: boolean }) {
       return;
     }
     sweep.value = withDelay(
-      1800,
+      1600,
       withRepeat(
-        withTiming(1, { duration: SHEEN_SECONDS, easing: Easing.inOut(Easing.quad) }),
+        withTiming(1, { duration: SHEEN_SECONDS, easing: Easing.bezier(0.4, 0, 0.2, 1) }),
         -1,
         false
       )
@@ -335,26 +419,163 @@ function ButtonSheen({ active }: { active: boolean }) {
     return () => cancelAnimation(sweep);
   }, [active, sweep]);
 
-  const style = useAnimatedStyle(() => ({
-    opacity: sweep.value <= 0 || sweep.value >= 1 ? 0 : Math.sin(Math.PI * sweep.value) * 0.34,
-    transform: [{ translateX: -80 + sweep.value * 440 }, { rotate: "16deg" }],
-  }));
+  const style = useAnimatedStyle(() => {
+    'worklet';
+    const s = sweep.value;
+    // Smoother opacity curve with extended tail
+    const opacity = s <= 0 || s >= 1 ? 0 : Math.sin(Math.PI * Math.pow(s, 0.9)) * 0.38;
+    return {
+      opacity,
+      transform: [{ translateX: -100 + s * 480 }, { rotate: "18deg" }],
+    };
+  });
 
   if (!active) return null;
 
   return (
     <Animated.View pointerEvents="none" style={[styles.sheen, style]}>
       <LinearGradient
-        colors={[colors.primaryDeep, colors.primary, colors.primaryDeep]}
+        colors={[
+          colors.primaryDeep,
+          colors.primary,
+          colors.onPrimary,
+          colors.primary,
+          colors.primaryDeep,
+        ]}
+        locations={[0, 0.3, 0.5, 0.7, 1]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 0 }}
-        style={{ flex: 1, opacity: 0.16 }}
+        style={{ flex: 1, opacity: 0.2 }}
       />
     </Animated.View>
   );
 }
 
-/** The status dot: a slow breath, nothing more. */
+/** Header band with smooth fade and slide entrance. */
+function HeaderBand({
+  clock,
+  headerTop,
+  reduced,
+  backendHealthy,
+  onWidthMeasure,
+}: {
+  clock: SharedValue<number>;
+  headerTop: number;
+  reduced: boolean;
+  backendHealthy: boolean;
+  onWidthMeasure: (width: number) => void;
+}) {
+  const headerStyle = useAnimatedStyle(() => {
+    const t = clock.value;
+    const p = (t - (INTRO_BRAND_SETTLE_OUT - 100)) / 180;
+    const x = p < 0 ? 0 : p > 1 ? 1 : p;
+    const e = x * x * x * (x * (x * 6 - 15) + 10);
+    return {
+      opacity: e,
+      transform: [{ translateY: (1 - e) * -4 }],
+    };
+  });
+
+  const pillStyle = useAnimatedStyle(() => {
+    const t = clock.value;
+    const p = (t - (INTRO_BRAND_SETTLE_OUT + 40)) / 200;
+    const x = p < 0 ? 0 : p > 1 ? 1 : p;
+    const e = x * x * x * (x * (x * 6 - 15) + 10);
+    return {
+      opacity: e,
+      transform: [{ translateY: (1 - e) * 3 }, { scale: 0.95 + e * 0.05 }],
+    };
+  });
+
+  return (
+    <Animated.View style={headerStyle}>
+      <View style={[styles.header, { paddingTop: headerTop }]}>
+        <View style={styles.headerRow}>
+          <BrandLockup onWidth={onWidthMeasure} />
+          <Animated.View style={pillStyle}>
+            <View style={styles.statusPill}>
+              <StatusDot active={backendHealthy} />
+              <Text style={styles.statusText}>KAHE CAMPUS</Text>
+            </View>
+          </Animated.View>
+        </View>
+      </View>
+    </Animated.View>
+  );
+}
+
+/** Individual stat cell with staggered micro-animation and subtle glow. */
+function StatCell({
+  clock,
+  value,
+  label,
+  showDivider,
+  delay,
+}: {
+  clock: SharedValue<number>;
+  value: string;
+  label: string;
+  showDivider: boolean;
+  delay: number;
+}) {
+  const glow = useSharedValue(0);
+
+  useEffect(() => {
+    // Start glow animation after entrance
+    const timer = setTimeout(() => {
+      glow.value = withRepeat(
+        withSequence(
+          withTiming(1, { duration: 2000, easing: Easing.bezier(0.37, 0, 0.63, 1) }),
+          withTiming(0, { duration: 2000, easing: Easing.bezier(0.37, 0, 0.63, 1) })
+        ),
+        -1,
+        false
+      );
+    }, 4360 + delay + 300);
+    return () => {
+      clearTimeout(timer);
+      cancelAnimation(glow);
+    };
+  }, [delay, glow]);
+
+  const style = useAnimatedStyle(() => {
+    const t = clock.value;
+    const p = (t - (4360 + delay)) / 240;
+    const x = p < 0 ? 0 : p > 1 ? 1 : p;
+    const e = x * x * (3 - 2 * x);
+    return {
+      opacity: e,
+      transform: [{ translateY: (1 - e) * 8 }, { scale: 0.92 + e * 0.08 }],
+    };
+  });
+
+  const glowStyle = useAnimatedStyle(() => ({
+    opacity: glow.value * 0.08,
+  }));
+
+  return (
+    <Animated.View style={[styles.statCell, showDivider && styles.statDivider, style]}>
+      {/* Subtle glow overlay */}
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          StyleSheet.absoluteFill,
+          {
+            backgroundColor: colors.onPrimary,
+            borderRadius: radius.sm,
+          },
+          glowStyle,
+        ]}
+      />
+      <Text style={styles.statValue}>{value}</Text>
+      <Text style={styles.statLabel} numberOfLines={1}>
+        {label}
+      </Text>
+    </Animated.View>
+  );
+}
+
+/** The status dot: a slow, smooth breath with premium easing. */
 function StatusDot({ active }: { active: boolean }) {
   const breath = useSharedValue(0);
 
@@ -364,17 +585,23 @@ function StatusDot({ active }: { active: boolean }) {
       return;
     }
     breath.value = withRepeat(
-      withTiming(1, { duration: 2400, easing: Easing.inOut(Easing.sin) }),
+      withTiming(1, { duration: 2200, easing: Easing.bezier(0.37, 0, 0.63, 1) }),
       -1,
       true
     );
     return () => cancelAnimation(breath);
   }, [active, breath]);
 
-  const style = useAnimatedStyle(() => ({
-    opacity: 0.45 + breath.value * 0.55,
-    transform: [{ scale: 1 + breath.value * 0.12 }],
-  }));
+  const style = useAnimatedStyle(() => {
+    'worklet';
+    // Smoother breath curve
+    const b = breath.value;
+    const smoothBreath = b * b * (3 - 2 * b);
+    return {
+      opacity: 0.5 + smoothBreath * 0.5,
+      transform: [{ scale: 1 + smoothBreath * 0.14 }],
+    };
+  });
 
   return <Animated.View style={[styles.statusDot, style]} />;
 }
@@ -395,6 +622,7 @@ export default function Splash() {
   // The launch film runs once per app run, inside this page. On a later visit
   // (after logout, for example) the page is simply complete from the start.
   const [launching] = useState(() => takeColdLaunch());
+  // Start the clock ready to begin animation
   const clock = useSharedValue(launching && !reduced ? 0 : LAUNCH_END);
   const [pitchBox, setPitchBox] = useState<LaunchTarget | null>(null);
   // Width of the header lockup, measured once. The opening brand is the same
@@ -429,8 +657,10 @@ export default function Splash() {
     // One short beat, so a second layout pass cannot move the pitch under the ball.
     const timer = setTimeout(() => {
       filmStarted.current = true;
+      // Start from 0 for smooth animation
+      clock.value = 0;
       clock.value = withTiming(LAUNCH_END, { duration: LAUNCH_END, easing: Easing.linear });
-    }, 160);
+    }, 80);
     return () => clearTimeout(timer);
   }, [clock, launching, pitchBox, reduced]);
 
@@ -440,34 +670,68 @@ export default function Splash() {
     if (!launching || reduced) return;
     const retry = setTimeout(() => {
       if (!filmStarted.current) measurePitch();
-    }, 120);
+    }, 100);
     const guard = setTimeout(() => {
       if (!filmStarted.current) {
         filmStarted.current = true;
+        clock.value = 0;
         clock.value = LAUNCH_END;
       }
-    }, 1400);
+    }, 1200);
     return () => {
       clearTimeout(retry);
       clearTimeout(guard);
     };
   }, [clock, launching, measurePitch, reduced]);
 
-  // The pitch grows out of the point where the ball landed.
-  const pitchStyle = useAnimatedStyle(() => {
-    const e = ramp(clock.value, LAUNCH_PITCH_IN, LAUNCH_PITCH_FULL);
+  // The pitch grows out of the point where the ball landed with gentle spring-like ease.
+  // Shimmer effect for pitch after it settles
+  const shimmer = useSharedValue(0);
+
+  useEffect(() => {
+    if (!pageReady || reduced) return;
+    // Start shimmer after pitch is fully visible
+    const timer = setTimeout(() => {
+      shimmer.value = withTiming(1, { duration: 1400, easing: Easing.bezier(0.4, 0, 0.2, 1) });
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [pageReady, reduced, shimmer]);
+
+  const shimmerStyle = useAnimatedStyle(() => {
+    const s = shimmer.value;
     return {
-      opacity: Math.min(1, e * 1.5),
-      transform: [{ translateY: (1 - e) * 16 }],
+      opacity: s <= 0 || s >= 1 ? 0 : Math.sin(Math.PI * s) * 0.15,
+      transform: [{ translateX: -120 + s * (pitchWidth + 120) }, { rotate: "14deg" }],
+    };
+  });
+
+  const pitchStyle = useAnimatedStyle(() => {
+    const t = clock.value;
+    const p = (t - LAUNCH_PITCH_IN) / (LAUNCH_PITCH_FULL - LAUNCH_PITCH_IN);
+    const x = p < 0 ? 0 : p > 1 ? 1 : p;
+    // Smootherstep with slight overshoot for organic feel
+    const base = x * x * x * (x * (x * 6 - 15) + 10);
+    const overshoot = x > 0.95 ? Math.sin((x - 0.95) * 20) * 0.015 * (1 - x) : 0;
+    const e = Math.min(1, base + overshoot);
+    return {
+      opacity: Math.min(1, e * 1.4),
+      transform: [{ translateY: (1 - e) * 18 }, { scale: 0.96 + e * 0.04 }],
     };
   });
 
   // The rolling ball of the pitch fades in exactly where the big ball stopped.
-  const pitchBallStyle = useAnimatedStyle(() => ({
-    opacity: ramp(clock.value, LAUNCH_SWAP_START, LAUNCH_SWAP_END),
-  }));
+  const pitchBallStyle = useAnimatedStyle(() => {
+    'worklet';
+    const swap = ramp(clock.value, LAUNCH_SWAP_START, LAUNCH_SWAP_END);
+    // Apply smoothstep to match hero ball fade-out perfectly
+    const smoothSwap = swap * swap * (3 - 2 * swap);
+    return {
+      opacity: smoothSwap,
+    };
+  });
 
-  const headerTop = insets.top + spacing.lg;
+  const headerTop = insets.top + spacing.sm;
+  const { healthy: backendHealthy } = useBackendHealth(30000);
 
   // Welcome is the root of the app: back exits.
   useFocusEffect(
@@ -503,7 +767,11 @@ export default function Splash() {
   const getStarted = () => {
     if (!pageReady) return;
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
-    router.push("/(auth)/login");
+    // Use replace with a custom transition for seamless flow
+    router.push({
+      pathname: "/(auth)/login",
+      params: { transition: "fade" },
+    });
   };
 
   const openDoc = (key: keyof typeof INFO_DOCS) => {
@@ -526,7 +794,20 @@ export default function Splash() {
           colors.primaryDeep,
         ]}
         locations={[0, 0.34, 0.56, 0.8, 1]}
-        style={StyleSheet.absoluteFill}
+        style={[StyleSheet.absoluteFill, { paddingTop: insets.top }]}
+        pointerEvents="none"
+      />
+      
+      {/* Safe area overlay for status bar */}
+      <View 
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          height: insets.top,
+          backgroundColor: colors.primaryDeep,
+        }}
         pointerEvents="none"
       />
 
@@ -552,24 +833,12 @@ export default function Splash() {
           sheet. The brand sits at the left, the campus tag at the right.
           It fades in under the opening lockup, so the brand that opened the
           page becomes the brand of the page, and then the ball falls. */}
-      <Rise clock={clock} from={INTRO_BRAND_SETTLE_OUT - 100} to={INTRO_BRAND_SETTLE_OUT + 80} distance={0}>
-        <View style={[styles.header, { paddingTop: headerTop }]}>
-          <View style={styles.headerRow}>
-            <BrandLockup onWidth={setBrandWidth} />
-            <Rise clock={clock} from={INTRO_BRAND_SETTLE_OUT + 40} to={INTRO_BRAND_SETTLE_OUT + 220} distance={4}>
-              <View style={styles.statusPill}>
-                <StatusDot active={!reduced} />
-                <Text style={styles.statusText}>KAHE CAMPUS</Text>
-              </View>
-            </Rise>
-          </View>
-        </View>
-      </Rise>
+      <HeaderBand clock={clock} headerTop={headerTop} reduced={reduced} backendHealthy={backendHealthy} onWidthMeasure={setBrandWidth} />
 
       <View
         style={[
           styles.content,
-          { paddingBottom: insets.bottom + spacing.xl },
+          { paddingTop: headerTop + 44 + spacing.sm, paddingBottom: insets.bottom + spacing.xl },
         ]}
       >
         {/* ---- Turf mark ------------------------------------------------ */}
@@ -577,12 +846,58 @@ export default function Splash() {
           style={styles.stage}
           onLayout={(event) => setStageHeight(event.nativeEvent.layout.height)}
         >
+          {/* Floating particles for ambient animation */}
+          {pageReady && !reduced && (
+            <View style={StyleSheet.absoluteFill} pointerEvents="none">
+              <FloatingParticles count={8} />
+            </View>
+          )}
+          
           {/* The wrapper keeps the true layout box; the pitch grows inside it. */}
           <View ref={pitchRef} onLayout={measurePitch} style={{ width: pitchWidth, height: pitchHeight }}>
             <Animated.View style={[StyleSheet.absoluteFill, pitchStyle]}>
               <View style={{ width: pitchWidth, height: pitchHeight }}>
                 <PitchMark width={pitchWidth} height={pitchHeight} />
+                
+                {/* Shimmer overlay that sweeps across the pitch */}
+                <Animated.View
+                  pointerEvents="none"
+                  style={[
+                    {
+                      position: "absolute",
+                      top: -pitchHeight,
+                      left: 0,
+                      width: 100,
+                      height: pitchHeight * 3,
+                    },
+                    shimmerStyle,
+                  ]}
+                >
+                  <LinearGradient
+                    colors={[colors.shimmerClear, colors.onPrimary, colors.shimmerClear]}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={{ flex: 1 }}
+                  />
+                </Animated.View>
 
+                {/* Subtle ambient glow around the pitch */}
+                <Animated.View
+                  pointerEvents="none"
+                  style={[
+                    {
+                      position: "absolute",
+                      top: -4,
+                      left: -4,
+                      right: -4,
+                      bottom: -4,
+                      borderRadius: radius.xxl,
+                      backgroundColor: colors.onPrimary,
+                      opacity: 0.04,
+                    },
+                  ]}
+                />
+                
                 {/* Rim light along the top edge, so the pitch has a surface. */}
                 <View
                   pointerEvents="none"
@@ -607,81 +922,87 @@ export default function Splash() {
 
         {/* ---- Copy ------------------------------------------------------ */}
         <View style={styles.panel}>
-          <Rise clock={clock} from={4200} to={4500} distance={8} style={styles.eyebrowRow}>
+          <Rise clock={clock} from={4100} to={4360} distance={6} style={styles.eyebrowRow}>
             <View style={styles.eyebrowRule} />
             <Text style={styles.eyebrow}>KAHE SPORTS ARENA</Text>
           </Rise>
 
           <View style={styles.maskLine}>
-            <Rise clock={clock} from={4260} to={4620} distance={18}>
+            <Rise clock={clock} from={4150} to={4460} distance={14}>
               <Text accessibilityRole="header" style={styles.headline}>
                 Book your turf
               </Text>
             </Rise>
           </View>
           <View style={styles.maskLine}>
-            <Rise clock={clock} from={4340} to={4700} distance={18}>
+            <Rise clock={clock} from={4220} to={4530} distance={14}>
               <Text style={styles.headline}>in seconds.</Text>
             </Rise>
           </View>
 
-          <Rise clock={clock} from={4420} to={4780} distance={10}>
+          <Rise clock={clock} from={4290} to={4600} distance={8}>
             <Text style={styles.subtitle}>Pick a date and a slot. Free for every KAHE student.</Text>
           </Rise>
 
           {/* ---- Stat strip ---------------------------------------------- */}
-          <Rise clock={clock} from={4500} to={4860} distance={12} style={styles.stats}>
-            {STATS.map((item, index) => (
-              <View key={item.label} style={[styles.statCell, index > 0 && styles.statDivider]}>
-                <Text style={styles.statValue}>{item.value}</Text>
-                <Text style={styles.statLabel} numberOfLines={1}>
-                  {item.label}
-                </Text>
-              </View>
-            ))}
+          <Rise clock={clock} from={4360} to={4670} distance={10} style={styles.stats}>
+            {STATS.map((item, index) => {
+              const staggerDelay = index * 60;
+              return (
+                <StatCell
+                  key={item.label}
+                  clock={clock}
+                  value={item.value}
+                  label={item.label}
+                  showDivider={index > 0}
+                  delay={staggerDelay}
+                />
+              );
+            })}
           </Rise>
 
           {/* ---- Action -------------------------------------------------- */}
-          <Rise clock={clock} from={4580} to={4940} distance={12} style={styles.action}>
-            <PressableScale
-              accessibilityRole="button"
-              accessibilityLabel="Get Started"
-              accessibilityHint="Opens the sign in screen"
-              onPress={getStarted}
-              scaleTo={motion.landingPressScale}
-              style={{ ...styles.cta, ...shadows.lg }}
-            >
-              <ButtonSheen active={!reduced} />
-              <View style={styles.ctaInner}>
-                <Text style={styles.ctaText}>Get Started</Text>
-                <View style={styles.ctaArrow}>
-                  <Ionicons name="arrow-forward" size={15} color={colors.onPrimary} />
-                </View>
-              </View>
-            </PressableScale>
+          <Rise clock={clock} from={4430} to={4740} distance={10} style={styles.action}>
+            <CTAButton reduced={reduced} onPress={getStarted} pageReady={pageReady} />
           </Rise>
 
           {/* ---- Footer -------------------------------------------------- */}
-          <Rise clock={clock} from={4700} to={5100} distance={0} style={styles.footer}>
+          <Rise clock={clock} from={4530} to={4900} distance={0} style={styles.footer}>
             <View style={styles.footerRule} />
             <View style={styles.footerRow}>
               <Text style={styles.footnote}>Terms and privacy apply</Text>
               <View style={styles.footerLinks}>
-                <Pressable
-                  accessibilityRole="link"
-                  style={styles.legalLink}
-                  onPress={() => openDoc("terms")}
-                >
-                  <Text style={styles.legalLinkText}>Terms</Text>
-                </Pressable>
+                <Animated.View>
+                  <Pressable
+                    accessibilityRole="link"
+                    style={({ pressed }) => [
+                      styles.legalLink,
+                      { 
+                        opacity: pressed ? 0.6 : 1,
+                        transform: [{ scale: pressed ? 0.95 : 1 }],
+                      },
+                    ]}
+                    onPress={() => openDoc("terms")}
+                  >
+                    <Text style={styles.legalLinkText}>Terms</Text>
+                  </Pressable>
+                </Animated.View>
                 <Text style={styles.footnote}>·</Text>
-                <Pressable
-                  accessibilityRole="link"
-                  style={styles.legalLink}
-                  onPress={() => openDoc("privacy")}
-                >
-                  <Text style={styles.legalLinkText}>Privacy</Text>
-                </Pressable>
+                <Animated.View>
+                  <Pressable
+                    accessibilityRole="link"
+                    style={({ pressed }) => [
+                      styles.legalLink,
+                      { 
+                        opacity: pressed ? 0.6 : 1,
+                        transform: [{ scale: pressed ? 0.95 : 1 }],
+                      },
+                    ]}
+                    onPress={() => openDoc("privacy")}
+                  >
+                    <Text style={styles.legalLinkText}>Privacy</Text>
+                  </Pressable>
+                </Animated.View>
               </View>
             </View>
           </Rise>
@@ -757,7 +1078,8 @@ const styles = StyleSheet.create({
     height: 380,
   },
   // The app's page margin is 20 on every screen; this page keeps it too.
-  content: { flex: 1, paddingHorizontal: spacing.page, paddingTop: spacing.md },
+  content: { flex: 1, paddingHorizontal: spacing.page },
+  // Note: paddingTop is handled dynamically with insets in the component
 
   // The header band: a faint white glass over the green, one hairline, one
   // soft drop. It holds the brand and the campus tag on one 44 line.
@@ -773,14 +1095,16 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: spacing.sm,
+    gap: spacing.xs,
     height: 44,
+    minWidth: 0,
   },
   brandRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.md,
-    flexShrink: 1,
+    gap: spacing.sm,
+    flex: 1,
+    minWidth: 0,
   },
   // The tile takes the same 12 radius as every control in the app, so the
   // header reads as part of the system rather than a sticker on top of it.
@@ -794,7 +1118,7 @@ const styles = StyleSheet.create({
     ...shadows.sm,
   },
   logoMark: { width: 30, height: 29 },
-  lockup: { justifyContent: "center", flexShrink: 1 },
+  lockup: { justifyContent: "center", flex: 1, minWidth: 0, paddingVertical: 2 },
   // Title and subtitle use the app's own header pair: a 600 title over one
   // muted 13-scale line, with a light track so the caps stay open.
   wordmark: {
@@ -808,9 +1132,9 @@ const styles = StyleSheet.create({
     ...typography.bodySm,
     fontSize: 11,
     lineHeight: 14,
-    letterSpacing: 0.1,
+    letterSpacing: 0.08,
     color: colors.onPrimaryMuted,
-    marginTop: 1,
+    marginTop: 2,
   },
   // No pill, no border: the campus label sits quietly at the edge, the way the
   // other green headers in the app show a label.
@@ -931,9 +1255,9 @@ const styles = StyleSheet.create({
   },
   sheen: {
     position: "absolute",
-    top: -30,
-    bottom: -30,
-    width: 56,
+    top: -40,
+    bottom: -40,
+    width: 80,
   },
 
   footer: { marginTop: spacing.md },

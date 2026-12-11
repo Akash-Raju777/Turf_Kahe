@@ -4,6 +4,7 @@ import static edu.kahe.turf.Fields.object;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -79,9 +80,12 @@ class ValidationTask9Test {
     @Test
     void missingEmptyAndBlankFieldsAreNamedInTheAnswer() {
         // Nothing at all.
-        var empty = post("/api/auth/login", null, "{}");
+        var empty = raw("/api/auth/login", null, "{}");
         field(empty, 400, "email");
         field(empty, 400, "password");
+        // A literal JSON null is not a missing request body, so validate it explicitly too.
+        var nullBody = raw("/api/auth/login", null, "null");
+        field(nullBody, 400, "input");
         // Null values are the same as missing ones.
         var nulls = raw("/api/auth/login", null, "{\"email\":null,\"password\":null}");
         field(nulls, 400, "email");
@@ -139,7 +143,10 @@ class ValidationTask9Test {
         field(badYear, 400, "admissionYear");
         var badDuration = register(r -> r.put("programmeDurationYears", 25));
         field(badDuration, 400, "programmeDurationYears");
-        var missingDuration = register(r -> r.remove("programmeDurationYears"));
+        var missingDuration = register(r -> {
+            r.remove("programmeDurationYears");
+            return r;
+        });
         field(missingDuration, 400, "programmeDurationYears");
         var booleanYear = raw("/api/auth/register", null,
             "{\"fullName\":\"Riya Kumar\",\"email\":\"riya@kahedu.edu.in\",\"password\":\"Testing-2026\","
@@ -147,7 +154,11 @@ class ValidationTask9Test {
                 + "\"programmeDurationYears\":\"four\",\"admissionYear\":2025}");
         field(booleanYear, 400, "programmeDurationYears");
         // A valid registration is untouched by all of the above.
-        assertThat(register(r -> { })).getStatusCode().value()).isEqualTo(201);
+        var validRegistration = post("/api/auth/register", null,
+            object("fullName", "Riya Kumar", "email", "riya@kahedu.edu.in", "password", "Testing-2026",
+                "rollNumber", "25CS999", "departmentId", "cse", "programmeId", "be-cse",
+                "programmeDurationYears", 4, "admissionYear", 2025));
+        assertThat(validRegistration.getStatusCode().value()).isEqualTo(201);
     }
 
     @Test
@@ -202,6 +213,8 @@ class ValidationTask9Test {
         field(get("/api/admin/students?blocked=yes", admin), 400, "blocked");
         field(get("/api/admin/students?needsVerification=perhaps", admin), 400, "needsVerification");
         field(get("/api/admin/students?search=" + "x".repeat(300), admin), 400, "search");
+        field(get("/api/admin/bookings?unexpected=true", admin), 400, "unexpected");
+        field(get("/api/admin/bookings?turfId=../admin", admin), 400, "turfId");
         field(get("/api/turfs/turf-1/slots?weekday=9", admin), 400, "weekday");
         // A booking the staff creates names its own fields.
         field(call(HttpMethod.POST, "/api/admin/bookings", admin,
@@ -235,12 +248,12 @@ class ValidationTask9Test {
             "slotId", "slot-turf-1-" + weekday + "-1");
     }
 
-    private JsonNode register(java.util.function.UnaryOperator<ObjectNode> change) {
+    private ResponseEntity<JsonNode> register(java.util.function.UnaryOperator<ObjectNode> change) {
         ObjectNode body = object("fullName", "Riya Kumar", "email", "riya@kahedu.edu.in",
             "password", "Testing-2026", "rollNumber", "25CS999", "departmentId", "cse",
             "programmeId", "be-cse", "programmeDurationYears", 4, "admissionYear", 2025);
         change.apply(body);
-        return post("/api/auth/register", null, body).getBody();
+        return post("/api/auth/register", null, body);
     }
 
     private ResponseEntity<JsonNode> booking(String token, ObjectNode body) {

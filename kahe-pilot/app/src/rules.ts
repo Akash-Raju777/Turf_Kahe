@@ -21,9 +21,6 @@ import {
   kolkataWeekday,
   todayKolkata,
   todayKolkataAt,
-  timeToMinutes,
-  isKolkataToday,
-  isKolkataFuture,
   now,
 } from "./utils/date";
 import { DEFAULT_SETTINGS } from "./config";

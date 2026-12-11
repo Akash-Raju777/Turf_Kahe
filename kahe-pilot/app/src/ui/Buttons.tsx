@@ -1,6 +1,14 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { ActivityIndicator, Animated, Pressable, StyleProp, Text, View, ViewStyle } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import Reanimated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withSpring,
+  withTiming,
+} from "react-native-reanimated";
 import { colors, layout, motion, radius, spacing, typography } from "../theme";
 import { usePressScale } from "./motion";
 import type { IoniconName } from "./format";
@@ -210,6 +218,35 @@ export function IconButton({
   };
   const palette = tones[tone];
   const { scale, onPressIn, onPressOut } = usePressScale(motion.pressScale);
+  const badgeBounce = useSharedValue(1);
+
+  useEffect(() => {
+    if (badge) {
+      // Bounce animation when badge appears
+      badgeBounce.value = 0;
+      badgeBounce.value = withSequence(
+        withSpring(1.3, { damping: 8, stiffness: 200 }),
+        withSpring(1, { damping: 10, stiffness: 180 })
+      );
+      // Then subtle pulse
+      setTimeout(() => {
+        badgeBounce.value = withRepeat(
+          withSequence(
+            withTiming(1.08, { duration: 800 }),
+            withTiming(1, { duration: 800 })
+          ),
+          -1,
+          true
+        );
+      }, 400);
+    } else {
+      badgeBounce.value = 1;
+    }
+  }, [badge, badgeBounce]);
+
+  const badgeStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: badgeBounce.value }],
+  }));
 
   return (
     <AnimatedPressable
@@ -239,18 +276,21 @@ export function IconButton({
     >
       <Ionicons name={name} size={size} color={disabled ? colors.onSurfaceDisabled : palette.icon} />
       {badge ? (
-        <View
-          style={{
-            position: "absolute",
-            top: 10,
-            right: 11,
-            width: 8,
-            height: 8,
-            borderRadius: 4,
-            backgroundColor: colors.primary,
-            borderWidth: 1.5,
-            borderColor: colors.surface,
-          }}
+        <Reanimated.View
+          style={[
+            {
+              position: "absolute",
+              top: 10,
+              right: 11,
+              width: 8,
+              height: 8,
+              borderRadius: 4,
+              backgroundColor: colors.primary,
+              borderWidth: 1.5,
+              borderColor: colors.surface,
+            },
+            badgeStyle,
+          ]}
         />
       ) : null}
     </AnimatedPressable>

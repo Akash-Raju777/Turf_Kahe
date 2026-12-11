@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Animated, Easing, StyleSheet, View, type ImageSourcePropType } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { colors } from "../../theme";
@@ -67,11 +67,11 @@ export function AuthBackdrop({
   children?: ReactNode;
 }) {
   const reduced = useReducedMotion();
-  const zoom = useRef(new Animated.Value(0)).current;
-  const blobA = useRef(new Animated.Value(0)).current;
-  const blobB = useRef(new Animated.Value(0)).current;
-  const sweep = useRef(new Animated.Value(0)).current;
-  const veil = useRef(new Animated.Value(0)).current;
+  const [zoom] = useState(() => new Animated.Value(0));
+  const [blobA] = useState(() => new Animated.Value(0));
+  const [blobB] = useState(() => new Animated.Value(0));
+  const [sweep] = useState(() => new Animated.Value(0));
+  const [veil] = useState(() => new Animated.Value(0));
 
   const photo = variant === "photo" && !!image;
 

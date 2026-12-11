@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import { Animated, Easing, Image, Text, View } from "react-native";
 import { colors, spacing, typography } from "../../theme";
 import { useReducedMotion } from "../motion";
@@ -17,8 +17,8 @@ export function KaheLoader({
   compact?: boolean;
 }) {
   const reduced = useReducedMotion();
-  const breathe = useRef(new Animated.Value(0)).current;
-  const travel = useRef(new Animated.Value(0)).current;
+  const [breathe] = useState(() => new Animated.Value(0));
+  const [travel] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     if (reduced) return;

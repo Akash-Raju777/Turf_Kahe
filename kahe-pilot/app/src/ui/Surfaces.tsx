@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Animated, Easing, Pressable, StyleProp, Text, View, ViewStyle } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { BookingStatus } from "../types";
@@ -319,7 +319,7 @@ export function MenuRow({
   const danger = tone === "danger";
   const accent = editable ? colors.editable : danger ? colors.error : colors.primary;
   const { scale, onPressIn, onPressOut } = usePressScale(0.985);
-  const chevron = useRef(new Animated.Value(0)).current;
+  const [chevron] = useState(() => new Animated.Value(0));
 
   const nudge = (to: number) => {
     Animated.timing(chevron, { toValue: to, duration: motion.fast, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
@@ -517,8 +517,8 @@ export function Checkbox({
   accessibilityLabel?: string;
 }) {
   const { scale, onPressIn, onPressOut } = usePressScale(0.97);
-  const tick = useRef(new Animated.Value(checked ? 1 : 0)).current;
-  const box = useRef(new Animated.Value(checked ? 1 : 0)).current;
+  const [tick] = useState(() => new Animated.Value(checked ? 1 : 0));
+  const [box] = useState(() => new Animated.Value(checked ? 1 : 0));
 
   useEffect(() => {
     const useNative = true;

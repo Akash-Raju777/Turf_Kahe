@@ -1,6 +1,7 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Animated, Pressable, SectionList, Text, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
+import Reanimated, { useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from "react-native-reanimated";
 import { Ionicons } from "@expo/vector-icons";
 import { getApi } from "@/src/services/api";
 import { useSession } from "@/src/auth/session";
@@ -22,6 +23,7 @@ import {
   timeAgo,
   usePressScale,
   usePullToRefresh,
+  useReducedMotion,
 } from "@/src/ui";
 
 type Tone = "success" | "danger" | "warning" | "info" | "mint";
@@ -87,6 +89,29 @@ function NotificationRow({
 }) {
   const { scale, onPressIn, onPressOut } = usePressScale(motion.pressScaleSoft);
   const tone = TONE_COLORS[toneFor(item.type)];
+  const reduced = useReducedMotion();
+  const pulse = useSharedValue(0);
+
+  useEffect(() => {
+    if (!item.read && !reduced) {
+      pulse.value = withRepeat(
+        withSequence(
+          withTiming(1, { duration: 1400 }),
+          withTiming(0, { duration: 1400 })
+        ),
+        -1,
+        false
+      );
+    }
+    return () => {
+      pulse.value = 0;
+    };
+  }, [item.read, reduced, pulse]);
+
+  const pulseStyle = useAnimatedStyle(() => ({
+    opacity: 0.6 + pulse.value * 0.4,
+    transform: [{ scale: 1 + pulse.value * 0.15 }],
+  }));
 
   return (
     <AnimatedPressable
@@ -147,8 +172,8 @@ function NotificationRow({
             {item.title}
           </Text>
           {!item.read ? (
-            <View
-              style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.primary }}
+            <Reanimated.View
+              style={[{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.primary }, pulseStyle]}
             />
           ) : (
             <Ionicons name="chevron-forward" size={15} color={colors.onSurfaceDisabled} />

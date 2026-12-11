@@ -81,9 +81,12 @@ export function LaunchFilm({ clock, target, heroSize, pitchBallSize, screenWidth
   });
 
   const ballStyle = useAnimatedStyle(() => {
+    'worklet';
     const t = clock.value;
     const appear = ramp(t, LAUNCH_APPEAR, LAUNCH_APPEAR + 320);
-    const head = 0.44 + 0.06 * easeOutCubic(appear);
+    // Smoother entrance with better easing
+    const smoothAppear = appear * appear * (3 - 2 * appear);
+    const head = 0.44 + 0.06 * easeOutCubic(smoothAppear);
     const spread = easeOutCubic(ramp(t, LAUNCH_LAND - 40, LAUNCH_LAND + 420));
     const shrink = easeOutCubic(ramp(t, LAUNCH_SHRINK_START, LAUNCH_SHRINK_END));
     const finalScale = pitchBallSize / heroSize;
@@ -94,12 +97,17 @@ export function LaunchFilm({ clock, target, heroSize, pitchBallSize, screenWidth
       (heightAt(t + 8, dropHeight, hop1, hop2, hop3) - heightAt(t - 8, dropHeight, hop1, hop2, hop3)) / 16;
     const near = 1 - Math.min(1, h / (heroSize * 0.2));
     const speed = Math.min(1, Math.abs(v) / 0.9);
+    // Reduced squash for cleaner look
     const squash = near * speed * (1 - shrink);
-    const sy = 1 - squash * 0.16;
-    const sx = 1 + squash * 0.12;
+    const sy = 1 - squash * 0.13;
+    const sx = 1 + squash * 0.09;
+
+    // Smoother swap transition to avoid flicker
+    const swap = ramp(t, LAUNCH_SWAP_START, LAUNCH_SWAP_END);
+    const smoothSwap = swap * swap * (3 - 2 * swap);
 
     return {
-      opacity: appear * (1 - ramp(t, LAUNCH_SWAP_START, LAUNCH_SWAP_END)),
+      opacity: smoothAppear * (1 - smoothSwap),
       transform: [
         { translateY: (heroSize * (1 - size * sy)) / 2 - h },
         { scaleX: size * sx },
@@ -124,13 +132,16 @@ export function LaunchFilm({ clock, target, heroSize, pitchBallSize, screenWidth
   }));
 
   const shadowStyle = useAnimatedStyle(() => {
+    'worklet';
     const t = clock.value;
     const h = heightAt(t, dropHeight, hop1, hop2, hop3);
     const spread = easeOutCubic(ramp(t, LAUNCH_LAND - 40, LAUNCH_LAND + 420));
     const above = Math.min(1, h / dropHeight);
+    // Smoother shadow with better opacity curve
+    const smoothSpread = spread * spread * (3 - 2 * spread);
     return {
-      opacity: (0.18 + 0.16 * spread) * (1 - above * 0.7) * (1 - ramp(t, LAUNCH_SHRINK_START, LAUNCH_SHRINK_END)),
-      transform: [{ scaleX: (0.55 + 0.45 * spread) * (1 - above * 0.25) }],
+      opacity: (0.16 + 0.14 * smoothSpread) * (1 - above * 0.65) * (1 - ramp(t, LAUNCH_SHRINK_START, LAUNCH_SHRINK_END)),
+      transform: [{ scaleX: (0.58 + 0.42 * smoothSpread) * (1 - above * 0.22) }],
     };
   });
 

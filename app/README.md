@@ -73,7 +73,7 @@ for status, report and remaining work.
 
 ## Commands
 
-Run from `D:\Tuff-main\Tuff-main\app`:
+Run from `D:\Turf\app`:
 
 ```powershell
 npm run typecheck   # tsc --noEmit
@@ -82,6 +82,20 @@ npm start           # Expo dev server (Expo Go or a development build)
 npm run android     # start + open on Android
 npm run ios         # start + open on the iOS simulator (macOS only)
 ```
+
+For local development, run `npm start` and open the QR code in Expo Go. To create an
+installable Android APK with Expo's cloud build service, sign in to an Expo account and run:
+
+```powershell
+$env:EAS_NO_VCS = "1"
+npx eas-cli@latest init
+npx eas-cli@latest build --platform android --profile preview
+```
+
+The `preview` profile in `eas.json` uses internal distribution and APK output. The first EAS
+build must link this app to an Expo project; `eas init` does that and EAS will guide Android
+signing. `EAS_NO_VCS=1` lets EAS upload this project without initializing Git, as required by
+the workspace rules.
 
 `npm run web` exists in `package.json`, but `app.json` lists only `ios` and `android` under
 `platforms`, so Expo refuses to start a web target. Web is not a supported target; it was used
@@ -92,8 +106,10 @@ once, temporarily, to inspect the opener layout and then reverted.
 | Package | Version | Why it is here |
 |---|---|---|
 | `expo` | ~58.1.0 | SDK 58 runtime and modules |
-| `react-native` | 0.88.1 | Native runtime |
-| `expo-router` | ~58.0.33 | File-based routing and typed links |
+| `react-native` | 0.88.2 | Native runtime |
+| `expo-router` | ~58.0.35 | File-based routing and typed links |
+| `expo-font` | SDK-matched | Font loading and icon font support required by Expo Router/vector icons |
+| `expo-linking` | SDK-matched | Deep-link integration required by Expo Router |
 | `react-native-safe-area-context` | ~5.11.1 | Insets for notches and gesture bars |
 | `react-native-svg` | 15.16.0 | SVG rendering for gradients and animations |
 | `@expo/vector-icons` | 15.0.3 | Ionicons used across the UI |

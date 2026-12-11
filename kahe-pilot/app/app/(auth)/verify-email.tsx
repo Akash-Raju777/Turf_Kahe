@@ -187,8 +187,8 @@ export default function VerifyEmail() {
 /** Envelope with a soft pulse ring and a slow float. */
 function EnvelopeMark() {
   const reduced = useReducedMotion();
-  const ring = useRef(new Animated.Value(0)).current;
-  const float = useRef(new Animated.Value(0)).current;
+  const [ring] = useState(() => new Animated.Value(0));
+  const [float] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     if (reduced) return;

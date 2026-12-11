@@ -9,8 +9,8 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
-import Reanimated, { interpolateColor, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
-import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
+import Reanimated, { Easing, interpolateColor, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from "react-native-reanimated";
+import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { getApi } from "@/src/services/api";
 import { Turf } from "@/src/types";
@@ -24,6 +24,7 @@ import {
   Banner,
   Bullet,
   Card,
+  PressableScale,
   REANIMATED_EASE_OUT,
   ErrorState,
   FadeSlideIn,
@@ -107,16 +108,21 @@ export default function TurfDetails() {
   }, [id]);
 
   // The skeleton shows for the first load (or a new id) only — a pull-to-
-  // refresh calls `load` directly and never flips `loading`.
-  useEffect(() => {
-    if (!id) {
-      setError("Choose a turf before viewing its details.");
-      setLoading(false);
-      return;
-    }
+  // refresh calls `load` directly and never flips `loading`. The reset runs
+  // during render (not in an effect) so the first paint with a new id already
+  // shows the skeleton.
+  const [prevId, setPrevId] = useState(id);
+  if (id !== prevId) {
+    setPrevId(id);
     setLoading(true);
-    void load();
-  }, [id, load]);
+  }
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!id) return;
+      void load();
+    }, [id, load])
+  );
 
   useEffect(() => () => {
     activeRef.current = false;
@@ -132,6 +138,24 @@ export default function TurfDetails() {
     (state.status === "authenticated" && state.session.user.role === "admin")
   ) {
     return <Redirect href="/(auth)/login" />;
+  }
+
+  // A details page without its id can never load anything; the guard is
+  // derived at render instead of being written from the load effect.
+  if (!id) {
+    return (
+      <AnimatedScreen
+        header={<AppBar title="Turf Details" onBack={goBack} />}
+        refreshControl={refreshControl}
+      >
+        <ErrorState
+          title="Turf unavailable"
+          message="Choose a turf before viewing its details."
+          onRetry={goBack}
+          retryLabel="Go back"
+        />
+      </AnimatedScreen>
+    );
   }
 
   if (loading) {

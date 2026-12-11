@@ -123,7 +123,7 @@ export default function AdminSettings() {
       await getApi().logout();
       await refreshSession();
       setLogoutOpen(false);
-      router.replace("/(auth)/login");
+      router.replace("/(auth)/splash");
     } catch (e) {
       setLogoutOpen(false);
       setError(e instanceof Error ? e.message : "Could not log out.");

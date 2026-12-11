@@ -69,6 +69,9 @@ export type EmailVerificationCheck = {
 };
 
 export interface Api {
+  // Health
+  checkHealth(): Promise<{ healthy: boolean; message?: string }>;
+  
   // Auth
   loginWithGoogle(): Promise<LoginResult>;
   loginWithEmail(email: string, password: string): Promise<LoginResult>;

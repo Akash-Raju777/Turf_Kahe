@@ -7,7 +7,7 @@ import { getApi } from "@/src/services/api";
 import { useSession } from "@/src/auth/session";
 import { INFO_DOCS } from "@/src/content";
 import { semesterLabel, yearLabel } from "@/src/academic/standing";
-import { colors, radius, spacing, typography, shadows } from "@/src/theme";
+import { colors, radius, spacing, typography, shadows, motion } from "@/src/theme";
 import {
   AppBar,
   AppButton,
@@ -19,6 +19,7 @@ import {
   FadeSlideIn,
   InfoSheet,
   Pill,
+  PressableScale,
   Screen,
   usePullToRefresh,
 } from "@/src/ui";
@@ -263,25 +264,25 @@ export default function Profile() {
 
         {/* Logout */}
         <FadeSlideIn delay={220} offset={10}>
-          <Pressable
+          <PressableScale
             onPress={() => setLogoutOpen(true)}
-            style={({ pressed }) => ({
+            scaleTo={motion.pressScaleSoft}
+            style={{
               flexDirection: "row",
               alignItems: "center",
               justifyContent: "center",
               gap: spacing.sm,
               paddingVertical: spacing.lg,
               borderRadius: radius.lg,
-              backgroundColor: pressed ? colors.errorSoft : colors.surface,
+              backgroundColor: colors.surface,
               borderWidth: 1,
               borderColor: colors.outlineVariant,
               ...shadows.sm,
-              transform: [{ scale: pressed ? 0.98 : 1 }],
-            })}
+            }}
           >
             <Ionicons name="log-out-outline" size={18} color={colors.error} />
             <Text style={[typography.labelLg, { color: colors.error }]}>Logout</Text>
-          </Pressable>
+          </PressableScale>
         </FadeSlideIn>
 
         {/* Footer */}
@@ -397,25 +398,25 @@ function ActionTile({
   }
 
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => ({
+      scaleTo={motion.pressScaleSoft}
+      style={{
         flexDirection: "row",
         alignItems: "center",
         gap: spacing.md,
         paddingVertical: spacing.md,
         paddingHorizontal: spacing.lg,
         borderRadius: radius.lg,
-        backgroundColor: pressed ? colors.surfaceContainerLow : colors.surface,
+        backgroundColor: colors.surface,
         borderWidth: 1,
         borderColor: colors.outlineVariant,
         ...shadows.sm,
-        transform: [{ scale: pressed ? 0.98 : 1 }],
-      })}
+      }}
     >
       {content}
-    </Pressable>
+    </PressableScale>
   );
 }

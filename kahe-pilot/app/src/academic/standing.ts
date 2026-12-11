@@ -55,10 +55,6 @@ function compareParts(a: DateParts, b: DateParts): number {
   return a.day - b.day;
 }
 
-function lastDayOfMonth(year: number, month: number): number {
-  return new Date(Date.UTC(year, month, 0)).getUTCDate();
-}
-
 function isoDate(parts: DateParts): string {
   return `${parts.year}-${String(parts.month).padStart(2, "0")}-${String(parts.day).padStart(2, "0")}`;
 }

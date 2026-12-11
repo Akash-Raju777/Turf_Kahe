@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import { Animated, Easing, Text, View } from "react-native";
 import { colors, motion, spacing, typography } from "../../theme";
 import { useReducedMotion } from "../motion";
@@ -19,7 +19,7 @@ export function Stepper({
   caption: string;
 }) {
   const reduced = useReducedMotion();
-  const progress = useRef(new Animated.Value(step / total)).current;
+  const [progress] = useState(() => new Animated.Value(step / total));
 
   useEffect(() => {
     if (reduced) {

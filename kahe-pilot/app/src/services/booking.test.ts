@@ -199,6 +199,9 @@ describe("Guest access", () => {
 
 describe("Storage resilience", () => {
   it("treats an unreadable session value as signed out instead of crashing", async () => {
+    // The AsyncStorage module is mocked by run-tests.ts before the tests load,
+    // so it must be read through require() to reach the mocked instance.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const AsyncStorage = require("@react-native-async-storage/async-storage").default as {
       setItem: (key: string, value: string) => Promise<void>;
       removeItem: (key: string) => Promise<void>;

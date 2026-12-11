@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Image, Text, View } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { getApi } from "@/src/services/api";
 import { DEFAULT_SETTINGS } from "@/src/config";
@@ -57,10 +57,23 @@ export default function AdminBookingDetails() {
   const [slotsLoading, setSlotsLoading] = useState(false);
   const turf = turfs.find((item) => item.id === turfId);
 
+  // Slot options reload whenever the edited turf or date changes. The loading
+  // flag is adjusted during render (not in the effect below) so the picker is
+  // already in its loading state on the first paint with the new parameters.
+  const slotsKey =
+    editing && booking && turf && date && isTurfOpen(turf, kolkataWeekday(date))
+      ? `${turf.id}|${date}`
+      : "";
+  const [prevSlotsKey, setPrevSlotsKey] = useState(slotsKey);
+  if (slotsKey !== prevSlotsKey) {
+    setPrevSlotsKey(slotsKey);
+    setSlotsLoading(slotsKey !== "");
+  }
+
   const load = useCallback(async () => {
     try {
-      setError("");
       const all = await getApi().getAllBookings();
+      setError("");
       const found = all.find((item) => item.id === id) ?? null;
       setBooking(found);
     } catch (e) {
@@ -70,9 +83,11 @@ export default function AdminBookingDetails() {
     }
   }, [id]);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load])
+  );
 
   const startEdit = async () => {
     if (!booking) return;
@@ -100,7 +115,6 @@ export default function AdminBookingDetails() {
     const weekday = kolkataWeekday(date);
     if (!isTurfOpen(turf, weekday)) return;
     let current = true;
-    setSlotsLoading(true);
     const api = getApi();
     void Promise.all([
       api.getSlotsForTurfWeekday(turf.id, weekday),

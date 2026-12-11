@@ -6,15 +6,23 @@ import static edu.kahe.turf.HttpSupport.empty;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.validation.annotation.Validated;
 
 @RestController
 @RequestMapping("/api/admin")
+@Validated
 class AdminController {
     private final Store store;
     private final Schedule schedule;
@@ -36,17 +44,20 @@ class AdminController {
     }
 
     @PostMapping("/turfs")
-    ResponseEntity<ObjectNode> createTurf(@Valid @RequestBody Requests.Turf input, HttpServletRequest request) {
+    ResponseEntity<ObjectNode> createTurf(@NotNull(message = "Enter the request details.") @Valid @RequestBody Requests.Turf input, HttpServletRequest request) {
         return created(http.write(request, "admin", actor -> schedule.saveTurf(actor, null, input.body())));
     }
 
     @PatchMapping("/turfs/{id}")
-    ObjectNode updateTurf(@PathVariable String id, @Valid @RequestBody Requests.Turf input, HttpServletRequest request) {
+    ObjectNode updateTurf(@PathVariable @NotBlank(message = "That record ID is not valid.") @Size(max = 80, message = "That record ID is not valid.")
+        @Pattern(regexp = Requests.ID, message = "That record ID is not valid.") String id,
+        @NotNull(message = "Enter the request details.") @Valid @RequestBody Requests.Turf input, HttpServletRequest request) {
         return http.write(request, "admin", actor -> schedule.saveTurf(actor, id, input.body()));
     }
 
     @DeleteMapping("/turfs/{id}")
-    ResponseEntity<Void> deleteTurf(@PathVariable String id, HttpServletRequest request) {
+    ResponseEntity<Void> deleteTurf(@PathVariable @NotBlank(message = "That record ID is not valid.") @Size(max = 80, message = "That record ID is not valid.")
+        @Pattern(regexp = Requests.ID, message = "That record ID is not valid.") String id, HttpServletRequest request) {
         return http.write(request, "admin", actor -> {
             schedule.deleteTurf(actor, id);
             return empty();
@@ -54,22 +65,27 @@ class AdminController {
     }
 
     @PutMapping("/turfs/{id}/enabled")
-    ObjectNode enableTurf(@PathVariable String id, @Valid @RequestBody Requests.Enabled input, HttpServletRequest request) {
+    ObjectNode enableTurf(@PathVariable @NotBlank(message = "That record ID is not valid.") @Size(max = 80, message = "That record ID is not valid.")
+        @Pattern(regexp = Requests.ID, message = "That record ID is not valid.") String id,
+        @NotNull(message = "Enter the request details.") @Valid @RequestBody Requests.Enabled input, HttpServletRequest request) {
         return http.write(request, "admin", actor -> schedule.saveTurf(actor, id, input.body()));
     }
 
     @PostMapping("/slots")
-    ResponseEntity<ObjectNode> createSlot(@Valid @RequestBody Requests.Slot input, HttpServletRequest request) {
+    ResponseEntity<ObjectNode> createSlot(@NotNull(message = "Enter the request details.") @Valid @RequestBody Requests.Slot input, HttpServletRequest request) {
         return created(http.write(request, "admin", actor -> schedule.saveSlot(actor, null, input.body())));
     }
 
     @PatchMapping("/slots/{id}")
-    ObjectNode updateSlot(@PathVariable String id, @Valid @RequestBody Requests.Slot input, HttpServletRequest request) {
+    ObjectNode updateSlot(@PathVariable @NotBlank(message = "That record ID is not valid.") @Size(max = 80, message = "That record ID is not valid.")
+        @Pattern(regexp = Requests.ID, message = "That record ID is not valid.") String id,
+        @NotNull(message = "Enter the request details.") @Valid @RequestBody Requests.Slot input, HttpServletRequest request) {
         return http.write(request, "admin", actor -> schedule.saveSlot(actor, id, input.body()));
     }
 
     @DeleteMapping("/slots/{id}")
-    ResponseEntity<Void> deleteSlot(@PathVariable String id, HttpServletRequest request) {
+    ResponseEntity<Void> deleteSlot(@PathVariable @NotBlank(message = "That record ID is not valid.") @Size(max = 80, message = "That record ID is not valid.")
+        @Pattern(regexp = Requests.ID, message = "That record ID is not valid.") String id, HttpServletRequest request) {
         return http.write(request, "admin", actor -> {
             schedule.deleteSlot(actor, id);
             return empty();
@@ -78,6 +94,7 @@ class AdminController {
 
     @GetMapping("/bookings")
     List<ObjectNode> allBookings(@RequestParam Map<String, String> filters, HttpServletRequest request) {
+        rejectUnknown(filters, Set.of("date", "turfId", "studentId", "status", "search"));
         validateBookingFilters(filters);
         return http.read(request, "admin", actor -> bookings.all().stream()
             .filter(row -> matches(row, filters, "date", "turfId", "studentId", "status"))
@@ -86,7 +103,7 @@ class AdminController {
     }
 
     @PostMapping("/bookings")
-    ResponseEntity<ObjectNode> createBooking(@Valid @RequestBody Requests.AdminBooking input,
+    ResponseEntity<ObjectNode> createBooking(@NotNull(message = "Enter the request details.") @Valid @RequestBody Requests.AdminBooking input,
         @RequestHeader(name = "Idempotency-Key", required = false) String key, HttpServletRequest request) {
         return created(http.write(request, "admin", actor -> {
             limits.book(request.getRemoteAddr(), actor.path("id").asText());
@@ -96,12 +113,16 @@ class AdminController {
     }
 
     @PostMapping("/bookings/{id}/cancel")
-    ObjectNode cancel(@PathVariable String id, @Valid @RequestBody Requests.Reason input, HttpServletRequest request) {
+    ObjectNode cancel(@PathVariable @NotBlank(message = "That record ID is not valid.") @Size(max = 80, message = "That record ID is not valid.")
+        @Pattern(regexp = Requests.ID, message = "That record ID is not valid.") String id,
+        @NotNull(message = "Enter the request details.") @Valid @RequestBody Requests.Reason input, HttpServletRequest request) {
         return http.write(request, "admin", actor -> bookings.cancel(actor, id, input.reason(), true));
     }
 
     @PostMapping("/bookings/{id}/move")
-    ObjectNode move(@PathVariable String id, @Valid @RequestBody Requests.Move input, HttpServletRequest request) {
+    ObjectNode move(@PathVariable @NotBlank(message = "That record ID is not valid.") @Size(max = 80, message = "That record ID is not valid.")
+        @Pattern(regexp = Requests.ID, message = "That record ID is not valid.") String id,
+        @NotNull(message = "Enter the request details.") @Valid @RequestBody Requests.Move input, HttpServletRequest request) {
         return http.write(request, "admin", actor -> bookings.move(actor, id, input.body()));
     }
 
@@ -111,12 +132,13 @@ class AdminController {
     }
 
     @PostMapping("/blocks")
-    ResponseEntity<ObjectNode> block(@Valid @RequestBody Requests.Block input, HttpServletRequest request) {
+    ResponseEntity<ObjectNode> block(@NotNull(message = "Enter the request details.") @Valid @RequestBody Requests.Block input, HttpServletRequest request) {
         return created(http.write(request, "admin", actor -> bookings.block(actor, input.body())));
     }
 
     @DeleteMapping("/blocks/{id}")
-    ResponseEntity<Void> unblock(@PathVariable String id, HttpServletRequest request) {
+    ResponseEntity<Void> unblock(@PathVariable @NotBlank(message = "That record ID is not valid.") @Size(max = 80, message = "That record ID is not valid.")
+        @Pattern(regexp = Requests.ID, message = "That record ID is not valid.") String id, HttpServletRequest request) {
         return http.write(request, "admin", actor -> {
             ObjectNode block = schedule.requiredRecord("block", id);
             store.remove("block", id);
@@ -131,12 +153,15 @@ class AdminController {
     }
 
     @PutMapping("/settings/{key}")
-    ObjectNode updateSetting(@PathVariable String key, @Valid @RequestBody Requests.Setting input, HttpServletRequest request) {
+    ObjectNode updateSetting(@PathVariable @NotBlank(message = "That setting key is not valid.") @Size(max = 60, message = "That setting key is not valid.")
+        @Pattern(regexp = "^[A-Za-z][A-Za-z0-9_]{0,59}$", message = "That setting key is not valid.") String key,
+        @NotNull(message = "Enter the request details.") @Valid @RequestBody Requests.Setting input, HttpServletRequest request) {
         return http.write(request, "admin", actor -> schedule.updateSetting(actor, key, input.body()));
     }
 
     @GetMapping("/students")
     List<ObjectNode> students(@RequestParam Map<String, String> filters, HttpServletRequest request) {
+        rejectUnknown(filters, Set.of("departmentId", "search", "blocked", "needsVerification"));
         validateStudentFilters(filters);
         return http.read(request, "admin", actor -> store.list("user").stream().filter(row -> is(row, "role", "student"))
             .filter(row -> matches(row, filters, "departmentId"))
@@ -147,10 +172,12 @@ class AdminController {
     }
 
     @PostMapping("/students/{id}/block")
-    ObjectNode blockStudent(@PathVariable String id, @Valid @RequestBody Requests.StudentBlock input, HttpServletRequest request) {
+    ObjectNode blockStudent(@PathVariable @NotBlank(message = "That record ID is not valid.") @Size(max = 80, message = "That record ID is not valid.")
+        @Pattern(regexp = Requests.ID, message = "That record ID is not valid.") String id,
+        @NotNull(message = "Enter the request details.") @Valid @RequestBody Requests.StudentBlock input, HttpServletRequest request) {
         return http.write(request, "admin", actor -> {
             String reason = input.reason();
-            String end = input.until() == null ? null : date(input.until()).toString();
+            String end = input.until() == null ? null : date(input.until(), "until").toString();
             ObjectNode before = student(id);
             ObjectNode after = before.deepCopy().put("blocked", true).put("blockReason", reason).put("accountStatus", "blocked");
             if (end == null) after.remove("blockUntil");
@@ -164,7 +191,8 @@ class AdminController {
     }
 
     @PostMapping("/students/{id}/unblock")
-    ObjectNode unblockStudent(@PathVariable String id, HttpServletRequest request) {
+    ObjectNode unblockStudent(@PathVariable @NotBlank(message = "That record ID is not valid.") @Size(max = 80, message = "That record ID is not valid.")
+        @Pattern(regexp = Requests.ID, message = "That record ID is not valid.") String id, HttpServletRequest request) {
         return http.write(request, "admin", actor -> {
             ObjectNode before = student(id);
             ObjectNode after = before.deepCopy().put("blocked", false).put("accountStatus",
@@ -177,7 +205,8 @@ class AdminController {
     }
 
     @GetMapping("/students/{id}/history")
-    ObjectNode history(@PathVariable String id, HttpServletRequest request) {
+    ObjectNode history(@PathVariable @NotBlank(message = "That record ID is not valid.") @Size(max = 80, message = "That record ID is not valid.")
+        @Pattern(regexp = Requests.ID, message = "That record ID is not valid.") String id, HttpServletRequest request) {
         return http.read(request, "admin", actor -> {
             student(id);
             ObjectNode output = object();
@@ -188,7 +217,9 @@ class AdminController {
     }
 
     @PostMapping("/students/{id}/verify")
-    ObjectNode verify(@PathVariable String id, @Valid @RequestBody Requests.Note input, HttpServletRequest request) {
+    ObjectNode verify(@PathVariable @NotBlank(message = "That record ID is not valid.") @Size(max = 80, message = "That record ID is not valid.")
+        @Pattern(regexp = Requests.ID, message = "That record ID is not valid.") String id,
+        @NotNull(message = "Enter the request details.") @Valid @RequestBody Requests.Note input, HttpServletRequest request) {
         return http.write(request, "admin", actor -> {
             String note = input.note();
             ObjectNode before = student(id);
@@ -202,7 +233,9 @@ class AdminController {
     }
 
     @PutMapping("/students/{id}/academic-record")
-    ObjectNode academic(@PathVariable String id, @Valid @RequestBody Requests.AcademicRecord input, HttpServletRequest request) {
+    ObjectNode academic(@PathVariable @NotBlank(message = "That record ID is not valid.") @Size(max = 80, message = "That record ID is not valid.")
+        @Pattern(regexp = Requests.ID, message = "That record ID is not valid.") String id,
+        @NotNull(message = "Enter the request details.") @Valid @RequestBody Requests.AcademicRecord input, HttpServletRequest request) {
         return http.write(request, "admin", actor -> {
             int year = input.year();
             int semester = input.semester();
@@ -215,7 +248,9 @@ class AdminController {
     }
 
     @PostMapping("/students/{id}/flag")
-    ObjectNode flag(@PathVariable String id, @Valid @RequestBody Requests.Reason input, HttpServletRequest request) {
+    ObjectNode flag(@PathVariable @NotBlank(message = "That record ID is not valid.") @Size(max = 80, message = "That record ID is not valid.")
+        @Pattern(regexp = Requests.ID, message = "That record ID is not valid.") String id,
+        @NotNull(message = "Enter the request details.") @Valid @RequestBody Requests.Reason input, HttpServletRequest request) {
         return http.write(request, "admin", actor -> {
             String reason = input.reason();
             ObjectNode before = student(id);
@@ -225,8 +260,8 @@ class AdminController {
     }
 
     @GetMapping("/audit-log")
-    List<ObjectNode> audit(@RequestParam(required = false) Integer limit, HttpServletRequest request) {
-        if (limit != null && limit > 1000) throw ApiError.invalidField("limit", "Use a limit from 0 to 1000.");
+    List<ObjectNode> audit(@RequestParam(required = false) @Min(value = 0, message = "Use a limit from 0 to 1000.")
+        @Max(value = 1000, message = "Use a limit from 0 to 1000.") Integer limit, HttpServletRequest request) {
         return http.read(request, "admin", actor -> HttpSupport.limited(activity.recent("audit"), limit));
     }
 
@@ -244,11 +279,14 @@ class AdminController {
         length(filters, "turfId", 60);
         length(filters, "studentId", 60);
         length(filters, "search", 100);
+        validIdFilter(filters, "turfId");
+        validIdFilter(filters, "studentId");
     }
 
     private void validateStudentFilters(Map<String, String> filters) {
         length(filters, "departmentId", 40);
         length(filters, "search", 100);
+        validIdFilter(filters, "departmentId");
         booleanFilter(filters, "blocked");
         booleanFilter(filters, "needsVerification");
     }
@@ -256,6 +294,19 @@ class AdminController {
     private void length(Map<String, String> filters, String name, int max) {
         String value = filters.get(name);
         if (value != null && value.length() > max) throw ApiError.invalidField(name, "That " + name + " is too long.");
+    }
+
+    private void validIdFilter(Map<String, String> filters, String name) {
+        String value = filters.get(name);
+        if (value != null && !value.matches(Requests.ID)) {
+            throw ApiError.invalidField(name, "That " + name + " is not valid.");
+        }
+    }
+
+    private void rejectUnknown(Map<String, String> values, Set<String> allowed) {
+        values.keySet().stream().filter(name -> !allowed.contains(name)).findFirst().ifPresent(name -> {
+            throw ApiError.invalidField(name, "This parameter is not accepted.");
+        });
     }
 
     private void booleanFilter(Map<String, String> filters, String name) {

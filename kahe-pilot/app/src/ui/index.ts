@@ -3,6 +3,8 @@ export * from "./Text";
 export * from "./Screen";
 export * from "./AppBar";
 export * from "./AnimatedHeader";
+export * from "./AnimatedCard";
+export * from "./FloatingParticles";
 export * from "./InteractiveCard";
 export * from "./SuccessCelebration";
 export * from "./Buttons";

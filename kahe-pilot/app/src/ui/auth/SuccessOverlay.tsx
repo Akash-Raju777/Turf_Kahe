@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import { Animated, Easing, Text } from "react-native";
 import { colors, motion, spacing, typography } from "../../theme";
 import { SuccessMark, useReducedMotion } from "../motion";
@@ -17,8 +17,8 @@ export function SuccessOverlay({
   caption?: string;
 }) {
   const reduced = useReducedMotion();
-  const fade = useRef(new Animated.Value(0)).current;
-  const rise = useRef(new Animated.Value(0)).current;
+  const [fade] = useState(() => new Animated.Value(0));
+  const [rise] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     if (!visible) {

@@ -10,7 +10,6 @@ import {
   canBook,
   canCancel,
   generateBookingId,
-  getNow,
   getTodayKolkata,
   hasActiveBookingToday,
   isPastSlot,
@@ -19,7 +18,7 @@ import {
   slotDateTime,
 } from "./rules";
 import { addDaysKolkata } from "./utils/date";
-import { User, Turf, SlotTemplate, Booking, BookingStatus } from "./types";
+import { User, Turf, SlotTemplate, Booking } from "./types";
 import { DEFAULT_SETTINGS } from "./config";
 
 // ---------------------------------------------------------------------------

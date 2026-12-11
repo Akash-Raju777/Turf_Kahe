@@ -15,11 +15,10 @@ import {
   Card,
   ErrorState,
   FadeSlideIn,
+  FloatingParticles,
   IconButton,
   LightSweep,
-  PulseDot,
   Screen,
-  SectionHeader,
   Skeleton,
   SkeletonCard,
   TurfCard,
@@ -29,11 +28,6 @@ import {
 import { kolkataDateTime } from "@/src/utils/date";
 import { getTodayKolkata } from "@/src/rules";
 
-const QUICK_INFO = [
-  { icon: "football-outline" as const, label: "Campus turfs", value: "Football · Cricket" },
-  { icon: "pricetag-outline" as const, label: "Free booking", value: "No payment needed" },
-  { icon: "time-outline" as const, label: "Fixed hourly slots", value: "Book any open day" },
-];
 
 export default function Home() {
   const router = useRouter();
@@ -92,7 +86,7 @@ export default function Home() {
   const header = (
     <AppBar
       wash
-      eyebrow="KAHE CAMPUS"
+      eyebrow={undefined}
       title="Hello, "
       accent={firstName}
       subtitle="Book your turf and play."
@@ -182,6 +176,7 @@ export default function Home() {
           <View
             style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.heroScrim }}
           />
+          <FloatingParticles count={6} />
           <LightSweep delay={950} duration={1400} strength={0.22} />
           <FadeSlideIn delay={60} offset={14} style={{ padding: spacing.xl }}>
             <Text style={[typography.headlineLg, { color: colors.onPrimary }]}>Book Your Turf</Text>

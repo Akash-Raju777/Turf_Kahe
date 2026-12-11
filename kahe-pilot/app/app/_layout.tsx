@@ -39,13 +39,17 @@ export default function RootLayout() {
   // the case where fonts never resolve.
   useEffect(() => {
     if (!ready) return;
-    SplashScreen.hideAsync().catch(() => undefined);
+    // Hide splash screen immediately when fonts are ready to prevent flicker
+    const timer = setTimeout(() => {
+      SplashScreen.hideAsync().catch(() => undefined);
+    }, 10);
+    return () => clearTimeout(timer);
   }, [ready]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
       SplashScreen.hideAsync().catch(() => undefined);
-    }, 2500);
+    }, 2000);
     return () => clearTimeout(timer);
   }, []);
 

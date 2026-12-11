@@ -34,7 +34,7 @@ export type AppBarProps = {
 export function AppBar({
   title,
   subtitle,
-  eyebrow = "KAHE CAMPUS",
+  eyebrow,
   accent,
   onBack,
   right,

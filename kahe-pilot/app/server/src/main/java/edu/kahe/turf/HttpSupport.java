@@ -21,6 +21,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.stereotype.Component;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.bind.MissingRequestValueException;
@@ -138,7 +139,13 @@ class HttpErrors {
 
     @ExceptionHandler({MethodArgumentTypeMismatchException.class, MissingRequestValueException.class})
     ResponseEntity<ObjectNode> invalid(Exception error) {
-        return api(ApiError.invalid("The request body or parameters are invalid."));
+        if (error instanceof MethodArgumentTypeMismatchException mismatch) {
+            return invalid(Map.of(mismatch.getName(), "Enter a valid value."));
+        }
+        if (error instanceof MissingServletRequestParameterException missing) {
+            return invalid(Map.of(missing.getParameterName(), "This value is required."));
+        }
+        return api(ApiError.invalid("Please check the request parameters."));
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
@@ -154,6 +161,13 @@ class HttpErrors {
         var ids = body.putArray("affectedBookingIds");
         error.affected.forEach(ids::add);
         return ResponseEntity.status(409).body(body);
+    }
+
+    /** Unexpected failures stay in the same safe error shape in every profile. */
+    @ExceptionHandler(Exception.class)
+    ResponseEntity<ObjectNode> unexpected(Exception ignored) {
+        return ResponseEntity.internalServerError().body(object("code", "INTERNAL_ERROR",
+            "message", "The request could not be completed. Please try again."));
     }
 
     private ResponseEntity<ObjectNode> invalid(Map<String, String> fields) {

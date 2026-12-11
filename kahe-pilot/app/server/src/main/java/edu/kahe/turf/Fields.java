@@ -72,11 +72,17 @@ final class Fields {
     }
 
     static LocalDate date(String text) {
+        return date(text, "date");
+    }
+
+    static LocalDate date(String text, String field) {
         try {
-            if (!text.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")) throw ApiError.invalidField("date", "Use YYYY-MM-DD for dates.");
+            if (text == null || !text.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")) {
+                throw ApiError.invalidField(field, "Use YYYY-MM-DD for dates.");
+            }
             return LocalDate.parse(text);
         } catch (DateTimeParseException error) {
-            throw ApiError.invalidField("date", "Enter a valid date.");
+            throw ApiError.invalidField(field, "Enter a valid date.");
         }
     }
 

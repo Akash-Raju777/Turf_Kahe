@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { Redirect, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { getApi } from "@/src/services/api";
+import { getApi, HttpApiError } from "@/src/services/api";
 import { useSession } from "@/src/auth/session";
+import { displayNameProblem, normaliseWhitespace } from "@/src/validation/fields";
 import { colors, radius, spacing, typography } from "@/src/theme";
 import {
   AppBar,
@@ -34,22 +35,37 @@ export default function EditProfile() {
   const name = draftName ?? user?.name ?? "";
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [nameTouched, setNameTouched] = useState(false);
+  const [serverNameError, setServerNameError] = useState("");
+  const saveInProgress = useRef(false);
+  const nameError = serverNameError || (nameTouched ? displayNameProblem(name) ?? undefined : undefined);
 
   if (state.status === "loading") return null;
   if (!user) return <Redirect href="/(tabs)/profile" />;
   if (user.role !== "student") return <Redirect href="/(admin)/settings" />;
 
   const save = async () => {
-    if (saving) return;
+    if (saveInProgress.current) return;
+    const problem = displayNameProblem(name);
+    setNameTouched(true);
+    if (problem) return;
+    saveInProgress.current = true;
     setSaving(true);
     setError("");
     try {
-      await getApi().updateStudentProfile({ name });
+      await getApi().updateStudentProfile({ name: normaliseWhitespace(name) });
       await refreshSession();
       goBack();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save your profile.");
+      if (e instanceof HttpApiError && e.fieldErrors.name) {
+        setNameTouched(true);
+        setServerNameError(e.fieldErrors.name);
+        setError("");
+      } else {
+        setError(e instanceof Error ? e.message : "Could not save your profile.");
+      }
     } finally {
+      saveInProgress.current = false;
       setSaving(false);
     }
   };
@@ -68,9 +84,14 @@ export default function EditProfile() {
           <TextField
             label="Full Name"
             value={name}
-            onChangeText={setDraftName}
+            onChangeText={(value) => {
+              setDraftName(value);
+              setNameTouched(true);
+              setServerNameError("");
+            }}
             placeholder="Your full name"
             icon="person-outline"
+            error={nameError}
             autoCapitalize="words"
             editable={!saving}
           />
@@ -120,7 +141,7 @@ export default function EditProfile() {
             label="Save Changes"
             onPress={() => void save()}
             loading={saving}
-            disabled={saving || name.trim().length < 3 || name.trim() === user.name}
+            disabled={saving || !!displayNameProblem(name) || normaliseWhitespace(name) === user.name}
           />
         </FadeSlideIn>
       </View>

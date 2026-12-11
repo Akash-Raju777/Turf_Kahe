@@ -106,14 +106,14 @@ export function AuthScreen({
               <View style={{ flex: 1, justifyContent: "center" }}>{brand}</View>
             </View>
 
-            {/* White sheet, rising into place over the green. */}
+            {/* White sheet, rising into place over the green with premium easing. */}
             <Animated.View
               entering={
                 reduced
                   ? undefined
-                  : FadeInUp.duration(560)
-                      .easing(Easing.out(Easing.cubic))
-                      .withInitialValues({ opacity: 0, transform: [{ translateY: 30 }] })
+                  : FadeInUp.duration(620)
+                      .easing(Easing.bezier(0.22, 1, 0.36, 1))
+                      .withInitialValues({ opacity: 0, transform: [{ translateY: 24 }] })
               }
               style={{
                 flex: 1,

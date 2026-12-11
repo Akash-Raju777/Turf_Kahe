@@ -9,14 +9,16 @@
     "expo-blur": "~58.0.6",
     "expo-constants": "~58.0.16",
     "expo-crypto": "~58.0.9",
+    "expo-font": "~58.0.12",
     "expo-haptics": "~58.0.8",
     "expo-linear-gradient": "~58.0.4",
-    "expo-router": "~58.0.33",
+    "expo-linking": "~58.0.17",
+    "expo-router": "~58.0.35",
     "expo-splash-screen": "~58.0.15",
     "firebase": "^13.4.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "react-native": "0.88.1",
+    "react-native": "0.88.2",
     "react-native-reanimated": "4.7.1",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-svg": "15.16.0",
@@ -38,5 +40,9 @@
     "test": "tsc -p tsconfig.test.json && node dist/run-tests.js",
     "lint": "expo lint"
   },
-  "private": true
+  "private": true,
+  "allowScripts": {
+    "@firebase/util@1.15.4": true,
+    "protobufjs@7.6.6": true
+  }
 }

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Image, Pressable, ScrollView, Text, View } from "react-native";
-import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
+import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { getApi } from "@/src/services/api";
 import { DEFAULT_SETTINGS } from "@/src/config";
 import { getBlockedReason, getTodayKolkata, isBookingClosed, isPastSlot } from "@/src/rules";
 import { addDaysKolkata, kolkataWeekday } from "@/src/utils/date";
+import { bookingDateProblem, idProblem } from "@/src/validation/fields";
 import { BlockedSlot, SettingsEntry, SlotTemplate, Turf } from "@/src/types";
 import { colors, radius, spacing, typography } from "@/src/theme";
 import { useSession } from "@/src/auth/session";
@@ -61,28 +62,55 @@ export default function SlotPicker() {
   const dates = Array.from({ length: windowDays + 1 }, (_, index) => addDaysKolkata(getTodayKolkata(), index));
   const weekday = kolkataWeekday(selectedDate);
   const closedDay = !!turf && (!turf.enabled || !turf.openDays.includes(weekday));
+  const selectedDateProblem = bookingDateProblem(selectedDate, getTodayKolkata(), windowDays);
+  const selectedSportProblem = turf && sport && !turf.sports.includes(sport)
+    ? "Choose a sport offered at this turf."
+    : null;
+  const selectedSlotProblem = selectedSlot ? idProblem(selectedSlot.id, "slot") : null;
+  const selectionProblem = idProblem(turfId ?? "", "turf") || selectedDateProblem || selectedSportProblem || selectedSlotProblem;
 
   /** The one loader: first load, retry and pull-to-refresh all call this. */
   const load = useCallback(async () => {
     const requestId = ++requestIdRef.current;
     const isCurrent = () => activeRef.current && requestIdRef.current === requestId;
-    if (!turfId) {
-      setError("Choose a turf before viewing its slots.");
+    const turfProblem = idProblem(turfId ?? "", "turf");
+    const dateProblem = bookingDateProblem(selectedDate, getTodayKolkata(), 36500);
+    if (turfProblem || dateProblem) {
+      setError(turfProblem || dateProblem || "Check the selected date and turf.");
       setLoading(false);
       return;
     }
     try {
-      const [loadedTurf, allSlots, blockedSlots, booked, rules] = await Promise.all([
-        getApi().getTurf(turfId),
-        getApi().getSlotsForTurf(turfId),
-        getApi().getBlockedSlots(),
-        getApi().getBookedSlotIds(turfId, selectedDate),
+      const [loadedTurf, rules] = await Promise.all([
+        getApi().getTurf(turfId!),
         getApi().getBookingSettings(),
       ]);
       if (!isCurrent()) return;
       if (!loadedTurf) throw new Error("This turf could not be found.");
-      setSettings(rules);
       setTurf(loadedTurf);
+      setSettings(rules);
+      const configuredDateProblem = bookingDateProblem(selectedDate, getTodayKolkata(), Number(rules.bookingWindowDays));
+      if (configuredDateProblem) {
+        setSelectedSlot(null);
+        setSlots([]);
+        setBookedSlotIds([]);
+        setBlocks([]);
+        setError(configuredDateProblem);
+        return;
+      }
+      if (sport && !loadedTurf.sports.includes(sport)) {
+        setError("Choose a sport offered at this turf.");
+        setSlots([]);
+        setBookedSlotIds([]);
+        setBlocks([]);
+        return;
+      }
+      const [allSlots, blockedSlots, booked] = await Promise.all([
+        getApi().getSlotsForTurf(turfId!),
+        getApi().getBlockedSlots(),
+        getApi().getBookedSlotIds(turfId!, selectedDate),
+      ]);
+      if (!isCurrent()) return;
       setSlots(
         allSlots
           .filter((slot) => slot.weekday === weekday && slot.enabled)
@@ -96,7 +124,7 @@ export default function SlotPicker() {
         if (!previous) return previous;
         const stillBookable =
           !booked.includes(previous.id) &&
-          !getBlockedReason(turfId, selectedDate, previous.id, blockedSlots) &&
+          !getBlockedReason(turfId!, selectedDate, previous.id, blockedSlots) &&
           !isPastSlot(selectedDate, previous) &&
           !isBookingClosed(selectedDate, previous, rules);
         return stillBookable ? previous : null;
@@ -107,21 +135,26 @@ export default function SlotPicker() {
     } finally {
       if (isCurrent()) setLoading(false);
     }
-  }, [turfId, selectedDate, weekday]);
+  }, [turfId, selectedDate, weekday, sport]);
 
   // The skeleton shows for the first load and for a date/turf change only.
   // A pull-to-refresh calls `load` directly and never flips `loading`, so the
-  // current slots stay on screen under the small spinner.
-  useEffect(() => {
-    if (!turfId) {
-      setError("Choose a turf before viewing its slots.");
-      setLoading(false);
-      return;
-    }
+  // current slots stay on screen under the small spinner. The reset runs during
+  // render (not in an effect) so the first paint with new parameters already
+  // shows the skeleton.
+  const loadKey = `${turfId}|${selectedDate}`;
+  const [prevLoadKey, setPrevLoadKey] = useState(loadKey);
+  if (loadKey !== prevLoadKey) {
+    setPrevLoadKey(loadKey);
     setLoading(true);
     setSelectedSlot(null);
-    void load();
-  }, [turfId, load]);
+  }
+
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [turfId, load])
+  );
 
   useEffect(() => () => {
     activeRef.current = false;
@@ -159,6 +192,20 @@ export default function SlotPicker() {
     />
   );
 
+  // A picker without its turf parameter can never load anything; the guard is
+  // derived at render instead of being written from the load effect.
+  if (!turfId) {
+    return (
+      <AnimatedScreen scroll padded header={header}>
+        <ErrorState
+          message="Choose a turf before viewing its slots."
+          onRetry={goBack}
+          retryLabel="Go back"
+        />
+      </AnimatedScreen>
+    );
+  }
+
   return (
     <AnimatedScreen
       scroll
@@ -180,9 +227,13 @@ export default function SlotPicker() {
           <AppButton
             label={isGuest ? "Sign in to book" : "Continue"}
             iconRight="arrow-forward"
-            disabled={!selectedSlot || closedDay || loading || !!error || !dates.includes(selectedDate)}
+            disabled={!selectedSlot || closedDay || loading || !!error || !dates.includes(selectedDate) || !!selectionProblem}
             onPress={() => {
               if (!selectedSlot || !turfId) return;
+              if (selectionProblem) {
+                setError(selectionProblem);
+                return;
+              }
               if (isGuest) {
                 setGuestPrompt(true);
                 return;
@@ -203,6 +254,7 @@ export default function SlotPicker() {
     >
       <View style={{ paddingTop: spacing.lg }}>
         {guestError ? <Banner tone="error" message={guestError} /> : null}
+        {selectionProblem && !error ? <Banner tone="error" message={selectionProblem} /> : null}
         {turf ? (
           <FadeSlideIn offset={8}>
             <View

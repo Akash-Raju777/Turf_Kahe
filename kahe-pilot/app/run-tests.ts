@@ -6,6 +6,7 @@ import { runTests } from "./src/test-helpers";
 import "./src/rules.test"; // registers all describe/it tests
 import "./src/services/httpApi.test"; // HTTP transport, token lifecycle and booking retries
 import "./src/auth/routeGuard.test"; // route protection decision matrix (Task 8)
+import "./src/validation/fields.test"; // inline input rules mirrored by the server (Task 9)
 
 // Mock the AsyncStorage native module so MockApi session tests can run in Node.
 const asyncStorage = require("@react-native-async-storage/async-storage").default as {

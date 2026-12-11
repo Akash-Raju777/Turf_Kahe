@@ -14,18 +14,23 @@ import {
   admissionYearOptions,
   checkRollAgainstSelection,
   graduationYearFor,
-  isValidCollegeEmail,
   kolkataDateParts,
   normaliseRollNumber,
   parseRollNumber,
-  passwordProblems,
   resolveAcademicStanding,
   semesterLabel,
   semesterOptionsForYear,
   yearLabel,
   yearOptionsForDuration,
 } from "@/src/academic/standing";
-import { getApi } from "@/src/services/api";
+import { getApi, HttpApiError } from "@/src/services/api";
+import {
+  collegeEmailProblem,
+  displayNameProblem,
+  normaliseWhitespace,
+  registrationPasswordProblems,
+  rollNumberProblem,
+} from "@/src/validation/fields";
 import { useSession } from "@/src/auth/session";
 import {
   AppButton,
@@ -104,6 +109,7 @@ export default function Register() {
   const [confirmed, setConfirmed] = useState(false);
 
   const navigateTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const submitInProgress = useRef(false);
   useEffect(() => () => {
     if (navigateTimer.current) clearTimeout(navigateTimer.current);
   }, []);
@@ -200,11 +206,12 @@ export default function Register() {
   const validateStep = (index: number) => {
     const next: Record<string, string> = {};
     if (index === 0) {
-      if (fullName.trim().length < 3) next.fullName = "Enter your full name.";
-      if (!isValidCollegeEmail(email, ALLOWED_EMAIL_DOMAIN)) {
-        next.email = `Use your @${ALLOWED_EMAIL_DOMAIN} college email.`;
-      }
-      if (!rollNumber.trim()) next.roll = "Enter your roll number.";
+      const nameProblem = displayNameProblem(fullName);
+      const emailProblem = collegeEmailProblem(email, ALLOWED_EMAIL_DOMAIN);
+      const rollProblem = rollNumberProblem(rollNumber);
+      if (nameProblem) next.fullName = nameProblem;
+      if (emailProblem) next.email = emailProblem;
+      if (rollProblem) next.roll = rollProblem;
       return next;
     }
 
@@ -229,7 +236,7 @@ export default function Register() {
     }
 
     if (index === 2) {
-      const weak = passwordProblems(password);
+      const weak = registrationPasswordProblems(password, email, fullName);
       if (weak.length > 0) next.password = weak[0];
       if (!confirm) next.confirm = "Re-enter your password.";
       else if (confirm !== password) next.confirm = "Passwords do not match.";
@@ -265,18 +272,27 @@ export default function Register() {
   };
 
   const submit = async () => {
-    if (submitting) return;
-    const found = validateStep(3);
+    if (submitInProgress.current) return;
+    const found = Object.assign({}, validateStep(0), validateStep(1), validateStep(2), validateStep(3));
     if (Object.keys(found).length > 0) {
       setErrors(found);
+      const firstInvalidStep = Object.keys(found).some((key) => ["fullName", "email", "roll"].includes(key))
+        ? 0
+        : Object.keys(found).some((key) => ["department", "degree", "programme", "admissionYear", "currentYear", "currentSemester"].includes(key))
+          ? 1
+          : Object.keys(found).some((key) => ["password", "confirm"].includes(key))
+            ? 2
+            : 3;
+      setStep(firstInvalidStep);
       return;
     }
+    submitInProgress.current = true;
     setSubmitting(true);
     setError("");
     try {
       const result = await getApi().registerStudent({
-        fullName,
-        email,
+        fullName: normaliseWhitespace(fullName),
+        email: email.trim().toLowerCase(),
         password,
         rollNumber: normaliseRollNumber(rollNumber),
         departmentId,
@@ -303,8 +319,37 @@ export default function Register() {
         }
       }, 1500);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not create your account. Please try again.");
+      if (e instanceof HttpApiError && Object.keys(e.fieldErrors).length > 0) {
+        const serverToForm: Record<string, string> = {
+          fullName: "fullName",
+          email: "email",
+          password: "password",
+          rollNumber: "roll",
+          departmentId: "department",
+          programmeId: "programme",
+          programmeDurationYears: "degree",
+          admissionYear: "admissionYear",
+          currentYear: "currentYear",
+          currentSemester: "currentSemester",
+        };
+        const mapped: Record<string, string> = {};
+        for (const [field, message] of Object.entries(e.fieldErrors)) {
+          const formField = serverToForm[field];
+          if (formField) mapped[formField] = message;
+        }
+        setErrors(mapped);
+        if (Object.keys(mapped).length > 0) {
+          const firstField = Object.keys(mapped)[0];
+          setStep(["fullName", "email", "roll"].includes(firstField) ? 0
+            : ["department", "degree", "programme", "admissionYear", "currentYear", "currentSemester"].includes(firstField) ? 1
+              : firstField === "password" ? 2 : 3);
+        }
+        setError(Object.keys(mapped).length === Object.keys(e.fieldErrors).length ? "" : e.message);
+      } else {
+        setError(e instanceof Error ? e.message : "Could not create your account. Please try again.");
+      }
     } finally {
+      submitInProgress.current = false;
       setSubmitting(false);
     }
   };
@@ -325,7 +370,8 @@ export default function Register() {
             <AppButton
               label={last ? "CREATE MY ACCOUNT" : "Continue"}
               onPress={goNext}
-              disabled={last && (!confirmed || submitting)}
+              disabled={last && (!confirmed || submitting || Object.keys(validateStep(0)).length > 0
+                || Object.keys(validateStep(1)).length > 0 || Object.keys(validateStep(2)).length > 0)}
               iconRight={last ? "checkmark-circle-outline" : "arrow-forward"}
             />
             {step > 0 ? (
@@ -386,7 +432,7 @@ export default function Register() {
                   placeholder="25BTAD002"
                   icon="id-card-outline"
                   autoCapitalize="characters"
-                  maxLength={16}
+                  maxLength={20}
                   error={errors.roll}
                   editable={!submitting}
                 />
@@ -712,7 +758,7 @@ function StepTransition({
   children: ReactNode;
 }) {
   const reduced = useReducedMotion();
-  const progress = useRef(new Animated.Value(1)).current;
+  const [progress] = useState(() => new Animated.Value(1));
 
   useEffect(() => {
     if (reduced) {

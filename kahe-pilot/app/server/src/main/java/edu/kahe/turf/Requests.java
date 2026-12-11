@@ -38,6 +38,7 @@ final class Requests {
     static final String DATE = "^[0-9]{4}-[0-9]{2}-[0-9]{2}$";
     static final String TIME = "^[0-9]{2}:[0-9]{2}$";
     static final String ROLL = "^[A-Za-z0-9-]{2,20}$";
+    static final String ID = "^[A-Za-z0-9_-]{1,80}$";
 
     record Login(
         @NotBlank(message = "Enter your college email.")
@@ -69,9 +70,11 @@ final class Requests {
         String rollNumber,
         @NotBlank(message = "Choose your department.")
         @Size(max = 40, message = "That department is not valid.")
+        @Pattern(regexp = ID, message = "That department is not valid.")
         String departmentId,
         @NotBlank(message = "Choose your programme.")
         @Size(max = 40, message = "That programme is not valid.")
+        @Pattern(regexp = ID, message = "That programme is not valid.")
         String programmeId,
         @NotNull(message = "Choose your programme duration.")
         @Min(value = 1, message = "Choose your programme duration.")
@@ -125,6 +128,7 @@ final class Requests {
     record Booking(
         @NotBlank(message = "Choose a turf.")
         @Size(max = 60, message = "That turf is not valid.")
+        @Pattern(regexp = ID, message = "That turf is not valid.")
         String turfId,
         @NotBlank(message = "Choose a sport.")
         @Size(max = 60, message = "That sport is not valid.")
@@ -134,6 +138,7 @@ final class Requests {
         String date,
         @NotBlank(message = "Choose a slot.")
         @Size(max = 80, message = "That slot is not valid.")
+        @Pattern(regexp = ID, message = "That slot is not valid.")
         String slotId) {
         ObjectNode body() {
             return object("turfId", turfId, "sport", sport, "date", date, "slotId", slotId);
@@ -143,18 +148,21 @@ final class Requests {
     record AdminBooking(
         @NotBlank(message = "Choose a turf.")
         @Size(max = 60, message = "That turf is not valid.")
+        @Pattern(regexp = ID, message = "That turf is not valid.")
         String turfId,
         @NotBlank(message = "Choose a sport.")
         @Size(max = 60, message = "That sport is not valid.")
         String sport,
         @NotBlank(message = "Choose a student.")
         @Size(max = 60, message = "That student is not valid.")
+        @Pattern(regexp = ID, message = "That student is not valid.")
         String studentId,
         @NotBlank(message = "Choose a date.")
         @Pattern(regexp = DATE, message = "Use YYYY-MM-DD for the date.")
         String date,
         @NotBlank(message = "Choose a slot.")
         @Size(max = 80, message = "That slot is not valid.")
+        @Pattern(regexp = ID, message = "That slot is not valid.")
         String slotId,
         @NotBlank(message = "Enter a reason.")
         @Size(min = 3, max = 500, message = "Use 3 to 500 characters for the reason.")
@@ -169,12 +177,14 @@ final class Requests {
     record Move(
         @NotBlank(message = "Choose a turf.")
         @Size(max = 60, message = "That turf is not valid.")
+        @Pattern(regexp = ID, message = "That turf is not valid.")
         String newTurfId,
         @NotBlank(message = "Choose a date.")
         @Pattern(regexp = DATE, message = "Use YYYY-MM-DD for the date.")
         String newDate,
         @NotBlank(message = "Choose a slot.")
         @Size(max = 80, message = "That slot is not valid.")
+        @Pattern(regexp = ID, message = "That slot is not valid.")
         String newSlotId,
         @NotBlank(message = "Enter a reason.")
         @Size(min = 3, max = 500, message = "Use 3 to 500 characters for the reason.")
@@ -191,16 +201,19 @@ final class Requests {
     record Block(
         @NotBlank(message = "Choose a turf.")
         @Size(max = 60, message = "That turf is not valid.")
+        @Pattern(regexp = ID, message = "That turf is not valid.")
         String turfId,
         @Pattern(regexp = DATE, message = "Use YYYY-MM-DD for the date.")
         String date,
         @Size(max = 80, message = "That slot is not valid.")
+        @Pattern(regexp = ID, message = "That slot is not valid.")
         String slotId,
         @NotBlank(message = "Enter a reason.")
         @Size(min = 3, max = 500, message = "Use 3 to 500 characters for the reason.")
         @Pattern(regexp = PLAIN_TEXT, message = "Use letters and normal punctuation only.")
         String reason,
-        List<@NotBlank(message = "That booking is not valid.") @Size(max = 80, message = "That booking is not valid.") String> confirmedBookingIds) {
+        List<@NotBlank(message = "That booking is not valid.") @Size(max = 80, message = "That booking is not valid.")
+            @Pattern(regexp = ID, message = "That booking is not valid.") String> confirmedBookingIds) {
         ObjectNode body() {
             return object("turfId", turfId, "date", date, "slotId", slotId, "reason", reason,
                 "confirmedBookingIds", confirmedBookingIds);
@@ -276,6 +289,7 @@ final class Requests {
 
     record Slot(
         @Size(max = 60, message = "That turf is not valid.")
+        @Pattern(regexp = ID, message = "That turf is not valid.")
         String turfId,
         @Min(value = 0, message = "Use weekdays 0 through 6.")
         @Max(value = 6, message = "Use weekdays 0 through 6.")

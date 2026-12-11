@@ -3,8 +3,10 @@ import { Redirect, Tabs } from "expo-router";
 import { StyleSheet, Text, View, type ColorValue } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 import { colors, radius, typography } from "@/src/theme";
 import { useSession } from "@/src/auth/session";
+import { useEffect } from "react";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
@@ -17,13 +19,38 @@ function TabBarIcon({
   inactive: IconName;
   focused: boolean;
 }) {
+  const scale = useSharedValue(focused ? 1 : 0.92);
+  const indicatorScale = useSharedValue(focused ? 1 : 0);
+
+  useEffect(() => {
+    scale.value = withSpring(focused ? 1 : 0.92, {
+      damping: 15,
+      stiffness: 180,
+    });
+    indicatorScale.value = withTiming(focused ? 1 : 0, {
+      duration: 240,
+    });
+  }, [focused, scale, indicatorScale]);
+
+  const iconStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+
+  const indicatorStyle = useAnimatedStyle(() => ({
+    opacity: indicatorScale.value,
+    transform: [{ scale: indicatorScale.value }],
+  }));
+
   return (
-    <View style={[styles.icon, focused && styles.indicator]}>
-      <Ionicons
-        name={focused ? active : inactive}
-        size={22}
-        color={focused ? colors.primary : colors.onSurfaceMuted}
-      />
+    <View style={styles.icon}>
+      <Animated.View style={[styles.indicator, indicatorStyle]} />
+      <Animated.View style={iconStyle}>
+        <Ionicons
+          name={focused ? active : inactive}
+          size={22}
+          color={focused ? colors.primary : colors.onSurfaceMuted}
+        />
+      </Animated.View>
     </View>
   );
 }
@@ -141,5 +168,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  indicator: { borderRadius: radius.full, backgroundColor: colors.badgeBg },
+  indicator: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: radius.full,
+    backgroundColor: colors.badgeBg,
+  },
 });

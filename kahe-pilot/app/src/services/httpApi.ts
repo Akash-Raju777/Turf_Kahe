@@ -65,7 +65,8 @@ export class HttpApiError extends Error {
     readonly code: string,
     message: string,
     readonly status?: number,
-    readonly affectedBookingIds?: string[]
+    readonly affectedBookingIds?: string[],
+    readonly fieldErrors: Record<string, string> = {}
   ) {
     super(message);
     this.name = "HttpApiError";
@@ -78,7 +79,7 @@ export class HttpApiError extends Error {
 
 function responseError(status: number, body: unknown): HttpApiError {
   const data = body && typeof body === "object"
-    ? body as { code?: unknown; message?: unknown; affectedBookingIds?: unknown }
+    ? body as { code?: unknown; message?: unknown; affectedBookingIds?: unknown; fieldErrors?: unknown }
     : {};
   const affected = Array.isArray(data.affectedBookingIds)
     ? data.affectedBookingIds.filter((id): id is string => typeof id === "string")
@@ -86,13 +87,19 @@ function responseError(status: number, body: unknown): HttpApiError {
   const defaultMessage = status === 401
     ? "Please sign in again."
     : "The booking server could not complete the request. Please try again.";
+  const fieldErrors = data.fieldErrors && typeof data.fieldErrors === "object" && !Array.isArray(data.fieldErrors)
+    ? Object.fromEntries(Object.entries(data.fieldErrors)
+        .filter((entry): entry is [string, string] => typeof entry[1] === "string")
+        .slice(0, 32))
+    : {};
   return new HttpApiError(
     typeof data.code === "string" ? data.code : `HTTP_${status}`,
     typeof data.code === "string" && typeof data.message === "string" && data.message
       ? data.message
       : defaultMessage,
     status,
-    affected
+    affected,
+    fieldErrors
   );
 }
 
@@ -247,6 +254,18 @@ export class HttpApi implements Api {
       this.bookingAttempts.clear();
     });
     return result;
+  }
+
+  async checkHealth(): Promise<{ healthy: boolean; message?: string }> {
+    try {
+      await this.request("/health", { method: "GET", token: null });
+      return { healthy: true };
+    } catch (error) {
+      if (error instanceof HttpApiError) {
+        return { healthy: false, message: error.message };
+      }
+      return { healthy: false, message: "Server unavailable" };
+    }
   }
 
   loginWithGoogle(): Promise<LoginResult> {

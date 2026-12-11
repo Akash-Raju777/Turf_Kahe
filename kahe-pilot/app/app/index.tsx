@@ -37,7 +37,13 @@ export default function Index() {
     }
   }, [router, state]);
 
-  return <View style={styles.waiting} />;
+  // Return a fully opaque green view to prevent any flicker
+  // This matches the splash screen's primaryDeep color exactly
+  return (
+    <View style={styles.waiting}>
+      <View style={{ flex: 1, backgroundColor: colors.primaryDeep }} />
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({

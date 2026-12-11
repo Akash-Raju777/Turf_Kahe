@@ -121,6 +121,9 @@ export default function AdminAvailability() {
       let current = true;
       void load(() => current);
       return () => { current = false; };
+      // reloadKey is a deliberate trigger: mutations bump it to re-run load
+      // through this effect even though `load` itself never reads it.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [load, reloadKey])
   );
 

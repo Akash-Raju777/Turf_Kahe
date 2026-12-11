@@ -44,7 +44,7 @@ import {
   LOCAL_TEST_PASSWORD,
   isTestAdminSignInEnabled,
 } from "../config";
-import { kolkataYear, timeToMinutes, todayKolkata } from "../utils/date";
+import { kolkataYear, timeToMinutes } from "../utils/date";
 import { ACADEMIC_CALENDAR, findDepartment, findProgramme } from "../academic/catalogue";
 import {
   checkRollAgainstSelection,
@@ -427,6 +427,11 @@ export class MockApi implements Api {
   private initialized = false;
   private initializing: Promise<void> | null = null;
   private readonly mutations = new SerialQueue();
+
+  async checkHealth(): Promise<{ healthy: boolean; message?: string }> {
+    // Mock API is always "healthy" since it's local
+    return { healthy: true, message: "Mock API (local storage)" };
+  }
 
   private async init(): Promise<void> {
     if (this.initialized) return;
@@ -1229,7 +1234,6 @@ export class MockApi implements Api {
 
     await setJson<Booking[]>(BOOKINGS_KEY, bookings);
 
-    const users = await getJson<User[]>(USERS_KEY, null);
     const admin = session.user;
     await pushAudit(
       session.user.id,
@@ -1381,7 +1385,6 @@ export class MockApi implements Api {
     all.push(block);
     await setJson<BlockedSlot[]>(BLOCKS_KEY, all);
 
-    const users = await getJson<User[]>(USERS_KEY, null);
     const admin = session.user;
     await pushAudit(
       session.user.id,
@@ -1624,7 +1627,6 @@ export class MockApi implements Api {
     all[idx] = { ...old, blocked: true, blockReason: reason, blockUntil: until };
     await setJson<User[]>(USERS_KEY, all);
 
-    const users = await getJson<User[]>(USERS_KEY, null);
     const admin = session.user;
     await pushAudit(
       session.user.id,
@@ -1662,7 +1664,6 @@ export class MockApi implements Api {
     };
     await setJson<User[]>(USERS_KEY, all);
 
-    const users = await getJson<User[]>(USERS_KEY, null);
     const admin = session.user;
     await pushAudit(
       session.user.id,
@@ -1747,5 +1748,6 @@ export function getApi(): MockApi {
   return instance;
 }
 
-// Type assertion: MockApi must satisfy the Api interface.
-const _check: Api = getApi();
+// Type assertion: MockApi must satisfy the Api interface. The `satisfies`
+// expression is checked at compile time and needs no runtime value.
+getApi() satisfies Api;

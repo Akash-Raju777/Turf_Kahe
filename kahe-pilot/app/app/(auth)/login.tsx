@@ -16,13 +16,16 @@ import Animated, {
   useSharedValue,
   withDelay,
   withRepeat,
+  withSequence,
+  withSpring,
   withTiming,
 } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 import { colors, motion, radius, shadows, spacing, typography } from "@/src/theme";
 import { ALLOWED_EMAIL_DOMAIN, isTestAdminSignInEnabled } from "@/src/config";
-import { getApi } from "@/src/services/api";
+import { getApi, HttpApiError } from "@/src/services/api";
 import { useSession } from "@/src/auth/session";
+import { collegeEmailProblem, loginPasswordProblem } from "@/src/validation/fields";
 import { Banner, FadeSlideIn, PressableScale, useReducedMotion } from "@/src/ui";
 import { AuthField, AuthHeader, AuthScreen, BrandMark } from "@/src/ui/auth";
 
@@ -52,62 +55,114 @@ function LoginButton({
   const reduced = useReducedMotion();
   const { width } = useWindowDimensions();
   const sheen = useSharedValue(0);
+  const glow = useSharedValue(0);
 
   useEffect(() => {
     if (reduced) {
       sheen.value = 0;
+      glow.value = 0;
       return;
     }
     sheen.value = withDelay(
       1200,
-      withRepeat(withTiming(1, { duration: 5200, easing: Easing.inOut(Easing.quad) }), -1, false)
+      withRepeat(withTiming(1, { duration: 5200, easing: Easing.bezier(0.4, 0, 0.2, 1) }), -1, false)
     );
-    return () => cancelAnimation(sheen);
-  }, [reduced, sheen]);
+    // Subtle pulsing glow
+    glow.value = withDelay(
+      800,
+      withRepeat(
+        withSequence(
+          withTiming(1, { duration: 2400, easing: Easing.bezier(0.37, 0, 0.63, 1) }),
+          withTiming(0, { duration: 2400, easing: Easing.bezier(0.37, 0, 0.63, 1) })
+        ),
+        -1,
+        false
+      )
+    );
+    return () => {
+      cancelAnimation(sheen);
+      cancelAnimation(glow);
+    };
+  }, [reduced, sheen, glow]);
 
-  const sheenStyle = useAnimatedStyle(() => ({
-    opacity: sheen.value <= 0 || sheen.value >= 1 ? 0 : Math.sin(Math.PI * sheen.value) * 0.18,
-    transform: [{ translateX: -140 + sheen.value * (width + 140) }, { rotate: "16deg" }],
+  const sheenStyle = useAnimatedStyle(() => {
+    'worklet';
+    const s = sheen.value;
+    return {
+      opacity: s <= 0 || s >= 1 ? 0 : Math.sin(Math.PI * Math.pow(s, 0.9)) * 0.22,
+      transform: [{ translateX: -120 + s * (width + 120) }, { rotate: "18deg" }],
+    };
+  });
+
+  const glowStyle = useAnimatedStyle(() => ({
+    opacity: glow.value * 0.18,
+    transform: [{ scale: 1 + glow.value * 0.03 }],
   }));
 
   return (
-    <PressableScale
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityHint="Signs you in with your college email and password"
-      onPress={onPress}
-      scaleTo={motion.landingPressScale}
-      style={{
-        minHeight: 56,
-        borderRadius: radius.full,
-        backgroundColor: colors.primary,
-        justifyContent: "center",
-        overflow: "hidden",
-        opacity: disabled ? 0.85 : 1,
-        ...shadows.md,
-      }}
-    >
-      <Animated.View pointerEvents="none" style={[styles.ctaSheen, sheenStyle]}>
-        <LinearGradient
-          colors={[colors.shimmerClear, colors.onPrimary, colors.shimmerClear]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={{ flex: 1 }}
-        />
-      </Animated.View>
+    <View style={{ position: 'relative' }}>
+      {/* Pulsing glow ring */}
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          {
+            position: 'absolute',
+            top: -3,
+            left: -3,
+            right: -3,
+            bottom: -3,
+            borderRadius: radius.full,
+            backgroundColor: colors.primary,
+          },
+          glowStyle,
+        ]}
+      />
+      <PressableScale
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityHint="Signs you in with your college email and password"
+        onPress={onPress}
+        disabled={disabled}
+        scaleTo={motion.landingPressScale}
+        style={{
+          minHeight: 56,
+          borderRadius: radius.full,
+          backgroundColor: colors.primary,
+          justifyContent: "center",
+          overflow: "hidden",
+          opacity: disabled ? 0.85 : 1,
+          ...shadows.lg,
+        }}
+      >
+        <Animated.View pointerEvents="none" style={[styles.ctaSheen, sheenStyle]}>
+          <LinearGradient
+            colors={[
+              colors.primaryDeep,
+              colors.primary,
+              colors.onPrimary,
+              colors.primary,
+              colors.primaryDeep,
+            ]}
+            locations={[0, 0.3, 0.5, 0.7, 1]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={{ flex: 1 }}
+          />
+        </Animated.View>
 
-      <View style={styles.ctaInner}>
-        <View style={{ width: 26 }} />
-        {loading ? (
-          <ActivityIndicator size="small" color={colors.onPrimary} />
-        ) : (
-          <Text style={[typography.labelLg, { color: colors.onPrimary, letterSpacing: 0.3 }]}>{label}</Text>
-        )}
-        <View style={styles.ctaBubble}>
-          <Ionicons name="arrow-forward" size={15} color={colors.primary} />
+        <View style={styles.ctaInner}>
+          <View style={{ width: 26 }} />
+          {loading ? (
+            <ActivityIndicator size="small" color={colors.onPrimary} />
+          ) : (
+            <Text style={[typography.labelLg, { color: colors.onPrimary, letterSpacing: 0.3 }]}>{label}</Text>
+          )}
+          <View style={styles.ctaBubble}>
+            <Ionicons name="arrow-forward" size={15} color={colors.primary} />
+          </View>
         </View>
-      </View>
-    </PressableScale>
+      </PressableScale>
+    </View>
   );
 }
 
@@ -154,18 +209,16 @@ export default function Login() {
       setError("");
       setFieldErrors({});
 
-      const trimmedEmail = email.trim().toLowerCase();
       const nextErrors: FieldErrors = {};
-      if (!trimmedEmail) {
-        nextErrors.email = "Enter your college email.";
-      } else if (!trimmedEmail.endsWith(`@${ALLOWED_EMAIL_DOMAIN}`)) {
-        nextErrors.email = `Use your @${ALLOWED_EMAIL_DOMAIN} college email.`;
-      }
-      if (!password) nextErrors.password = "Enter your password.";
+      const emailProblem = collegeEmailProblem(email, ALLOWED_EMAIL_DOMAIN);
+      const passwordProblem = loginPasswordProblem(password);
+      if (emailProblem) nextErrors.email = emailProblem;
+      if (passwordProblem) nextErrors.password = passwordProblem;
       if (Object.keys(nextErrors).length > 0) {
         setFieldErrors(nextErrors);
         return;
       }
+      const trimmedEmail = email.trim().toLowerCase();
 
       actionInProgress.current = true;
       setLoading(true);
@@ -176,13 +229,16 @@ export default function Login() {
             : await getApi().loginWithEmail(trimmedEmail, password);
         await enter(result);
       } catch (e) {
+        if (e instanceof HttpApiError && Object.keys(e.fieldErrors).length > 0) {
+          setFieldErrors({ email: e.fieldErrors.email, password: e.fieldErrors.password });
+        }
         setError(authErrorMessage(e));
       } finally {
         actionInProgress.current = false;
         setLoading(false);
       }
     },
-    [email, password]
+    [email, password, enter]
   );
 
   /**
@@ -203,7 +259,7 @@ export default function Login() {
       actionInProgress.current = false;
       setGuestLoading(false);
     }
-  }, []);
+  }, [router, startGuest]);
 
   const busy = loading || guestLoading;
 
@@ -219,15 +275,15 @@ export default function Login() {
       brand={
         <View style={styles.brandRow}>
           <BrandMark size={56} />
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={[typography.titleMd, { color: colors.onPrimary }]} numberOfLines={1}>
-              KAHE Campus Turf
+              KAHE Turf
             </Text>
             <Text
-              style={[typography.fine, { color: colors.onPrimaryMuted, marginTop: 3 }]}
-              numberOfLines={1}
+              style={[typography.fine, { color: colors.onPrimaryMuted, marginTop: 3, lineHeight: 15 }]}
+              numberOfLines={2}
             >
-              Official campus sports booking
+              Karpagam Academy of Higher Education
             </Text>
           </View>
         </View>
@@ -235,14 +291,14 @@ export default function Login() {
       busy={busy}
       busyLabel={guestLoading ? "Opening guest mode…" : "Signing you in…"}
     >
-      <FadeSlideIn offset={12}>
+      <FadeSlideIn offset={8} duration={420}>
         <Text style={[typography.display, { color: colors.onSurface }]}>Welcome back.</Text>
         <Text style={[typography.bodyMd, { color: colors.onSurfaceMuted, marginTop: 6 }]}>
           Sign in with your college account to book a slot.
         </Text>
       </FadeSlideIn>
 
-      <FadeSlideIn delay={90} offset={12} style={{ gap: spacing.md, marginTop: spacing.xl }}>
+      <FadeSlideIn delay={80} offset={8} duration={380} style={{ gap: spacing.md, marginTop: spacing.xl }}>
         <AuthField
           label="College email"
           value={email}
@@ -290,7 +346,7 @@ export default function Login() {
       </FadeSlideIn>
 
       {error ? (
-        <FadeSlideIn offset={-6} style={{ marginTop: spacing.md }}>
+        <FadeSlideIn offset={-4} duration={320} style={{ marginTop: spacing.md }}>
           <Banner
             tone="error"
             message={error}
@@ -303,7 +359,7 @@ export default function Login() {
         </FadeSlideIn>
       ) : null}
 
-      <FadeSlideIn delay={170} offset={12} style={{ marginTop: spacing.xl, gap: spacing.md }}>
+      <FadeSlideIn delay={150} offset={8} duration={380} style={{ marginTop: spacing.xl, gap: spacing.md }}>
         <LoginButton
           label="LOGIN"
           loading={loading}
@@ -349,7 +405,7 @@ export default function Login() {
         accessibilityHint="Browse turfs and slot availability without signing in"
         onPress={() => void exploreAsGuest()}
         scaleTo={motion.landingPressScale}
-        style={styles.guest}
+        style={[styles.guest, { ...shadows.sm }]}
       >
         <Ionicons name="compass-outline" size={18} color={colors.primary} />
         <Text style={[typography.labelMd, { color: colors.primary, flex: 1 }]}>Explore as guest</Text>

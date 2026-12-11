@@ -30,12 +30,12 @@ export default function BookingConfirmed() {
   const [booking, setBooking] = useState<Booking | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  // Only a signed-in student may load the pass; the spinner below is derived
+  // from this so a missing session never leaves the screen loading.
+  const isStudent = state.status === "authenticated" && state.session.user.role === "student";
 
   useEffect(() => {
-    if (state.status !== "authenticated" || state.session.user.role !== "student") {
-      setLoading(false);
-      return;
-    }
+    if (!isStudent) return;
     let active = true;
     (async () => {
       try {
@@ -50,7 +50,7 @@ export default function BookingConfirmed() {
     return () => {
       active = false;
     };
-  }, [id, state]);
+  }, [id, isStudent]);
 
   if (state.status === "guest" || state.status === "unauthenticated" || state.status === "error") {
     return <Redirect href="/(tabs)" />;
@@ -59,7 +59,7 @@ export default function BookingConfirmed() {
     return <Redirect href="/(tabs)" />;
   }
 
-  if (loading) {
+  if (isStudent && loading) {
     return (
       <Screen statusBar="dark-content">
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>

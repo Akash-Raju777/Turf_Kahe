@@ -126,6 +126,25 @@ describe("HttpApi", () => {
     expect(stored()).toBe("student-jwt");
   });
 
+  it("preserves calm backend field errors so forms can show them beside inputs", async () => {
+    const { api } = fixture(() => json({
+      code: "INVALID_INPUT",
+      message: "Please check the highlighted fields.",
+      fieldErrors: { email: "Use your college email.", password: "Enter your password." },
+    }, 400));
+    try {
+      await api.loginWithEmail("bad", "");
+    } catch (error) {
+      if (!(error instanceof HttpApiError)) throw error;
+      expect(error.fieldErrors).toEqual({
+        email: "Use your college email.",
+        password: "Enter your password.",
+      });
+      return;
+    }
+    throw new Error("Expected field validation to fail.");
+  });
+
   it("keeps the JWT when the server is unreachable and reconnects on retry", async () => {
     let online = false;
     const { api, stored } = fixture(() => {

@@ -46,6 +46,10 @@ import { colors, motion, shadows } from "../theme";
 const EASE_OUT = Easing.bezier(0.22, 1, 0.36, 1);
 export const REANIMATED_EASE_OUT = ReanimatedEasing.bezier(0.22, 1, 0.36, 1);
 
+/** Premium entrance curve with extra smoothness for hero animations. */
+const EASE_OUT_PREMIUM = Easing.bezier(0.16, 1, 0.3, 1);
+export const REANIMATED_EASE_OUT_PREMIUM = ReanimatedEasing.bezier(0.16, 1, 0.3, 1);
+
 /** Symmetric ease for crossfades and anything that moves out and back. */
 const EASE_IN_OUT = ReanimatedEasing.bezier(0.45, 0, 0.55, 1);
 
@@ -82,6 +86,18 @@ export function useReducedMotion(): boolean {
   return reduced;
 }
 
+/**
+ * A stable Animated.Value created once on first render.
+ *
+ * The old idiom `useRef(new Animated.Value(x)).current` reads a ref during
+ * render, which react-hooks/refs forbids; lazy state gives the same
+ * "created once, stable identity" semantics without touching a ref.
+ */
+function useAnimatedValue(initial: number): Animated.Value {
+  const [value] = useState(() => new Animated.Value(initial));
+  return value;
+}
+
 /* -------------------------------------------------------------------------- */
 /* Entrance                                                                   */
 /* -------------------------------------------------------------------------- */
@@ -114,7 +130,7 @@ export function FadeSlideIn({
   style,
 }: FadeSlideInProps) {
   const reduced = useReducedMotion();
-  const progress = useRef(new Animated.Value(reduced ? 1 : 0)).current;
+  const progress = useAnimatedValue(reduced ? 1 : 0);
 
   useEffect(() => {
     if (reduced) {
@@ -185,7 +201,7 @@ export function staggerDelay(index: number, step: number = motion.stagger): numb
  */
 export function usePressScale(scaleTo: number = motion.pressScale) {
   const reduced = useReducedMotion();
-  const scale = useRef(new Animated.Value(1)).current;
+  const scale = useAnimatedValue(1);
 
   const onPressIn = () => {
     if (reduced) return;
@@ -239,7 +255,7 @@ export function PressableScale({ children, style, scaleTo, ...rest }: PressableS
 /** Gentle emphasis for a selected item (slot rows, chips, tabs). */
 export function useSelectionPop(selected: boolean, scaleTo = 1.012) {
   const reduced = useReducedMotion();
-  const value = useRef(new Animated.Value(1)).current;
+  const value = useAnimatedValue(1);
 
   useEffect(() => {
     if (reduced) {
@@ -269,9 +285,9 @@ const AnimatedPath = Animated.createAnimatedComponent(Path);
  */
 export function SuccessMark({ size = 92 }: { size?: number }) {
   const reduced = useReducedMotion();
-  const scale = useRef(new Animated.Value(reduced ? 1 : 0.62)).current;
-  const opacity = useRef(new Animated.Value(0)).current;
-  const draw = useRef(new Animated.Value(reduced ? 1 : 0)).current;
+  const scale = useAnimatedValue(reduced ? 1 : 0.62);
+  const opacity = useAnimatedValue(0);
+  const draw = useAnimatedValue(reduced ? 1 : 0);
   const ripple = useSharedValue(reduced ? 1 : 0);
 
   useEffect(() => {
@@ -365,7 +381,7 @@ export function SuccessMark({ size = 92 }: { size?: number }) {
  */
 export function useHeroDrift(from = 1.06, duration = 9000) {
   const reduced = useReducedMotion();
-  const value = useRef(new Animated.Value(reduced ? 1 : from)).current;
+  const value = useAnimatedValue(reduced ? 1 : from);
 
   useEffect(() => {
     if (reduced) {
@@ -386,7 +402,7 @@ export function useHeroDrift(from = 1.06, duration = 9000) {
 /** Gentle opacity pulse used by skeletons while data loads. */
 export function useSkeletonPulse() {
   const reduced = useReducedMotion();
-  const value = useRef(new Animated.Value(0)).current;
+  const value = useAnimatedValue(0);
 
   useEffect(() => {
     if (reduced) return;
@@ -416,7 +432,7 @@ export function useSkeletonPulse() {
 /** Fade used when content changes in place (tab switch, filter switch). */
 export function useContentFade(key: string | number) {
   const reduced = useReducedMotion();
-  const value = useRef(new Animated.Value(reduced ? 1 : 0)).current;
+  const value = useAnimatedValue(reduced ? 1 : 0);
 
   useEffect(() => {
     if (reduced) {
