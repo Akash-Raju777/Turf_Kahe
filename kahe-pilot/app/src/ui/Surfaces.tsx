@@ -27,7 +27,7 @@ export function Card({
 }) {
   const background =
     tone === "mint"
-      ? colors.surfaceContainer
+      ? colors.infoSoft
       : tone === "green"
         ? colors.primary
         : tone === "muted"
@@ -39,10 +39,9 @@ export function Card({
       style={[
         {
           backgroundColor: background,
-          borderRadius: radius.xl,
-          borderWidth: tone === "green" ? 0 : 1,
-          borderColor: colors.outlineVariant,
+          borderRadius: radius.lg,
           padding: padded ? spacing.lg : 0,
+          // Depth comes from the shadow; hairlines are reserved for list rows.
           ...(flat ? null : shadows.sm),
         },
         style,
@@ -118,15 +117,15 @@ export function SectionHeader({
 type PillTone = "mint" | "success" | "danger" | "warning" | "neutral" | "info" | "dark";
 
 /**
- * Every tone is green or green-tinted neutral. States are told apart by tint
- * depth plus wording, never by a second hue.
+ * Every tone is a muted status colour or a soft tint (DESIGN_SPEC.md §3.9).
+ * States are told apart by tint, wording and icon — never by saturation.
  */
 const PILL_TONES: Record<PillTone, { bg: string; fg: string }> = {
-  mint: { bg: colors.surfaceContainer, fg: colors.primary },
+  mint: { bg: colors.infoSoft, fg: colors.info },
   success: { bg: colors.successSoft, fg: colors.success },
-  danger: { bg: colors.primaryDeep, fg: colors.onPrimary },
+  danger: { bg: colors.errorSoft, fg: colors.error },
   warning: { bg: colors.warningSoft, fg: colors.warn },
-  neutral: { bg: colors.surfaceContainerHigh, fg: colors.onSurfaceMuted },
+  neutral: { bg: colors.surfaceContainer, fg: colors.onSurfaceVariant },
   info: { bg: colors.infoSoft, fg: colors.info },
   dark: { bg: colors.primary, fg: colors.onPrimary },
 };
@@ -148,15 +147,14 @@ export function Pill({
         alignItems: "center",
         gap: 4,
         alignSelf: "flex-start",
+        minHeight: 24,
         backgroundColor: palette.bg,
-        paddingHorizontal: spacing.sm,
-        paddingVertical: 4,
+        paddingHorizontal: spacing.md,
+        paddingVertical: 3,
         borderRadius: radius.full,
-        borderWidth: 1,
-        borderColor: tone === "danger" ? colors.primaryDeep : colors.outlineVariant,
       }}
     >
-      {icon ? <Ionicons name={icon} size={11} color={palette.fg} /> : null}
+      {icon ? <Ionicons name={icon} size={12} color={palette.fg} /> : null}
       <Text style={[typography.labelSm, { color: palette.fg, letterSpacing: 0 }]}>{label}</Text>
     </View>
   );
@@ -190,7 +188,7 @@ export function Chip({
   style?: StyleProp<ViewStyle>;
   editable?: boolean;
 }) {
-  const { scale, onPressIn, onPressOut } = usePressScale(0.95);
+  const { scale, onPressIn, onPressOut } = usePressScale(0.97);
   const pop = useSelectionPop(selected, 1.03);
 
   const body = (
@@ -199,19 +197,33 @@ export function Chip({
         {
           flexDirection: "row",
           alignItems: "center",
+          justifyContent: "center",
           gap: 6,
-          paddingHorizontal: spacing.md,
+          minHeight: 36,
+          paddingHorizontal: spacing.lg,
           paddingVertical: 8,
           borderRadius: radius.full,
-          backgroundColor: selected ? (editable ? colors.editable : colors.primary) : editable ? colors.editableSoft : colors.surface,
+          backgroundColor: selected
+            ? editable
+              ? colors.editable
+              : colors.primary
+            : editable
+              ? colors.editableSoft
+              : colors.surfaceContainer,
           borderWidth: 1,
-          borderColor: selected ? (editable ? colors.editable : colors.primary) : editable ? colors.editable : colors.outlineVariant,
+          borderColor: selected
+            ? editable
+              ? colors.editable
+              : colors.primary
+            : editable
+              ? colors.editable
+              : colors.surfaceContainer,
           opacity: disabled ? 0.55 : 1,
         },
         style,
       ]}
     >
-      {icon ? <Ionicons name={icon} size={13} color={selected ? colors.onPrimary : editable ? colors.editable : colors.primary} /> : null}
+      {icon ? <Ionicons name={icon} size={14} color={selected ? colors.onPrimary : editable ? colors.editable : colors.primary} /> : null}
       <Text
         style={[
           typography.labelMd,
@@ -231,6 +243,8 @@ export function Chip({
       onPressIn={onPressIn}
       onPressOut={onPressOut}
       disabled={disabled}
+      // 36 px visual height + 6 px vertical slop = the 48 px target (§3.5).
+      hitSlop={{ top: 6, bottom: 6, left: 0, right: 0 }}
       accessibilityRole="button"
       accessibilityState={{ selected, disabled }}
       accessibilityLabel={label}
@@ -267,14 +281,14 @@ export function InfoRow({
       }}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-        {icon ? <Ionicons name={icon} size={15} color={colors.onSurfaceMuted} /> : null}
-        <Text style={[typography.bodyMd, { color: colors.onSurfaceMuted }]}>{label}</Text>
+        {icon ? <Ionicons name={icon} size={16} color={colors.onSurfaceMuted} /> : null}
+        <Text style={[typography.bodySm, { color: colors.onSurfaceMuted }]}>{label}</Text>
       </View>
       <Text
         numberOfLines={2}
         style={[
-          emphasis ? typography.titleMd : typography.labelMd,
-          { color: colors.onSurface, flexShrink: 1, textAlign: "right" },
+          emphasis ? typography.titleLg : typography.titleMd,
+          { color: colors.onSurface, flexShrink: 1, textAlign: "right", fontVariant: ["tabular-nums"] },
         ]}
       >
         {value}
@@ -303,7 +317,7 @@ export function MenuRow({
   editable?: boolean;
 }) {
   const danger = tone === "danger";
-  const accent = editable ? colors.editable : danger ? colors.primaryDeep : colors.primary;
+  const accent = editable ? colors.editable : danger ? colors.error : colors.primary;
   const { scale, onPressIn, onPressOut } = usePressScale(0.985);
   const chevron = useRef(new Animated.Value(0)).current;
 
@@ -340,10 +354,10 @@ export function MenuRow({
           style={{
             width: 36,
             height: 36,
-            borderRadius: 12,
+            borderRadius: radius.md,
             alignItems: "center",
             justifyContent: "center",
-            backgroundColor: editable ? colors.editableSoft : danger ? colors.surfaceContainerHigh : colors.surfaceContainerLow,
+            backgroundColor: editable ? colors.editableSoft : danger ? colors.errorSoft : colors.surfaceContainerLow,
           }}
         >
           <Ionicons name={icon} size={18} color={accent} />
@@ -352,7 +366,7 @@ export function MenuRow({
           <Text
             style={[
               typography.bodyLg,
-              { color: editable ? colors.editable : danger ? colors.primaryDeep : colors.onSurface, fontWeight: "500" },
+              { color: editable ? colors.editable : danger ? colors.error : colors.onSurface },
             ]}
           >
             {label}
@@ -373,8 +387,8 @@ export function MenuRow({
           >
             <Ionicons
               name="chevron-forward"
-              size={17}
-              color={editable ? colors.editable : danger ? colors.primaryDeep : colors.onSurfaceDisabled}
+              size={18}
+              color={editable ? colors.editable : danger ? colors.error : colors.onSurfaceDisabled}
             />
           </Animated.View>
         )}
@@ -394,9 +408,9 @@ export function Avatar({ name, size = 52, tone = "mint" }: { name?: string; size
         borderRadius: size / 2,
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: green ? "rgba(255,255,255,0.16)" : colors.surfaceContainer,
+        backgroundColor: green ? colors.onPrimarySoft : colors.surfaceContainer,
         borderWidth: green ? 1 : 0,
-        borderColor: "rgba(255,255,255,0.35)",
+        borderColor: colors.onPrimaryLineStrong,
       }}
     >
       <Text
@@ -432,8 +446,6 @@ export function StatTile({
         flex: 1,
         minWidth: 0,
         backgroundColor: green ? colors.primary : colors.surface,
-        borderWidth: green ? 0 : 1,
-        borderColor: colors.outlineVariant,
         borderRadius: radius.lg,
         padding: spacing.md,
         ...shadows.sm,
@@ -443,10 +455,10 @@ export function StatTile({
         style={{
           width: 28,
           height: 28,
-          borderRadius: 9,
+          borderRadius: radius.sm,
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: green ? "rgba(255,255,255,0.16)" : colors.surfaceContainer,
+          backgroundColor: green ? colors.onPrimarySoft : colors.surfaceContainer,
           marginBottom: spacing.sm,
         }}
       >
@@ -465,7 +477,7 @@ export function StatTile({
         style={[
           typography.labelSm,
           {
-            color: green ? "rgba(255,255,255,0.8)" : colors.onSurfaceMuted,
+            color: green ? colors.onPrimaryMuted : colors.onSurfaceMuted,
             marginTop: 2,
             letterSpacing: 0,
             minHeight: 28,
@@ -479,7 +491,7 @@ export function StatTile({
           numberOfLines={1}
           style={[
             typography.fine,
-            { color: green ? "rgba(255,255,255,0.65)" : colors.onSurfaceDisabled, marginTop: 2 },
+            { color: green ? colors.shimmer : colors.onSurfaceDisabled, marginTop: 2 },
           ]}
         >
           {note}
@@ -539,7 +551,7 @@ export function Checkbox({
           style={{
             width: 22,
             height: 22,
-            borderRadius: 7,
+            borderRadius: radius.sm,
             alignItems: "center",
             justifyContent: "center",
             marginTop: 1,
@@ -587,7 +599,7 @@ export function ProgressBar({ value, tone = "green" }: { value: number; tone?: "
       style={{
         height: 7,
         borderRadius: 4,
-        backgroundColor: tone === "white" ? "rgba(255,255,255,0.22)" : colors.surfaceContainer,
+        backgroundColor: tone === "white" ? colors.onPrimarySoft : colors.surfaceContainer,
         overflow: "hidden",
       }}
       accessibilityRole="progressbar"

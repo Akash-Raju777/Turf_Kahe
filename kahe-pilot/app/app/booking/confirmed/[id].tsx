@@ -15,7 +15,7 @@ import {
   LoadingIndicator,
   Screen,
   StatusBadge,
-  SuccessMark,
+  SuccessCelebration,
   durationLabel,
   formatDateLong,
   getTurfPhoto,
@@ -83,12 +83,12 @@ export default function BookingConfirmed() {
   }
 
   return (
-    <Screen statusBar="dark-content" contentStyle={{ paddingTop: spacing.xxl }}>
+    <Screen statusBar="dark-content" contentStyle={{ paddingTop: spacing.xxxl }}>
       <View style={{ alignItems: "center" }}>
-        <SuccessMark size={92} />
-        <FadeSlideIn delay={180} offset={12}>
-          <View style={{ alignItems: "center" }}>
-            <Text style={[typography.headlineLg, { color: colors.onSurface, marginTop: spacing.lg }]}>
+        <SuccessCelebration size={110} />
+        <FadeSlideIn delay={280} offset={12}>
+          <View style={{ alignItems: "center", marginTop: spacing.xl }}>
+            <Text style={[typography.headlineLg, { color: colors.onSurface }]}>
               Booking Confirmed
             </Text>
             <Text
@@ -97,13 +97,13 @@ export default function BookingConfirmed() {
                 {
                   color: colors.onSurfaceMuted,
                   textAlign: "center",
-                  marginTop: spacing.xs,
+                  marginTop: spacing.sm,
                   maxWidth: 300,
-                  lineHeight: 20,
+                  lineHeight: 21,
                 },
               ]}
             >
-              Your turf slot is reserved.
+              Your turf slot is reserved. See you on the pitch!
             </Text>
           </View>
         </FadeSlideIn>
@@ -175,7 +175,7 @@ export default function BookingConfirmed() {
           { color: colors.onSurfaceDisabled, textAlign: "center", marginTop: spacing.lg },
         ]}
       >
-        No payment was taken. Booking is free for KAHE students.
+        No payment is taken in this app.
       </Text>
     </Screen>
   );

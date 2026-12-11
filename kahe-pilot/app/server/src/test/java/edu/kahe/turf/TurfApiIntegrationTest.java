@@ -35,7 +35,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "turf.demo=true")
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+    properties = {"turf.demo=true", "turf.demo-password=Turf2026pass",
+        "turf.jwt-secret=test-only-secret-32-bytes-minimum-0123456789", "server.address=127.0.0.1"})
 class TurfApiIntegrationTest {
     // 15:16 on Tuesday in Kolkata. Slot 0 has closed and slot 1 is still available.
     private static final Instant NOW = Instant.parse("2026-12-08T09:46:00Z");

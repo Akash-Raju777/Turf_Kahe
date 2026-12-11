@@ -25,6 +25,12 @@ class RequestLimits {
         hit("booking-user:" + user, 60);
     }
 
+    /** Clears the per-minute counters. Tests call it so one class cannot use up another's budget. */
+    synchronized void reset() {
+        counters.clear();
+        lastMinute = Long.MIN_VALUE;
+    }
+
     private void hit(String key, int max) {
         long minute = clock.instant().getEpochSecond() / 60;
         if (minute != lastMinute) {

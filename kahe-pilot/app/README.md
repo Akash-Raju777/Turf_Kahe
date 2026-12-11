@@ -16,22 +16,29 @@ EXPO_PUBLIC_API_BASE_URL=http://192.168.1.10:8080
 EXPO_PUBLIC_USE_MOCK=0
 ```
 
+`.env.example` lists the two names. Only the server address belongs in the app;
+it never holds a secret. The `preview` build profile in `eas.json` keeps the
+local `http://` address, and the `production` profile uses an `https://`
+address. Replace the production address with the real host when the certificate
+is installed (Task 12).
+
 Restart Expo after changing the values. The app uses HTTP mode when a base URL is
 set. Set `EXPO_PUBLIC_USE_MOCK=1` (or `true`) to switch to device-local bookings.
 With neither setting, the app opens in mock mode. On a physical phone, `localhost`
 points to the phone. The Android preview profile below supports private Wi-Fi
 testing over HTTP. Rebuild any existing native binary to include Expo SecureStore.
 
-In HTTP mode, Android and iOS keep the server token in SecureStore. The web token
-stays in memory for the current page. Guest sessions persist
-locally on the device. A rejected session signs the user out. Connection failures
+In HTTP mode, Android and iOS keep the server token in SecureStore. The token is valid for
+30 days unless the server revokes it; the app restores the session on the next launch, so
+the student stays signed in. A revoked or expired session answers 401, and the app clears
+the stored token and signs out at once. Signing out calls `POST /auth/logout` first and
+deletes the stored token after the server answers (or after a connection failure), so the
+session is revoked on the server before the device forgets it. The web token stays in
+memory for the current page.
+Guest sessions persist locally on the device. A rejected session signs the user out. Connection failures
 keep a valid local token so the user can retry. If the response to a booking
 request is lost, retrying the same request in the current app session reuses its
 idempotency key. Live booking reads and writes require access to the server.
-
-### Landing photo
-
-Add a campus photo at `assets/landing.jpg` and restart Metro. The landing uses a solid green background when the file is absent.
 
 ### Build the Android preview APK with EAS
 
@@ -41,6 +48,11 @@ changes. The pilot's Android build allows cleartext HTTP so phones on the same
 Wi-Fi can reach the laptop. Its EAS upload includes the Expo app and optimized
 images, with the local Spring server, environment files and generated Android
 folder excluded. Expo generates Android from `app.json` on the build server.
+
+The `production` profile builds an app bundle for a real store and reads its server
+address from `EXPO_PUBLIC_API_BASE_URL` in `eas.json`. That address is `https://`: the
+production build must never point at the plain `http://` laptop server. The address is a
+placeholder until the certificate and host are ready.
 
 Run these PowerShell commands from `kahe-pilot/app`:
 
@@ -59,14 +71,31 @@ Mock mode supports the full student journey, guest browsing, and the staff surfa
 device-local data. HTTP mode uses the pilot server for shared bookings and authorization.
 
 - `npm run typecheck` — passes.
-- `npm test` — 78 passed, 0 failed.
-- Not done: Firebase credentials, shared backend, device QA, native splash,
-  admin screens for move/create booking and settings editing.
+- `npm test` — 93 passed, 0 failed.
+- `npx expo export --platform android` — passes.
+- Not done: device QA for this generation of the code, admin screens for move/create
+  booking and settings editing, account deletion, password reset.
 
-See the root [`README.md`](../README.md) for product scope, [`POLICIES.md`](../POLICIES.md)
-for the business rules, and [`docs/AUDIT_PROGRESS.md`](../docs/AUDIT_PROGRESS.md),
-[`docs/PROJECT_REPORT.md`](../docs/PROJECT_REPORT.md) and [`docs/TODO.md`](../docs/TODO.md)
-for status, report and remaining work.
+See [`server/README.md`](server/README.md) for the API, the environment variables, the
+profiles, the connection pool and the server tests. The product documents (policies, report,
+audit progress) live in the original project folder, outside this pilot copy.
+
+## Welcome screen
+
+The app opens once per run with one short film on one clock, and then stays still:
+
+1. The KAHE mark with the "KAHE TURF / Karpagam Academy" lockup appears alone in the
+   middle of the green page, at 1.6x.
+2. At about 1 second the lockup glides up and shrinks into the header corner while the
+   campus pill arrives, so the opening frame becomes the page. There is no cut.
+3. The ball drops onto the centre spot, the pitch rises, and the ball shrinks into the
+   resting ball.
+4. The copy rises, and the page is complete at 5.4 seconds.
+
+After that the ball on the pitch does not move. Only the button sheen and the status dot
+move, slowly. A device with reduced motion on skips the film and shows the finished page.
+The film plays once per app run, so a reload is needed to see it again. Beats live in
+`src/features/splash/film.ts`; the opening size is `OPEN_SCALE` in `IntroScenes.tsx`.
 
 ## Folder layout
 
@@ -91,16 +120,18 @@ for status, report and remaining work.
                            turf-a.jpg, turf-b.jpg, turf-c.jpg, icons
   src/
     academic/              catalogue.ts (provisional departments/programmes/
-                           calendar), standing.ts (year/semester derivation),
-                           standing.test.ts
+                           calendar), standing.ts (year/semester derivation and
+                           the password rules), standing.test.ts
     auth/session.tsx       SessionProvider — the single auth source
     services/
       api.ts               API interface — screens import ONLY from here
-      mockApi.ts           Phase 1 implementation (rules + persistence)
+      mockApi.ts           device-local implementation (rules + persistence)
       storage.ts           AsyncStorage wrapper (MockApi only)
-      firebase.ts          centralized Firebase Auth helpers
       booking.test.ts      booking rules + concurrency
       registration.test.ts registration and login validation
+    features/splash/       film.ts (all beats), IntroScenes.tsx (brand lockup
+                           that becomes the header), LaunchFilm.tsx (ball drop,
+                           pitch and the still ball)
     rules.ts               ALL booking/eligibility rules (pure, IST)
     rules.test.ts          rules suite
     config.ts              API_BASE_URL, ALLOWED_EMAIL_DOMAIN, defaults,
@@ -117,12 +148,14 @@ for status, report and remaining work.
   tsconfig.json            app typecheck config (path alias @/src → ./src)
   tsconfig.test.json       test compile config (excludes src/ui)
   app.json                 Expo config (name, slug, plugins, permissions)
+  eas.json                 build profiles: preview (http, APK), production (https)
+  .env.example             the two EXPO_PUBLIC_* names, placeholders only
   package.json             dependencies and scripts
 ```
 
 ## Commands
 
-Run from `D:\Tuff-main\Tuff-main\app`:
+Run from `kahe-pilot/app`:
 
 ```powershell
 npm run typecheck   # tsc --noEmit
@@ -130,6 +163,7 @@ npm test            # tsc -p tsconfig.test.json && node dist/run-tests.js
 npm start           # Expo dev server (Expo Go or a development build)
 npm run android     # start + open on Android
 npm run ios         # start + open on the iOS simulator (macOS only)
+npx expo export --platform android --output-dir .export-check   # bundle check, then delete the folder
 ```
 
 `npm run web` exists in `package.json`, but `app.json` lists only `ios` and `android` under
@@ -148,21 +182,26 @@ once, temporarily, to inspect the opener layout and then reverted.
 | `@expo/vector-icons` | 15.0.3 | Ionicons used across the UI |
 | `expo-constants` | ~58.0.16 | Expo runtime configuration |
 | `@react-native-async-storage/async-storage` | 2.2.0 | Device-local MockApi persistence |
-| `firebase` | ^13.4.0 | Centralized Auth client (inactive until configured) |
 | `expo-crypto` | ~58.0.9 | Local password hashing |
 | `react-native-worklets` / `react-native-reanimated` | 0.13.0 / 4.7.1 | UI-thread motion for the launch splash and landing; versions paired with this Expo/RN toolchain |
 
 ## Architecture guardrails
 
-- Screens import data **only** from `src/services/api.ts` — never storage, Firebase or HTTP.
-- Phase 1 = MockApi. Phase 2 adds an HTTP client behind the same interface; screens do not
-  change.
+- Screens import data **only** from `src/services/api.ts` — never storage or HTTP.
+- Two implementations sit behind that one interface: `mockApi.ts` (device-local) and
+  `createHttpApi.ts` (the pilot server). Screens do not know which one runs.
 - `API_BASE_URL` and `ALLOWED_EMAIL_DOMAIN` live in `src/config.ts`; secrets in `.env` only.
-- Business rules live in `src/rules.ts` and must be enforced server-side + by database
-  constraints in Phase 2.
+- Business rules live in `src/rules.ts`. The server enforces them again for bookings, with
+  unique constraints in PostgreSQL; the app check only improves the experience.
 - All times Asia/Kolkata. Nothing in the rules trusts the phone's clock.
 - MockApi mutations go through a `SerialQueue`, so a double tap cannot create two bookings.
 - `SessionProvider` states: `loading | unauthenticated | guest | authenticated | error`.
+- Route protection: one pure decision in `src/auth/routeGuard.ts` (covered by
+  `routeGuard.test.ts`) drives the root `AuthGate` in `app/_layout.tsx`. While the session
+  loads, or a redirect is pending, the gate covers the navigator in the brand colour, so
+  protected content is never painted. The `(tabs)` and `(admin)` group layouts keep their
+  own checks as defense in depth. The app gate is a convenience only: **the server is the
+  real protection** — hiding buttons or screens proves nothing about security.
 
 ## Local-mode test accounts
 
@@ -170,33 +209,55 @@ once, temporarily, to inspect the opener layout and then reverted.
 |---|---|---|
 | `student1@kahedu.edu.in` | student | Arjun Karthik · KA21CS001 |
 | `student2@kahedu.edu.in` | student | Priya M. · KA21CS002 |
-| `admin@kahedu.edu.in` | admin | Sports Office Admin · STAFF001 |
+| `admin@kahedu.edu.in` | admin | KAHE Admin · STAFF001 |
 
-Seeded accounts require `Turf2026pass` in local mode; both the college email and password are
-checked before a session is created. Newly registered local accounts store only a password
-verifier. The domain comes from `EXPO_PUBLIC_ALLOWED_EMAIL_DOMAIN` and defaults to
-`kahedu.edu.in`; any other domain is rejected. "Explore as Guest" on Login
-opens the student dashboard read-only without an account.
+In mock mode the seeded accounts use `Turf2026pass`. Against the pilot server they use the
+server's `DEMO_PASSWORD`; both the college email and password are checked before a session
+is created. Newly registered local accounts store only a password verifier. The domain
+comes from `EXPO_PUBLIC_ALLOWED_EMAIL_DOMAIN` and defaults to `kahedu.edu.in`; any other
+domain is rejected.
 
-With Firebase values present, the same emails must exist as verified Firebase accounts and the
-password is checked by Firebase.
+A password needs at least 10 characters, at least one letter and at least one number. The
+server also rejects common passwords and any password that contains the student's email or
+name. The app applies the same rules first, so the student sees the problem before sending.
+"Explore as Guest" on Login opens the student dashboard read-only without an account.
 
 ## Authentication status
 
-`src/services/firebase.ts` centralises initialization, sign-in, registration, verification and
-password reset. No `EXPO_PUBLIC_FIREBASE_*` values exist in this workspace, so local mode is
-active: passwords are not verified and the verification email is simulated (the screen says so).
-`loginWithGoogle()` throws "Google sign-in is not configured" rather than signing anyone in.
+The preview build uses the Spring Boot API. Mock mode uses local accounts and simulated
+email verification. Password reset is unavailable.
+
+The server hashes passwords with BCrypt and checks the role from the database on every
+request; the app never sends a role or user ID that the server trusts. `POST /auth/login`
+serves students and admins alike, and no public route creates an admin account. The staff
+test sign-in exists only in demo mode.
+
+### Route protection (app)
+
+The redirect matrix, enforced by the root `AuthGate` with `src/auth/routeGuard.ts`:
+
+| Session state | Where the user may be | Everything else sends them to |
+|---|---|---|
+| `loading` (restoring from SecureStore) | nowhere — brand-colour cover | (no redirect; waits) |
+| `unauthenticated` or `error` (invalid/revoked token cleared) | Login, Register, Forgot Password | `/(auth)/login` |
+| `guest` | student tabs and read-only turf screens | admin area → `/(tabs)`; Verify Email → `/(auth)/login` |
+| admin | staff area | any student screen or direct link → `/(admin)` |
+| student, email verified | student tabs and direct links (`turf/[id]`, `booking/*`, `profile/edit`) | staff area → `/(tabs)`; auth screens → `/(tabs)` |
+| student, unverified | Verify Email only | everything → `/(auth)/verify-email` |
+
+Direct links and manual route changes are covered because the decision reads the route
+groups, not buttons: an unverified or signed-out student deep-linking into `booking/[id]`
+never sees it. The ungrouped screens (turf, booking, profile) are protected by the same
+gate even though they sit outside any group.
 
 ## Known limitations
 
 - MockApi bookings are local to one device and are not shared between people.
-- Firebase auth state is not yet the authoritative persisted session source.
 - Admin move/create booking, settings editing, slot editing and turf deletion exist in the API
   but have no screen. Settings rules are read-only on device.
-- No native splash configuration or animated launch (not built).
+- The launch film plays once per app run; a reload is needed to see it again.
 - No account deletion flow; Privacy/Terms/Help/About are in-app sheets only.
-- Push notifications and the 1-hour reminder need the Phase 2 backend.
+- Push notifications and the 1-hour reminder are not built.
 - Turf 2 currently reuses the complete supplied Turf 1 gallery; Turf 3 uses `turf-c.jpg`.
   Final approved Turf 2/Turf 3 photography is still pending.
 - No Android/iOS device pass has been recorded for this generation of the code.
@@ -208,7 +269,8 @@ active: passwords are not verified and the verification email is simulated (the 
 - Tokens used by every screen: `colors`, `spacing`, `radius`, `typography`, `shadows`,
   `layout`, `motion`.
 - Motion lives in `src/ui/motion.tsx` (React Native `Animated`, native driver,
-  reduced-motion aware).
+  reduced-motion aware). The welcome film uses Reanimated on the UI thread
+  (`src/features/splash`) and is reduced-motion aware too.
 - Universal opener follows `stitch_universal_opener/code.html`; the rest follows
   `karpagam-turf.html` and `stitch_kahe_turf_mobile_app/` (visual/wording only — ignore
   payments, prices and fake content).

@@ -1,21 +1,31 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSession } from "@/src/auth/session";
-import { AnimatedSplash } from "@/src/features/splash/AnimatedSplash";
 import { colors } from "@/src/theme";
 
+/**
+ * Entry route. It only waits for the saved session, then sends the user on.
+ *
+ * The wait is painted in the same deep green the Get Started page starts on, so
+ * the route into it is invisible: no flash, no fade from black, no second
+ * splash. The launch film plays inside the Get Started page itself.
+ */
 export default function Index() {
   const router = useRouter();
   const { state } = useSession();
-  const [splashDone, setSplashDone] = useState(false);
   const navigated = useRef(false);
 
   useEffect(() => {
-    if (!splashDone || state.status === "loading" || state.status === "error" || navigated.current) return;
+    if (state.status === "loading" || navigated.current) return;
     navigated.current = true;
 
-    if (state.status === "authenticated") {
+    if (state.status === "error") {
+      // The saved session could not be checked (for example, no connection).
+      // Show the welcome page instead of leaving the user on a blank screen;
+      // the session bar still offers Retry.
+      router.replace("/(auth)/splash");
+    } else if (state.status === "authenticated") {
       const { user } = state.session;
       if (user.role === "admin") router.replace("/(admin)");
       else if (user.emailVerified === false) router.replace("/(auth)/verify-email");
@@ -23,15 +33,13 @@ export default function Index() {
     } else if (state.status === "guest") {
       router.replace("/(tabs)");
     } else {
-      router.replace("/landing");
+      router.replace("/(auth)/splash");
     }
-  }, [router, splashDone, state]);
-
-  if (!splashDone) return <AnimatedSplash onDone={() => setSplashDone(true)} />;
+  }, [router, state]);
 
   return <View style={styles.waiting} />;
 }
 
 const styles = StyleSheet.create({
-  waiting: { flex: 1, backgroundColor: colors.primary },
+  waiting: { flex: 1, backgroundColor: colors.primaryDeep },
 });

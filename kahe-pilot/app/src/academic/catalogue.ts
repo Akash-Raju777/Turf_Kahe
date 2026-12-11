@@ -11,7 +11,7 @@
  */
 
 export const PROVISIONAL_NOTE =
-  "Provisional KAHE department and programme list. Replace with the official list when the college supplies it.";
+  "Choose the closest match — KAHE can correct it later.";
 
 export type Department = {
   id: string;

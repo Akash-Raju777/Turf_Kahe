@@ -128,7 +128,7 @@ class Bookings {
         }
         boolean offered = false;
         for (JsonNode value : turf.path("sports")) if (sport.equals(value.asText())) offered = true;
-        if (!offered) throw ApiError.invalid("Choose a sport offered at this turf.");
+        if (!offered) throw ApiError.invalidField("sport", "Choose a sport offered at this turf.");
 
         ZonedDateTime now = clock.instant().atZone(KOLKATA);
         ZonedDateTime start = date.atTime(Schedule.time(slot.path("startTime").asText())).atZone(KOLKATA);

@@ -402,12 +402,45 @@ export function isValidCollegeEmail(email: string, domain: string): boolean {
   return value.endsWith(`@${domain.toLowerCase()}`);
 }
 
-/** Password rules used by registration. Firebase stores the hash, never us. */
+/** Passwords that are common on every campus and on every breach list. */
+const COMMON_PASSWORDS = new Set([
+  "password1",
+  "password12",
+  "password123",
+  "password1234",
+  "passw0rd",
+  "1234567890",
+  "12345678910",
+  "qwertyuiop",
+  "qwerty1234",
+  "1qaz2wsx3edc",
+  "letmein123",
+  "welcome123",
+  "admin12345",
+  "administrator",
+  "iloveyou1",
+  "changeme123",
+  "kaheturf123",
+  "turf123456",
+  "kahe123456",
+  "student123",
+  "college123",
+  "football12",
+  "cricket123",
+  "abc1234567",
+  "abcdef1234",
+]);
+
+/**
+ * Password rules used by registration. The server applies the same rules, plus
+ * a check that the password does not contain the student's own email or name.
+ */
 export function passwordProblems(password: string): string[] {
   const problems: string[] = [];
-  if (password.length < 8) problems.push("Use at least 8 characters.");
+  if (password.length < 10) problems.push("Use at least 10 characters.");
   if (!/[A-Za-z]/.test(password)) problems.push("Include at least one letter.");
   if (!/\d/.test(password)) problems.push("Include at least one number.");
+  if (COMMON_PASSWORDS.has(password.toLowerCase())) problems.push("Choose a less common password.");
   return problems;
 }
 

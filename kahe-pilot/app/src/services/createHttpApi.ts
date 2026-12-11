@@ -45,5 +45,8 @@ export function createHttpApi(baseUrl: string): HttpApi {
       store.setItemAsync(key, token, { keychainAccessible: store.WHEN_UNLOCKED_THIS_DEVICE_ONLY })),
     clear: () => withSecureStore((store, key) => store.deleteItemAsync(key)),
   };
-  return new HttpApi({ baseUrl, credentials, device: storage, createId: randomUUID, confirmBlock });
+  // A short label for the session record. Never personal data.
+  const deviceLabel = Platform.OS === "web" ? "Web browser"
+    : Platform.OS === "ios" ? "iPhone or iPad app" : "Android app";
+  return new HttpApi({ baseUrl, credentials, device: storage, createId: randomUUID, confirmBlock, deviceLabel });
 }

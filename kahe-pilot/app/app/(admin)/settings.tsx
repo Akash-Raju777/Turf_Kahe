@@ -3,7 +3,7 @@ import { Text, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { getApi } from "@/src/services/api";
 import { useSession } from "@/src/auth/session";
-import { AuditLog, SettingsEntry } from "@/src/types";
+import { SettingsEntry } from "@/src/types";
 import { colors, spacing, typography } from "@/src/theme";
 import {
   AdminHeader,
@@ -23,7 +23,6 @@ import {
   SectionHeader,
   SkeletonCard,
   TextField,
-  formatDateTime,
 } from "@/src/ui";
 
 type SheetKey = "rules" | "notifications" | "profile" | null;
@@ -50,7 +49,6 @@ export default function AdminSettings() {
   const router = useRouter();
   const { state, refreshSession } = useSession();
   const [settings, setSettings] = useState<SettingsEntry[]>([]);
-  const [logs, setLogs] = useState<AuditLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [sheet, setSheet] = useState<SheetKey>(null);
@@ -64,9 +62,8 @@ export default function AdminSettings() {
   const load = useCallback(async () => {
     try {
       setError("");
-      const [ruleSettings, auditLogs] = await Promise.all([getApi().getSettings(), getApi().getAuditLog(10)]);
+      const ruleSettings = await getApi().getSettings();
       setSettings(ruleSettings);
-      setLogs(auditLogs);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load admin data.");
     } finally {
@@ -136,7 +133,7 @@ export default function AdminSettings() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.surfaceTint }}>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
       <Screen
         header={
           <AdminHeader
@@ -218,47 +215,8 @@ export default function AdminSettings() {
               </View>
               </FadeSlideIn>
 
-              <FadeSlideIn delay={140} offset={12}>
-              <View>
-                <SectionHeader title="Recent Admin Activity" caption="Newest audit entries (read-only)" />
-                <Card padded={false} flat style={{ overflow: "hidden" }}>
-                  {logs.length === 0 ? (
-                    <Text style={[typography.bodySm, { color: colors.onSurfaceMuted, padding: spacing.lg }]}>
-                      No admin activity recorded yet.
-                    </Text>
-                  ) : (
-                    logs.map((log, index) => (
-                      <View
-                        key={log.id}
-                        style={{
-                          padding: spacing.md,
-                          borderTopWidth: index === 0 ? 0 : 1,
-                          borderTopColor: colors.outlineVariant,
-                        }}
-                      >
-                        <Text style={[typography.labelMd, { color: colors.onSurface }]}>
-                          {log.action.replaceAll("_", " ")}
-                        </Text>
-                        <Text style={[typography.fine, { color: colors.onSurfaceMuted, marginTop: 2 }]}>
-                          {log.adminName} · {log.entityType} {log.entityId}
-                        </Text>
-                        {log.reason || log.newValue ? (
-                          <Text style={[typography.fine, { color: colors.onSurfaceVariant, marginTop: 2 }]}>
-                            {log.reason || log.newValue}
-                          </Text>
-                        ) : null}
-                        <Text style={[typography.fine, { color: colors.onSurfaceDisabled, marginTop: 2 }]}>
-                          {formatDateTime(log.createdAt)}
-                        </Text>
-                      </View>
-                    ))
-                  )}
-                </Card>
-              </View>
-              </FadeSlideIn>
-
-              <Text style={[typography.fine, { color: colors.onSurfaceMuted, textAlign: "center" }]}>
-                Booking is free for students. Audit entries cannot be edited or deleted from the app.
+              <Text style={[typography.fine, { color: colors.onSurfaceMuted, textAlign: "center", marginTop: spacing.lg }]}>
+                Booking is free for students. All admin actions are logged to the audit trail.
               </Text>
             </>
           )}
@@ -304,8 +262,8 @@ export default function AdminSettings() {
             editable
           />
           <Text style={[typography.fine, { color: colors.onSurfaceMuted }]}>
-            These settings are saved locally in Phase 1 and are enforced by the booking service. Existing bookings keep
-            their stored slot times.
+            These settings are enforced by the booking service. Existing bookings keep their stored
+            slot times.
           </Text>
         </View>
       </InfoSheet>
@@ -322,7 +280,7 @@ export default function AdminSettings() {
         <Bullet>Slot or date blocked for maintenance, events or weather</Bullet>
         <Bullet>Booking access paused or restored</Bullet>
         <Text style={[typography.fine, { color: colors.onSurfaceMuted, marginTop: spacing.md }]}>
-          Students see these notifications in the app. Push reminders require the Phase 2 backend.
+          Students see these updates in the app.
         </Text>
       </InfoSheet>
 
@@ -332,7 +290,7 @@ export default function AdminSettings() {
         subtitle="Sports office account"
         onClose={() => setSheet(null)}
       >
-        <InfoRow label="Name" value={user?.name ?? "Sports Office Admin"} />
+        <InfoRow label="Name" value={user?.name ?? "KAHE Admin"} />
         <InfoRow label="Email" value={user?.email ?? "—"} />
         <InfoRow label="Role" value="Administrator" />
         <InfoRow label="Staff ID" value={user?.studentId ?? "—"} />

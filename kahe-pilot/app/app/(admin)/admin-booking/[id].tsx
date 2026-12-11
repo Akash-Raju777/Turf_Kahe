@@ -157,7 +157,7 @@ export default function AdminBookingDetails() {
 
   if (loading) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.surfaceTint }}>
+      <View style={{ flex: 1, backgroundColor: colors.background }}>
         <AdminHeader title="Booking Details" onBack={goBack} />
         <Text style={[typography.bodyMd, { color: colors.onSurfaceMuted, padding: spacing.page }]}>
           Loading booking…
@@ -168,7 +168,7 @@ export default function AdminBookingDetails() {
 
   if (!booking) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.surfaceTint }}>
+      <View style={{ flex: 1, backgroundColor: colors.background }}>
         <AdminHeader title="Booking Details" onBack={goBack} />
         <ErrorState title="Booking unavailable" message={error} onRetry={() => void load()} />
         <AdminNavBar active="bookings" />
@@ -188,7 +188,7 @@ export default function AdminBookingDetails() {
     (turfId !== booking.turfId || date !== booking.date || slotId !== booking.slotId || sport !== booking.sport);
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.surfaceTint }}>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
       <Screen
         header={<AdminHeader title="Booking Details" eyebrow="KAHE TURF ADMIN" onBack={goBack} />}
         padded

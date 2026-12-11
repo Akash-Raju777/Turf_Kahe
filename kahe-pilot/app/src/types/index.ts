@@ -21,7 +21,7 @@ export type User = {
   createdAt: string; // ISO
 
   // --- Student academic profile (registration + automatic progression) ------
-  /** Firebase UID when Firebase Auth is configured; equals id otherwise. */
+  /** Account identifier. */
   uid?: string;
   /** Structured campus roll number, e.g. 25BTAD002. */
   rollNumber?: string;
@@ -55,11 +55,11 @@ export type User = {
   verifiedAt?: string;
   verifiedBy?: string;
   emailVerified?: boolean;
-  /** True when verification was simulated because Firebase is not configured. */
+  /** True when verification was simulated. */
   emailVerificationSimulated?: boolean;
   profileComplete?: boolean;
   accountStatus?: AccountStatus;
-  /** Local Phase-1 password verifier. Never populated when Firebase is used. */
+  /** Local Phase-1 password verifier. */
   passwordHash?: string;
 };
 
@@ -118,6 +118,7 @@ export type Booking = {
   studentId: string;
   studentName: string;
   studentEmail: string;
+  studentDepartmentId?: string; // denormalized from user.departmentId
   status: BookingStatus;
   createdAt: string; // ISO
   cancelledAt?: string;

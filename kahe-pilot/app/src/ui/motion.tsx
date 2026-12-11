@@ -101,12 +101,15 @@ export type FadeSlideInProps = {
 /**
  * Fades and slides its children in once on mount. Used for staggered lists,
  * cards and section groups so screens assemble instead of appearing at once.
+ *
+ * Reduced motion (DESIGN_SPEC.md §2.8): no translate, no stagger — the whole
+ * group fades in together over `motion.reducedDuration` with a linear curve.
  */
 export function FadeSlideIn({
   children,
   delay = 0,
-  duration = motion.slow,
-  offset = 14,
+  duration = motion.base,
+  offset = 8,
   scaleFrom,
   style,
 }: FadeSlideInProps) {
@@ -115,8 +118,15 @@ export function FadeSlideIn({
 
   useEffect(() => {
     if (reduced) {
-      progress.setValue(1);
-      return;
+      progress.setValue(0);
+      const fade = Animated.timing(progress, {
+        toValue: 1,
+        duration: motion.reducedDuration,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      });
+      fade.start();
+      return () => fade.stop();
     }
     progress.setValue(0);
     const animation = Animated.timing(progress, {
@@ -136,8 +146,12 @@ export function FadeSlideIn({
         {
           opacity: progress,
           transform: [
-            { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [offset, 0] }) },
-            ...(scaleFrom
+            {
+              translateY: reduced
+                ? 0
+                : progress.interpolate({ inputRange: [0, 1], outputRange: [offset, 0] }),
+            },
+            ...(scaleFrom && !reduced
               ? [{ scale: progress.interpolate({ inputRange: [0, 1], outputRange: [scaleFrom, 1] }) }]
               : []),
           ],
@@ -162,28 +176,34 @@ export function staggerDelay(index: number, step: number = motion.stagger): numb
 /* Press feedback                                                             */
 /* -------------------------------------------------------------------------- */
 
-/** Scale-down press feedback for any Pressable. */
+/**
+ * Scale-down press feedback for any Pressable.
+ *
+ * 120 ms down and up on the `easeOut` curve (DESIGN_SPEC.md §2.8) rather than
+ * a spring: a spring overshoots, and overshoot on a press reads as a wobble.
+ * Under reduced motion the control simply does not scale.
+ */
 export function usePressScale(scaleTo: number = motion.pressScale) {
   const reduced = useReducedMotion();
   const scale = useRef(new Animated.Value(1)).current;
 
   const onPressIn = () => {
     if (reduced) return;
-    Animated.spring(scale, {
+    Animated.timing(scale, {
       toValue: scaleTo,
+      duration: motion.pressDuration,
+      easing: EASE_OUT,
       useNativeDriver: true,
-      speed: 40,
-      bounciness: 0,
     }).start();
   };
 
   const onPressOut = () => {
     if (reduced) return;
-    Animated.spring(scale, {
+    Animated.timing(scale, {
       toValue: 1,
+      duration: motion.pressDuration,
+      easing: EASE_OUT,
       useNativeDriver: true,
-      speed: 26,
-      bounciness: 3,
     }).start();
   };
 
@@ -216,7 +236,7 @@ export function PressableScale({ children, style, scaleTo, ...rest }: PressableS
   );
 }
 
-/** Springy emphasis for a selected item (slot rows, chips, tabs). */
+/** Gentle emphasis for a selected item (slot rows, chips, tabs). */
 export function useSelectionPop(selected: boolean, scaleTo = 1.012) {
   const reduced = useReducedMotion();
   const value = useRef(new Animated.Value(1)).current;
@@ -226,11 +246,11 @@ export function useSelectionPop(selected: boolean, scaleTo = 1.012) {
       value.setValue(1);
       return;
     }
-    Animated.spring(value, {
+    Animated.timing(value, {
       toValue: selected ? scaleTo : 1,
+      duration: motion.fast,
+      easing: EASE_OUT,
       useNativeDriver: true,
-      speed: 28,
-      bounciness: 6,
     }).start();
   }, [selected, reduced, scaleTo, value]);
 
@@ -273,8 +293,8 @@ export function SuccessMark({ size = 92 }: { size?: number }) {
     ]).start();
     Animated.timing(draw, {
       toValue: 1,
-      duration: 460,
-      delay: 150,
+      duration: motion.successCheck,
+      delay: motion.fast,
       easing: EASE_OUT,
       useNativeDriver: false,
     }).start();

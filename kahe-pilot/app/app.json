@@ -2,7 +2,7 @@
   "expo": {
     "name": "Kahe Turf",
     "slug": "karpagam-turf",
-    "version": "1.0.0",
+    "version": "1.3.0",
     "scheme": "kaheturf",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -45,7 +45,8 @@
             ]
           }
         }
-      ]
+      ],
+      "expo-font"
     ],
     "extra": {
       "router": {

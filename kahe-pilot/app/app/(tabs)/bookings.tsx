@@ -6,7 +6,7 @@ import { canCancel } from "@/src/rules";
 import { useSession } from "@/src/auth/session";
 import { kolkataDateTime } from "@/src/utils/date";
 import { Booking } from "@/src/types";
-import { colors, radius, spacing, typography } from "@/src/theme";
+import { colors, layout, radius, shadows, spacing, typography } from "@/src/theme";
 import {
   AppBar,
   Banner,
@@ -33,17 +33,20 @@ const TABS: { key: TabKey; label: string }[] = [
   { key: "cancelled", label: "Cancelled" },
 ];
 
-const EMPTY: Record<TabKey, { title: string; body: string; action?: string }> = {
+const EMPTY: Record<TabKey, { icon: "calendar-outline" | "time-outline" | "close-circle-outline"; title: string; body: string; action?: string }> = {
   upcoming: {
+    icon: "calendar-outline",
     title: "No upcoming bookings",
     body: "Your next turf slot will appear here. Booking takes less than a minute.",
     action: "Book a turf",
   },
   past: {
+    icon: "time-outline",
     title: "No past bookings yet",
     body: "Completed and past slots will be listed here for your records.",
   },
   cancelled: {
+    icon: "close-circle-outline",
     title: "No cancelled bookings",
     body: "Any booking you cancel will be shown here.",
   },
@@ -87,23 +90,26 @@ export default function MyBookings() {
 
   const isPast = (booking: Booking) =>
     kolkataDateTime(booking.date, booking.slotEnd).getTime() < bookingTime;
-  const isActive = (booking: Booking) =>
-    booking.status === "confirmed";
+  const isActive = (booking: Booking) => booking.status === "confirmed";
 
-  const filtered = bookings
-    .filter((booking) => {
-      if (tab === "upcoming") return isActive(booking) && !isPast(booking);
-      if (tab === "past")
-        return booking.status === "completed" || (isActive(booking) && isPast(booking));
-      return booking.status === "cancelled" || booking.status === "cancelled_by_admin";
-    })
-    .sort((a, b) =>
-      tab === "upcoming"
-        ? `${a.date}${a.slotStart}`.localeCompare(`${b.date}${b.slotStart}`)
-        : `${b.date}${b.slotStart}`.localeCompare(`${a.date}${a.slotStart}`)
-    );
+  const groups: Record<TabKey, Booking[]> = {
+    upcoming: bookings
+      .filter((booking) => isActive(booking) && !isPast(booking))
+      .sort((a, b) => `${a.date}${a.slotStart}`.localeCompare(`${b.date}${b.slotStart}`)),
+    past: bookings
+      .filter(
+        (booking) => booking.status === "completed" || (isActive(booking) && isPast(booking))
+      )
+      .sort((a, b) => `${b.date}${b.slotStart}`.localeCompare(`${a.date}${a.slotStart}`)),
+    cancelled: bookings
+      .filter(
+        (booking) => booking.status === "cancelled" || booking.status === "cancelled_by_admin"
+      )
+      .sort((a, b) => `${b.date}${b.slotStart}`.localeCompare(`${a.date}${a.slotStart}`)),
+  };
 
-  const activeCount = bookings.filter((booking) => isActive(booking) && !isPast(booking)).length;
+  const filtered = groups[tab];
+  const activeCount = groups.upcoming.length;
 
   const handleCancel = async () => {
     if (!pendingCancel) return;
@@ -124,7 +130,13 @@ export default function MyBookings() {
   const header = (
     <AppBar
       title="My Bookings"
-      subtitle={loading ? "Loading your slots…" : `${activeCount} active · ${bookings.length} total`}
+      subtitle={
+        loading
+          ? "Loading your slots…"
+          : activeCount > 0
+            ? `${activeCount} active · ${bookings.length} total`
+            : `${bookings.length} booking${bookings.length === 1 ? "" : "s"} so far`
+      }
       right={
         <IconButton
           name="refresh"
@@ -139,17 +151,20 @@ export default function MyBookings() {
     <Screen scroll={false} padded={false} header={header}>
       <View style={{ flex: 1 }}>
         <View style={{ paddingHorizontal: spacing.page, paddingTop: spacing.md }}>
+          {/* Segmented control — white thumb on a warm well, 48 px tall. */}
           <View
             style={{
               flexDirection: "row",
               backgroundColor: colors.surfaceContainer,
-              borderRadius: radius.lg,
+              borderRadius: radius.md,
               padding: 4,
               gap: 4,
+              minHeight: layout.touchTarget,
             }}
           >
             {TABS.map((item) => {
               const selected = tab === item.key;
+              const count = groups[item.key].length;
               return (
                 <Pressable
                   key={item.key}
@@ -159,30 +174,56 @@ export default function MyBookings() {
                   }}
                   accessibilityRole="tab"
                   accessibilityState={{ selected }}
+                  accessibilityLabel={`${item.label}, ${count} booking${count === 1 ? "" : "s"}`}
                   style={({ pressed }) => ({
                     flex: 1,
+                    minHeight: 40,
+                    flexDirection: "row",
                     alignItems: "center",
-                    paddingVertical: 8,
-                    borderRadius: 11,
-                    backgroundColor: selected ? colors.primary : "transparent",
+                    justifyContent: "center",
+                    gap: 6,
+                    borderRadius: radius.sm,
+                    backgroundColor: selected ? colors.surface : "transparent",
+                    ...(selected ? shadows.sm : null),
                     opacity: pressed ? 0.85 : 1,
                   })}
                 >
                   <Text
                     style={[
                       typography.labelMd,
-                      { color: selected ? colors.onPrimary : colors.onSurfaceMuted },
+                      {
+                        color: selected ? colors.onSurface : colors.onSurfaceMuted,
+                        fontWeight: selected ? "600" : "400",
+                      },
                     ]}
+                    numberOfLines={1}
                   >
                     {item.label}
                   </Text>
+                  {count > 0 ? (
+                    <Text
+                      style={[
+                        typography.fine,
+                        {
+                          color: selected ? colors.primary : colors.onSurfaceDisabled,
+                          fontVariant: ["tabular-nums"],
+                        },
+                      ]}
+                    >
+                      {count}
+                    </Text>
+                  ) : null}
                 </Pressable>
               );
             })}
           </View>
 
-          {notice ? <Banner tone="success" message={notice} style={{ marginTop: spacing.md }} /> : null}
-          {error && bookings.length > 0 ? <Banner tone="error" message={error} style={{ marginTop: spacing.md }} /> : null}
+          {notice ? (
+            <Banner tone="success" message={notice} style={{ marginTop: spacing.md }} />
+          ) : null}
+          {error && bookings.length > 0 ? (
+            <Banner tone="error" message={error} style={{ marginTop: spacing.md }} />
+          ) : null}
         </View>
 
         {loading ? (
@@ -194,40 +235,48 @@ export default function MyBookings() {
         ) : (
           <Animated.View style={{ flex: 1, opacity: tabFade }}>
             <FlatList
-            data={filtered}
-            refreshControl={isGuest ? undefined : refreshControl}
-            keyExtractor={(item) => item.id}
-            contentContainerStyle={{
-              paddingHorizontal: spacing.page,
-              paddingTop: spacing.md,
-              paddingBottom: spacing.xxxl,
-              gap: spacing.md,
-              flexGrow: 1,
-            }}
-            showsVerticalScrollIndicator={false}
-            renderItem={({ item, index }) => {
-              const cancelAllowed = canCancel(item).allowed;
-              return (
-                <FadeSlideIn delay={staggerDelay(index, 55)} offset={12}>
-                  <BookingCard
-                    booking={item}
-                    onPress={() => router.push({ pathname: "/booking/[id]", params: { id: item.id } })}
-                    onCancel={cancelAllowed ? () => setPendingCancel(item) : undefined}
+              data={filtered}
+              refreshControl={isGuest ? undefined : refreshControl}
+              keyExtractor={(item) => item.id}
+              contentContainerStyle={{
+                paddingHorizontal: spacing.page,
+                paddingTop: spacing.md,
+                paddingBottom: spacing.huge,
+                gap: spacing.md,
+                flexGrow: 1,
+              }}
+              showsVerticalScrollIndicator={false}
+              renderItem={({ item, index }) => {
+                const cancelAllowed = canCancel(item).allowed;
+                return (
+                  <FadeSlideIn delay={staggerDelay(index, 55)} offset={12}>
+                    <BookingCard
+                      booking={item}
+                      onPress={() =>
+                        router.push({ pathname: "/booking/[id]", params: { id: item.id } })
+                      }
+                      onCancel={cancelAllowed ? () => setPendingCancel(item) : undefined}
+                    />
+                  </FadeSlideIn>
+                );
+              }}
+              ListEmptyComponent={
+                error && bookings.length === 0 ? (
+                  <ErrorState
+                    title="Bookings unavailable"
+                    message={error}
+                    onRetry={() => void refresh()}
                   />
-                </FadeSlideIn>
-              );
-            }}
-            ListEmptyComponent={error && bookings.length === 0 ? (
-              <ErrorState title="Bookings unavailable" message={error} onRetry={() => void refresh()} />
-            ) : (
-              <EmptyState
-                icon={tab === "upcoming" ? "calendar-outline" : tab === "past" ? "time-outline" : "close-circle-outline"}
-                title={EMPTY[tab].title}
-                body={EMPTY[tab].body}
-                actionLabel={EMPTY[tab].action}
-                onAction={tab === "upcoming" ? () => router.push("/(tabs)") : undefined}
-              />
-            )}
+                ) : (
+                  <EmptyState
+                    icon={EMPTY[tab].icon}
+                    title={EMPTY[tab].title}
+                    body={EMPTY[tab].body}
+                    actionLabel={EMPTY[tab].action}
+                    onAction={tab === "upcoming" ? () => router.push("/(tabs)") : undefined}
+                  />
+                )
+              }
             />
           </Animated.View>
         )}

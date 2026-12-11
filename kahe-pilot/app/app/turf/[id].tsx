@@ -9,18 +9,13 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
-import Reanimated, {
-  interpolateColor,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from "react-native-reanimated";
+import Reanimated, { interpolateColor, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { getApi } from "@/src/services/api";
 import { Turf } from "@/src/types";
 import { useSession } from "@/src/auth/session";
-import { AMENITY_DETAILS, amenityRank } from "@/src/config";
+import { amenityRank } from "@/src/config";
 import { colors, radius, spacing, typography } from "@/src/theme";
 import {
   AnimatedScreen,
@@ -34,9 +29,7 @@ import {
   FadeSlideIn,
   Pill,
   SectionHeader,
-  amenityIcon,
   getTurfGallery,
-  staggerDelay,
   usePullToRefresh,
   useReducedMotion,
   WEEKDAY_LABELS,
@@ -196,25 +189,17 @@ export default function TurfDetails() {
       header={<AppBar title="Turf Details" onBack={goBack} />}
       refreshControl={refreshControl}
       footer={
-        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.lg }}>
-          <View>
-            <Text style={[typography.fine, { color: colors.onSurfaceMuted }]}>Booking fee</Text>
-            <Text style={[typography.titleLg, { color: colors.primary, fontWeight: "800" }]}>FREE</Text>
-          </View>
-          <View style={{ flex: 1 }}>
-            <AppButton
-              label={turf.enabled ? "Book Now" : "Turf closed"}
-              iconRight={turf.enabled ? "arrow-forward" : undefined}
-              disabled={!canBook}
-              onPress={() =>
-                router.push({
-                  pathname: "/booking/slot-picker",
-                  params: { turfId: turf.id, sport: selectedSport },
-                })
-              }
-            />
-          </View>
-        </View>
+        <AppButton
+          label={turf.enabled ? "Book this turf" : "Turf closed"}
+          iconRight={turf.enabled ? "arrow-forward" : undefined}
+          disabled={!canBook}
+          onPress={() =>
+            router.push({
+              pathname: "/booking/slot-picker",
+              params: { turfId: turf.id, sport: selectedSport },
+            })
+          }
+        />
       }
     >
       <View style={{ paddingTop: spacing.lg }}>
@@ -243,7 +228,7 @@ export default function TurfDetails() {
                 <Image
                   key={index}
                   source={photo}
-                  style={{ width: imageWidth, height: 230 }}
+                  style={{ width: imageWidth, height: 240 }}
                   resizeMode="cover"
                   accessibilityLabel={`${turf.name} photo ${index + 1} of ${gallery.length}`}
                 />
@@ -253,28 +238,20 @@ export default function TurfDetails() {
               <View
                 style={{
                   position: "absolute",
-                  right: spacing.md,
+                  left: 0,
+                  right: 0,
                   bottom: spacing.md,
-                  backgroundColor: colors.overlay,
-                  borderRadius: radius.full,
-                  paddingHorizontal: spacing.sm,
-                  paddingVertical: 3,
+                  flexDirection: "row",
+                  justifyContent: "center",
+                  gap: 6,
                 }}
               >
-                <Text style={[typography.fine, { color: colors.onPrimary }]}>
-                  {galleryIndex + 1} / {gallery.length}
-                </Text>
+                {gallery.map((_, index) => (
+                  <GalleryDot key={index} active={index === galleryIndex} />
+                ))}
               </View>
             ) : null}
           </View>
-
-          {gallery.length > 1 ? (
-            <View style={{ flexDirection: "row", justifyContent: "center", gap: 5, marginTop: spacing.sm }}>
-              {gallery.map((_, index) => (
-                <GalleryDot key={index} active={index === galleryIndex} />
-              ))}
-            </View>
-          ) : null}
         </FadeSlideIn>
 
         <FadeSlideIn delay={100} offset={10}>
@@ -286,13 +263,16 @@ export default function TurfDetails() {
             <Text
               style={[typography.bodyMd, { color: colors.onSurfaceMuted, marginTop: spacing.xs, lineHeight: 21 }]}
             >
-              {turf.description || "Campus turf facility managed by the KAHE Sports Office."}
+              {turf.description || "Campus turf facility"}
+            </Text>
+            <Text style={[typography.labelSm, { color: colors.primary, marginTop: spacing.sm }]}>
+              No booking fee
             </Text>
           </View>
         </FadeSlideIn>
 
         <FadeSlideIn delay={160} offset={10} style={{ marginTop: spacing.xxl }}>
-          <SectionHeader title="Choose Your Sport" caption="Select the sport you are playing today" />
+          <Text style={[typography.titleLg, { color: colors.onSurface, marginBottom: spacing.md }]}>Choose Your Sport</Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
             {turf.sports.map((sport) => {
               const selected = selectedSport === sport;
@@ -308,9 +288,9 @@ export default function TurfDetails() {
                     alignItems: "center",
                     gap: 6,
                     paddingHorizontal: spacing.md,
-                    paddingVertical: 9,
+                    paddingVertical: 10,
                     borderRadius: radius.full,
-                    borderWidth: 1,
+                    borderWidth: 1.5,
                     borderColor: selected ? colors.primary : colors.outlineVariant,
                     backgroundColor: selected ? colors.primary : colors.surface,
                     opacity: pressed ? 0.85 : 1,
@@ -318,7 +298,7 @@ export default function TurfDetails() {
                 >
                   <Ionicons
                     name={selected ? "checkmark-circle" : "ellipse-outline"}
-                    size={14}
+                    size={16}
                     color={selected ? colors.onPrimary : colors.outline}
                   />
                   <Text
@@ -337,47 +317,10 @@ export default function TurfDetails() {
 
         {amenities.length > 0 ? (
           <FadeSlideIn delay={210} offset={10} style={{ marginTop: spacing.xxl }}>
-            <SectionHeader title="Amenities" caption="Included with every turf booking" />
-            <Card style={{ gap: 0 }}>
-              {amenities.map((amenity, index) => (
-                <FadeSlideIn key={amenity} delay={staggerDelay(index, 40)} offset={6} duration={300}>
-                  <View
-                    style={{
-                      flexDirection: "row",
-                      alignItems: "center",
-                      gap: spacing.md,
-                      paddingVertical: spacing.sm,
-                      borderTopWidth: index === 0 ? 0 : 1,
-                      borderTopColor: colors.outlineVariant,
-                    }}
-                  >
-                    <View
-                      style={{
-                        width: 32,
-                        height: 32,
-                        borderRadius: 10,
-                        alignItems: "center",
-                        justifyContent: "center",
-                        backgroundColor: colors.surfaceTint,
-                      }}
-                    >
-                      <Ionicons name={amenityIcon(amenity)} size={16} color={colors.primary} />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={[typography.labelMd, { color: colors.onSurface }]}>{amenity}</Text>
-                      {AMENITY_DETAILS[amenity] ? (
-                        <Text
-                          style={[typography.fine, { color: colors.onSurfaceMuted, marginTop: 1 }]}
-                          numberOfLines={2}
-                        >
-                          {AMENITY_DETAILS[amenity]}
-                        </Text>
-                      ) : null}
-                    </View>
-                  </View>
-                </FadeSlideIn>
-              ))}
-            </Card>
+            <Text style={[typography.titleLg, { color: colors.onSurface, marginBottom: spacing.sm }]}>Facilities</Text>
+            <Text style={[typography.bodyMd, { color: colors.onSurfaceMuted, lineHeight: 21 }]}>
+              {amenities.map((a) => a.charAt(0).toUpperCase() + a.slice(1)).join(" · ")}
+            </Text>
           </FadeSlideIn>
         ) : null}
 
@@ -423,7 +366,7 @@ export default function TurfDetails() {
             ))}
           </View>
           <Text style={[typography.fine, { color: colors.onSurfaceMuted, marginTop: spacing.sm }]}>
-            6 fixed slots daily · 3:30 PM to 10:45 PM
+            Fixed hourly slots · 1 hour each
           </Text>
         </FadeSlideIn>
 

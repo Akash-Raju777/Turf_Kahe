@@ -1,6 +1,7 @@
+import { useState } from "react";
 import { ActivityIndicator, Animated, Pressable, StyleProp, Text, View, ViewStyle } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { colors, layout, radius, spacing, typography } from "../theme";
+import { colors, layout, motion, radius, spacing, typography } from "../theme";
 import { usePressScale } from "./motion";
 import type { IoniconName } from "./format";
 
@@ -27,19 +28,60 @@ export type AppButtonProps = {
 };
 
 /**
- * Two-colour button system, plus the admin-only editable accent.
- * - primary: deep green fill, white label
- * - secondary: white fill, green border and label
+ * Button system (DESIGN_SPEC.md §3.1).
+ * - primary: deep green fill, white label, pressed darkens
+ * - secondary: soft green fill, green label
  * - outline: white fill, hairline neutral border
- * - danger: deepest green fill (destructive, never red)
+ * - ghost: transparent, green label, neutral wash when pressed
+ * - danger: muted brick fill (destructive)
+ * Heights are 52 (md) / 48 (sm); radius is the shared 12.
  */
-const PALETTE: Record<ButtonVariant, { bg: string; border: string; text: string }> = {
-  primary: { bg: colors.primary, border: colors.primary, text: colors.onPrimary },
-  secondary: { bg: colors.surface, border: colors.primary, text: colors.primary },
-  outline: { bg: colors.surface, border: colors.outlineVariant, text: colors.onSurface },
-  ghost: { bg: "transparent", border: "transparent", text: colors.primary },
-  danger: { bg: colors.primaryDeep, border: colors.primaryDeep, text: colors.onPrimary },
-  dangerOutline: { bg: colors.surface, border: colors.primaryDeep, text: colors.primaryDeep },
+const PALETTE: Record<
+  ButtonVariant,
+  { bg: string; pressedBg: string; border: string; text: string; spinner: string }
+> = {
+  primary: {
+    bg: colors.primary,
+    pressedBg: colors.primaryDark,
+    border: colors.primary,
+    text: colors.onPrimary,
+    spinner: colors.onPrimary,
+  },
+  secondary: {
+    bg: colors.badgeBg,
+    pressedBg: colors.badgeBgPressed,
+    border: colors.badgeBg,
+    text: colors.onBadge,
+    spinner: colors.onBadge,
+  },
+  outline: {
+    bg: colors.surface,
+    pressedBg: colors.surfaceContainerLow,
+    border: colors.outlineVariant,
+    text: colors.onSurface,
+    spinner: colors.primary,
+  },
+  ghost: {
+    bg: "transparent",
+    pressedBg: colors.surfaceContainerLow,
+    border: "transparent",
+    text: colors.primary,
+    spinner: colors.primary,
+  },
+  danger: {
+    bg: colors.error,
+    pressedBg: colors.errorDark,
+    border: colors.error,
+    text: colors.onPrimary,
+    spinner: colors.onPrimary,
+  },
+  dangerOutline: {
+    bg: colors.surface,
+    pressedBg: colors.errorSoft,
+    border: colors.error,
+    text: colors.error,
+    spinner: colors.error,
+  },
 };
 
 export function AppButton({
@@ -59,18 +101,32 @@ export function AppButton({
 }: AppButtonProps) {
   const palette = PALETTE[variant];
   const buttonPalette = editable
-    ? { bg: colors.editableSoft, border: colors.editable, text: colors.editable }
+    ? { bg: colors.editableSoft, pressedBg: colors.editableSoft, border: colors.editable, text: colors.editable, spinner: colors.editable }
     : palette;
   const inactive = disabled || loading;
+  const [pressed, setPressed] = useState(false);
   const height = size === "sm" ? layout.buttonHeightSmall : layout.buttonHeight;
   const textColor = disabled ? colors.onSurfaceDisabled : buttonPalette.text;
-  const { scale, onPressIn, onPressOut } = usePressScale(0.97);
+  const fill = disabled
+    ? colors.disabled
+    : pressed && !inactive
+      ? buttonPalette.pressedBg
+      : buttonPalette.bg;
+  const borderColor = disabled ? colors.disabled : pressed && !inactive ? fill : buttonPalette.border;
+  const { scale, onPressIn, onPressOut } = usePressScale(motion.pressScale);
+  const iconSize = size === "sm" ? 16 : 18;
 
   return (
     <AnimatedPressable
       onPress={onPress}
-      onPressIn={onPressIn}
-      onPressOut={onPressOut}
+      onPressIn={() => {
+        setPressed(true);
+        onPressIn();
+      }}
+      onPressOut={() => {
+        setPressed(false);
+        onPressOut();
+      }}
       disabled={inactive}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
@@ -78,38 +134,35 @@ export function AppButton({
       accessibilityState={{ disabled: inactive, busy: loading }}
       style={[
         {
-          height,
+          minHeight: height,
           width: fullWidth ? "100%" : undefined,
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "center",
           gap: spacing.sm,
           paddingHorizontal: spacing.xl,
-          borderRadius: radius.lg,
-          backgroundColor: disabled ? colors.disabled : buttonPalette.bg,
+          borderRadius: radius.md,
+          backgroundColor: fill,
           borderWidth: 1,
-          borderColor: disabled ? colors.disabled : buttonPalette.border,
+          borderColor,
           transform: [{ scale }],
         },
         style,
       ]}
     >
       {loading ? (
-        <ActivityIndicator
-          size="small"
-            color={editable ? colors.editable : variant === "primary" || variant === "danger" ? colors.onPrimary : colors.primary}
-        />
+        <ActivityIndicator size="small" color={buttonPalette.spinner} />
       ) : icon ? (
-        <Ionicons name={icon} size={size === "sm" ? 16 : 18} color={textColor} />
+        <Ionicons name={icon} size={iconSize} color={textColor} />
       ) : null}
       <Text
         numberOfLines={1}
-        style={[typography.labelLg, { color: textColor, fontSize: size === "sm" ? 14 : 15 }]}
+        style={[size === "sm" ? typography.labelMd : typography.labelLg, { color: textColor }]}
       >
         {label}
       </Text>
       {!loading && iconRight ? (
-        <Ionicons name={iconRight} size={size === "sm" ? 16 : 18} color={textColor} />
+        <Ionicons name={iconRight} size={iconSize} color={textColor} />
       ) : null}
     </AnimatedPressable>
   );
@@ -149,14 +202,14 @@ export function IconButton({
   style,
 }: IconButtonProps) {
   const tones: Record<IconButtonTone, { bg: string; icon: string; border: string }> = {
-    soft: { bg: colors.surfaceTint, icon: colors.primary, border: colors.outlineVariant },
+    soft: { bg: colors.background, icon: colors.primary, border: colors.outlineVariant },
     mint: { bg: colors.surfaceContainer, icon: colors.primary, border: colors.surfaceContainer },
     ghost: { bg: "transparent", icon: colors.primary, border: "transparent" },
-    light: { bg: "rgba(255,255,255,0.94)", icon: colors.onSurface, border: "rgba(255,255,255,0.7)" },
-    dark: { bg: "rgba(3,58,33,0.55)", icon: colors.onPrimary, border: "rgba(255,255,255,0.28)" },
+    light: { bg: colors.onPrimarySheet, icon: colors.onSurface, border: colors.shimmer },
+    dark: { bg: colors.scrimTop, icon: colors.onPrimary, border: colors.onPrimaryLine },
   };
   const palette = tones[tone];
-  const { scale, onPressIn, onPressOut } = usePressScale(0.92);
+  const { scale, onPressIn, onPressOut } = usePressScale(motion.pressScale);
 
   return (
     <AnimatedPressable
@@ -170,9 +223,9 @@ export function IconButton({
       accessibilityState={{ disabled }}
       style={[
         {
-          width: 42,
-          height: 42,
-          borderRadius: 14,
+          width: 44,
+          height: 44,
+          borderRadius: radius.md,
           alignItems: "center",
           justifyContent: "center",
           backgroundColor: palette.bg,
@@ -189,8 +242,8 @@ export function IconButton({
         <View
           style={{
             position: "absolute",
-            top: 9,
-            right: 10,
+            top: 10,
+            right: 11,
             width: 8,
             height: 8,
             borderRadius: 4,

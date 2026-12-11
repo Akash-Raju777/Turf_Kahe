@@ -3,6 +3,8 @@ package edu.kahe.turf;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.function.Supplier;
@@ -54,6 +56,29 @@ class Store {
 
     long nextBookingNumber() {
         return sql.queryForObject("select nextval('booking_number')", Long.class);
+    }
+
+    /** One user's session rows, oldest login number first. Used by the limit and logout-all. */
+    List<ObjectNode> sessionsFor(String userId) {
+        return sql.query("select body from turf_record where kind = 'session' and body::jsonb ->> 'userId' = ?"
+                + " order by coalesce((body::jsonb ->> 'sequence')::bigint, 0), id",
+            (row, index) -> parse(row.getString(1)), userId);
+    }
+
+    long nextSessionNumber() {
+        return sql.queryForObject("select nextval('session_number')", Long.class);
+    }
+
+    /**
+     * Deletes session rows whose stored expiry has passed. The CASE guard keeps a
+     * hand-edited or legacy row with an unreadable timestamp from failing the sweep.
+     * The caller runs this on a schedule; a delete is atomic on its own.
+     */
+    int deleteExpiredSessions(Instant now) {
+        return sql.update("delete from turf_record where kind = 'session' and case"
+                + " when body::jsonb ->> 'expiresAt' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T'"
+                + " then (body::jsonb ->> 'expiresAt')::timestamptz <= ? end",
+            Timestamp.from(now));
     }
 
     void claim(ObjectNode booking) {

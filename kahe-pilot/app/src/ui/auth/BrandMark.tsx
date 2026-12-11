@@ -18,9 +18,9 @@ export function BrandMark({
         borderRadius: size * 0.38,
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: glass ? "rgba(255,255,255,0.14)" : colors.surface,
+        backgroundColor: glass ? colors.onPrimaryFaint : colors.surface,
         borderWidth: 1,
-        borderColor: glass ? "rgba(255,255,255,0.24)" : colors.outlineVariant,
+        borderColor: glass ? colors.onPrimaryLine : colors.outlineVariant,
         ...(glass ? null : shadows.sm),
       }}
     >

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Pressable, Text, TextInput, TextInputProps, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { colors, motion, radius, spacing, typography } from "../theme";
+import { colors, layout, motion, radius, spacing, typography } from "../theme";
 import type { IoniconName } from "./format";
 
 export type TextFieldProps = {
@@ -77,11 +77,11 @@ export function TextField({
 
   const accentColor = editableAccent ? colors.editable : colors.primary;
   const borderColor = error
-    ? colors.primaryDeep
+    ? colors.error
     : focus.interpolate({ inputRange: [0, 1], outputRange: [colors.outlineVariant, accentColor] });
 
   const background = !editable
-    ? colors.surfaceContainerHigh
+    ? colors.surfaceContainer
     : focus.interpolate({
         inputRange: [0, 1],
         outputRange: [colors.surfaceContainerLow, colors.surface],
@@ -94,7 +94,7 @@ export function TextField({
           style={[
             typography.labelMd,
             {
-              color: error ? colors.primaryDeep : editableAccent ? colors.editable : colors.onSurfaceVariant,
+              color: error ? colors.error : editableAccent ? colors.editable : colors.onSurfaceVariant,
               transform: [
                 { translateX: labelLift.interpolate({ inputRange: [0, 1], outputRange: [0, 2] }) },
               ],
@@ -106,14 +106,15 @@ export function TextField({
       ) : null}
       <Animated.View
         style={{
-          minHeight: 54,
+          minHeight: layout.inputHeight,
           flexDirection: "row",
           alignItems: multiline ? "flex-start" : "center",
           gap: spacing.sm,
-          paddingHorizontal: spacing.md,
+          paddingHorizontal: spacing.lg,
           paddingVertical: multiline ? spacing.md : 0,
-          borderRadius: radius.lg,
-          borderWidth: 1.5,
+          borderRadius: radius.md,
+          // 1 px at rest, 1.5 px when focused or invalid (§3.2).
+          borderWidth: focused || error ? 1.5 : 1,
           borderColor,
           backgroundColor: background,
         }}
@@ -138,7 +139,7 @@ export function TextField({
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
-          placeholderTextColor={colors.onSurfaceDisabled}
+          placeholderTextColor={colors.onSurfaceMuted}
           secureTextEntry={hidden}
           editable={editable}
           autoCapitalize={autoCapitalize}
@@ -159,7 +160,7 @@ export function TextField({
           textContentType={textContentType}
           multiline={multiline}
           style={[
-            typography.bodyLg,
+            typography.bodyMd,
             {
               flex: 1,
               color: colors.onSurface,
@@ -186,8 +187,8 @@ export function TextField({
       </Animated.View>
       {error ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-          <Ionicons name="alert-circle" size={13} color={colors.primaryDeep} />
-          <Text style={[typography.fine, { color: colors.primaryDeep, flex: 1 }]}>{error}</Text>
+          <Ionicons name="alert-circle" size={14} color={colors.error} />
+          <Text style={[typography.fine, { color: colors.error, flex: 1 }]}>{error}</Text>
         </View>
       ) : hint ? (
         <Text style={[typography.fine, { color: colors.onSurfaceMuted }]}>{hint}</Text>
@@ -215,27 +216,24 @@ export function SearchField({
         flexDirection: "row",
         alignItems: "center",
         gap: spacing.sm,
-        minHeight: 46,
+        minHeight: 48,
         paddingHorizontal: spacing.md,
-        borderRadius: radius.lg,
+        borderRadius: radius.md,
         backgroundColor: focused ? colors.surface : colors.surfaceContainerLow,
-        borderWidth: 1.5,
+        borderWidth: focused ? 1.5 : 1,
         borderColor: focused ? colors.primary : colors.outlineVariant,
       }}
     >
-      <Ionicons name="search" size={17} color={focused ? colors.primary : colors.onSurfaceMuted} />
+      <Ionicons name="search" size={18} color={focused ? colors.primary : colors.onSurfaceMuted} />
       <TextInput
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        placeholderTextColor={colors.onSurfaceDisabled}
+        placeholderTextColor={colors.onSurfaceMuted}
         accessibilityLabel={accessibilityLabel ?? placeholder}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        style={[
-          typography.bodyMd,
-          { flex: 1, color: colors.onSurface, paddingVertical: 0, fontSize: 15 },
-        ]}
+        style={[typography.bodyMd, { flex: 1, color: colors.onSurface, paddingVertical: 0 }]}
       />
       {value.length > 0 ? (
         <Pressable
@@ -244,7 +242,7 @@ export function SearchField({
           accessibilityRole="button"
           accessibilityLabel="Clear search"
         >
-          <Ionicons name="close-circle" size={17} color={colors.onSurfaceDisabled} />
+          <Ionicons name="close-circle" size={18} color={colors.onSurfaceDisabled} />
         </Pressable>
       ) : null}
     </View>

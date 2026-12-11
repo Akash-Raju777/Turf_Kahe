@@ -39,6 +39,8 @@ type HttpApiOptions = {
   confirmBlock?: (bookings: Booking[]) => Promise<boolean>;
   fetch?: typeof globalThis.fetch;
   timeoutMs?: number;
+  /** Short label stored with the session, e.g. "Android app". */
+  deviceLabel?: string;
 };
 
 type RequestOptions = {
@@ -231,7 +233,10 @@ export class HttpApi implements Api {
   }
 
   private async authenticate<T extends LoginResult>(path: string, body?: object): Promise<T> {
-    const result = await this.request<T>(path, { method: "POST", body, token: null });
+    const result = await this.request<T>(path, {
+      method: "POST", body, token: null,
+      headers: { "X-Device-Label": this.options.deviceLabel ?? "App" },
+    });
     if (typeof result?.token !== "string" || !result.token || !result.user) {
       throw new HttpApiError("INVALID_RESPONSE", "The booking server returned an invalid sign-in response.");
     }
@@ -300,17 +305,22 @@ export class HttpApi implements Api {
   }
 
   async logout(): Promise<void> {
-    const token = await this.queueCredentials(async () => {
-      const activeToken = this.token === undefined ? await this.options.credentials.read() : this.token;
-      await this.options.device.remove(GUEST_KEY);
-      await this.options.credentials.clear();
-      this.token = null;
-      this.bookingAttempts.clear();
-      return activeToken;
-    });
-    if (token) {
-      // The device is already signed out. Server revocation is best effort offline.
-      await this.request<void>("/auth/logout", { method: "POST", token }).catch(() => undefined);
+    // Read the token, tell the server first, then delete the local copy. If the
+    // server cannot be reached, the device is still signed out locally.
+    const token = await this.queueCredentials(async () =>
+      this.token === undefined ? await this.options.credentials.read() : this.token);
+    try {
+      if (token) await this.request<void>("/auth/logout", { method: "POST", token }).catch(() => undefined);
+    } finally {
+      await this.queueCredentials(async () => {
+        const current = this.token === undefined ? await this.options.credentials.read() : this.token;
+        // A late sign-in must not be cleared by an older logout.
+        if (current !== token) return;
+        await this.options.device.remove(GUEST_KEY);
+        await this.options.credentials.clear();
+        this.token = null;
+        this.bookingAttempts.clear();
+      });
     }
   }
 

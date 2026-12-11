@@ -3,7 +3,7 @@
  *
  * Expo Crypto supplies SHA-256 on a device. The small pure-JS fallback keeps
  * the Node test runner deterministic without loading a native Expo module.
- * Production authentication is still delegated to Firebase/server auth.
+ * Production authentication is still delegated to server auth.
  */
 
 declare const require: (id: string) => unknown;

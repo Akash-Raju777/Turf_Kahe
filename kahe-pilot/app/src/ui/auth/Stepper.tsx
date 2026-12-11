@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Animated, Easing, Text, View } from "react-native";
-import { colors, spacing, typography } from "../../theme";
+import { colors, motion, spacing, typography } from "../../theme";
 import { useReducedMotion } from "../motion";
 
 /**
@@ -28,7 +28,7 @@ export function Stepper({
     }
     Animated.timing(progress, {
       toValue: step / total,
-      duration: 340,
+      duration: motion.base,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: false,
     }).start();

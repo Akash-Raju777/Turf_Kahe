@@ -17,7 +17,7 @@ export const IS_DEV: boolean = typeof __DEV__ !== "undefined" ? __DEV__ : false;
 /**
  * Phase 1 staff test sign-in is development-only and still requires the exact
  * seeded admin email and this password. This is a demo credential, not a
- * production secret; Firebase/server auth must be used for a release build.
+ * production secret; server auth must be used for a release build.
  */
 export function isTestAdminSignInEnabled(): boolean {
   const override = process.env.EXPO_PUBLIC_ENABLE_TEST_ADMIN_SIGN_IN;
@@ -46,19 +46,6 @@ export const ALLOWED_EMAIL_DOMAIN = process.env.EXPO_PUBLIC_ALLOWED_EMAIL_DOMAIN
  * Timezone used everywhere. Asia/Kolkata (UTC+5:30, no DST).
  */
 export const TIMEZONE = "Asia/Kolkata";
-
-/**
- * Firebase configuration (Phase 2: real Firebase project values).
- * Phase 1: MockApi simulates Firebase Auth + Google Sign-In behavior.
- */
-export const FIREBASE_CONFIG = {
-  apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY ?? "",
-  authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN ?? "",
-  projectId: process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID ?? "",
-  storageBucket: process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET ?? "",
-  messagingSenderId: process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID ?? "",
-  appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID ?? "",
-};
 
 /**
  * Default business-rule settings (admin-editable, stored as data, never hard-coded
@@ -154,5 +141,5 @@ export const DEFAULT_TURFS = [
 export const TEST_ACCOUNTS = [
   { id: "user-1", email: `student1@${ALLOWED_EMAIL_DOMAIN}`, name: "Arjun Karthik", role: "student" as const, studentId: "KA21CS001", department: "CSE", year: 3 },
   { id: "user-2", email: `student2@${ALLOWED_EMAIL_DOMAIN}`, name: "Priya M.", role: "student" as const, studentId: "KA21CS002", department: "CSE", year: 3 },
-  { id: "user-3", email: `admin@${ALLOWED_EMAIL_DOMAIN}`, name: "Sports Office Admin", role: "admin" as const, studentId: "STAFF001", department: "Sports", year: undefined },
+  { id: "user-3", email: `admin@${ALLOWED_EMAIL_DOMAIN}`, name: "KAHE Admin", role: "admin" as const, studentId: "STAFF001", department: "Administration", year: undefined },
 ] as const;

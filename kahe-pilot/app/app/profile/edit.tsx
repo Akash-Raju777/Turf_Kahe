@@ -58,7 +58,7 @@ export default function EditProfile() {
     <Screen
       keyboard
       statusBar="dark-content"
-      header={<AppBar title="Edit Profile" subtitle="Only permitted fields" onBack={goBack} />}
+      header={<AppBar title="Edit Profile" subtitle="Update the details we have on file" onBack={goBack} />}
     >
       <View style={{ paddingTop: spacing.md, gap: spacing.lg }}>
         {error ? <Banner tone="error" message={error} /> : null}
@@ -102,7 +102,7 @@ export default function EditProfile() {
             flexDirection: "row",
             alignItems: "flex-start",
             gap: spacing.sm,
-            backgroundColor: colors.surfaceTint,
+            backgroundColor: colors.background,
             borderRadius: radius.md,
             padding: spacing.md,
           }}
@@ -110,7 +110,7 @@ export default function EditProfile() {
           <Ionicons name="lock-closed-outline" size={15} color={colors.primary} style={{ marginTop: 1 }} />
           <Text style={[typography.bodySm, { color: colors.onSurfaceMuted, flex: 1, lineHeight: 18 }]}>
             Roll number, programme, department and admission year are verified details. To change them,
-            contact the KAHE Sports Office — they will verify and update your record.
+            contact KAHE administration — they will verify and update your record.
           </Text>
         </View>
         </FadeSlideIn>

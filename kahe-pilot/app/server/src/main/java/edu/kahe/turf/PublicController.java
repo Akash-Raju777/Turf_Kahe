@@ -5,6 +5,7 @@ import static edu.kahe.turf.HttpSupport.empty;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
 import org.springframework.http.HttpHeaders;
@@ -42,25 +43,27 @@ class PublicController {
     }
 
     @PostMapping("/auth/login")
-    ObjectNode login(@RequestBody ObjectNode input, HttpServletRequest request) {
-        return login(input, request, false);
+    ObjectNode login(@Valid @RequestBody Requests.Login input, HttpServletRequest request,
+        @RequestHeader(name = "X-Device-Label", required = false) String device) {
+        return login(input, request, false, device);
     }
 
     @PostMapping("/auth/test-admin")
-    ObjectNode staffLogin(@RequestBody ObjectNode input, HttpServletRequest request) {
-        return login(input, request, true);
+    ObjectNode staffLogin(@Valid @RequestBody Requests.Login input, HttpServletRequest request,
+        @RequestHeader(name = "X-Device-Label", required = false) String device) {
+        return login(input, request, true, device);
     }
 
-    private ObjectNode login(ObjectNode input, HttpServletRequest request, boolean admin) {
-        String email = input.path("email").asText("").strip().toLowerCase(java.util.Locale.ROOT);
+    private ObjectNode login(Requests.Login input, HttpServletRequest request, boolean admin, String device) {
+        String email = input.email().strip().toLowerCase(java.util.Locale.ROOT);
         limits.login(request.getRemoteAddr(), email);
-        return store.write(() -> accounts.login(input, admin));
+        return store.write(() -> accounts.login(input.body(), admin, device));
     }
 
     @PostMapping("/auth/register")
-    ResponseEntity<ObjectNode> register(@RequestBody ObjectNode input, HttpServletRequest request) {
-        limits.login(request.getRemoteAddr(), input.path("email").asText(""));
-        return ResponseEntity.status(201).body(store.write(() -> accounts.register(input)));
+    ResponseEntity<ObjectNode> register(@Valid @RequestBody Requests.Register input, HttpServletRequest request) {
+        limits.login(request.getRemoteAddr(), input.email());
+        return ResponseEntity.status(201).body(store.write(() -> accounts.register(input.body())));
     }
 
     @PostMapping("/auth/verification/resend")
@@ -80,11 +83,12 @@ class PublicController {
     }
 
     @PatchMapping("/auth/profile")
-    ObjectNode profile(@RequestBody ObjectNode patch, HttpServletRequest request) {
+    ObjectNode profile(@Valid @RequestBody Requests.ProfilePatch patch, HttpServletRequest request) {
         return http.write(request, null, user -> {
-            if (patch.has("name")) {
-                String name = required(patch, "name").strip().replaceAll("\\s+", " ");
-                if (name.length() < 3) throw ApiError.invalid("Enter your full name.");
+            ObjectNode body = patch.body();
+            if (body.has("name")) {
+                String name = required(body, "name").strip().replaceAll("\\s+", " ");
+                if (name.length() < 3) throw ApiError.invalidField("name", "Enter your full name.");
                 user.put("name", name);
                 store.put("user", user.path("id").asText(), user);
             }
@@ -122,6 +126,27 @@ class PublicController {
             return null;
         });
         return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, cookie(request, GUEST_COOKIE, "", 0)).build();
+    }
+
+    /** Signs the user out of every device. The current token is revoked too. */
+    @PostMapping("/auth/logout-all")
+    ResponseEntity<Void> logoutAll(HttpServletRequest request) {
+        ObjectNode user = http.read(request, null, actor -> actor);
+        store.write(() -> {
+            accounts.revokeAll(user.path("id").asText());
+            return null;
+        });
+        return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, cookie(request, GUEST_COOKIE, "", 0)).build();
+    }
+
+    /** Changes the password and ends every session, including the current one. */
+    @PostMapping("/auth/password")
+    ResponseEntity<Void> changePassword(@Valid @RequestBody Requests.PasswordChange input, HttpServletRequest request) {
+        return store.write(() -> {
+            ObjectNode user = http.read(request, null, actor -> actor);
+            accounts.changePassword(user, input.body());
+            return empty();
+        });
     }
 
     @GetMapping("/auth/current-user")
@@ -193,13 +218,17 @@ class PublicController {
     com.fasterxml.jackson.databind.JsonNode myBooking(@PathVariable String id, HttpServletRequest request) {
         return http.read(request, "student", user -> {
             ObjectNode booking = store.find("booking", id);
-            return booking != null && is(booking, "studentId", user.path("id").asText())
-                ? booking : com.fasterxml.jackson.databind.node.NullNode.instance;
+            // A missing booking and another student's booking look the same on
+            // purpose: the ID alone must never reveal that a record exists.
+            if (booking == null || !is(booking, "studentId", user.path("id").asText())) {
+                throw ApiError.missing("Booking not found.");
+            }
+            return booking;
         });
     }
 
     @PostMapping("/bookings")
-    ResponseEntity<ObjectNode> create(@RequestBody ObjectNode input,
+    ResponseEntity<ObjectNode> create(@Valid @RequestBody Requests.Booking input,
         @RequestHeader(name = "Idempotency-Key", required = false) String key,
         @RequestHeader(name = "X-Turf-Rules-Agreed", required = false) String agreed, HttpServletRequest request) {
         ObjectNode booking = http.write(request, "student", student -> {
@@ -207,7 +236,7 @@ class PublicController {
                 throw new ApiError(400, "AGREEMENT_REQUIRED", "Please agree to the turf rules and cancellation policy.");
             }
             limits.book(request.getRemoteAddr(), student.path("id").asText());
-            return bookings.create(student, student, input, key, false);
+            return bookings.create(student, student, input.body(), key, false);
         });
         return ResponseEntity.created(URI.create("/api/bookings/" + booking.path("id").asText())).body(object("booking", booking));
     }
@@ -228,9 +257,10 @@ class PublicController {
     ResponseEntity<Void> readNotification(@PathVariable String id, HttpServletRequest request) {
         return http.write(request, "student", user -> {
             ObjectNode notification = store.find("notification", id);
-            if (notification != null && is(notification, "userId", user.path("id").asText())) {
-                store.put("notification", id, notification.put("read", true));
+            if (notification == null || !is(notification, "userId", user.path("id").asText())) {
+                throw ApiError.missing("Notification not found.");
             }
+            store.put("notification", id, notification.put("read", true));
             return empty();
         });
     }

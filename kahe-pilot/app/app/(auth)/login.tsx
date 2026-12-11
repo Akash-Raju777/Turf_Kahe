@@ -1,32 +1,122 @@
-import { useRef, useState, useCallback } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  ActivityIndicator,
   Pressable,
-  Text,
-  View,
-  Animated,
-  Easing,
   StyleSheet,
-  TextInput,
+  Text,
+  useWindowDimensions,
+  View,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { colors, radius, spacing, typography, shadows, motion } from "@/src/theme";
+import Animated, {
+  cancelAnimation,
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withRepeat,
+  withTiming,
+} from "react-native-reanimated";
+import { LinearGradient } from "expo-linear-gradient";
+import { colors, motion, radius, shadows, spacing, typography } from "@/src/theme";
 import { ALLOWED_EMAIL_DOMAIN, isTestAdminSignInEnabled } from "@/src/config";
 import { getApi } from "@/src/services/api";
-import { authErrorMessage } from "@/src/services/firebase";
 import { useSession } from "@/src/auth/session";
-import { AppButton, Banner, FadeSlideIn, PressableScale } from "@/src/ui";
+import { Banner, FadeSlideIn, PressableScale, useReducedMotion } from "@/src/ui";
 import { AuthField, AuthHeader, AuthScreen, BrandMark } from "@/src/ui/auth";
 
 type FieldErrors = { email?: string; password?: string };
 
+function authErrorMessage(error: unknown): string {
+  return error instanceof Error && error.message
+    ? error.message
+    : "Could not complete the request. Please try again.";
+}
+
 /**
- * Login — compact, balanced composition.
+ * The sign-in button: one green pill, a white arrow in a bubble, and a band of
+ * light that crosses it every few seconds. Pressed, it dips a little.
+ */
+function LoginButton({
+  label,
+  loading,
+  disabled,
+  onPress,
+}: {
+  label: string;
+  loading: boolean;
+  disabled: boolean;
+  onPress: () => void;
+}) {
+  const reduced = useReducedMotion();
+  const { width } = useWindowDimensions();
+  const sheen = useSharedValue(0);
+
+  useEffect(() => {
+    if (reduced) {
+      sheen.value = 0;
+      return;
+    }
+    sheen.value = withDelay(
+      1200,
+      withRepeat(withTiming(1, { duration: 5200, easing: Easing.inOut(Easing.quad) }), -1, false)
+    );
+    return () => cancelAnimation(sheen);
+  }, [reduced, sheen]);
+
+  const sheenStyle = useAnimatedStyle(() => ({
+    opacity: sheen.value <= 0 || sheen.value >= 1 ? 0 : Math.sin(Math.PI * sheen.value) * 0.18,
+    transform: [{ translateX: -140 + sheen.value * (width + 140) }, { rotate: "16deg" }],
+  }));
+
+  return (
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint="Signs you in with your college email and password"
+      onPress={onPress}
+      scaleTo={motion.landingPressScale}
+      style={{
+        minHeight: 56,
+        borderRadius: radius.full,
+        backgroundColor: colors.primary,
+        justifyContent: "center",
+        overflow: "hidden",
+        opacity: disabled ? 0.85 : 1,
+        ...shadows.md,
+      }}
+    >
+      <Animated.View pointerEvents="none" style={[styles.ctaSheen, sheenStyle]}>
+        <LinearGradient
+          colors={[colors.shimmerClear, colors.onPrimary, colors.shimmerClear]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={{ flex: 1 }}
+        />
+      </Animated.View>
+
+      <View style={styles.ctaInner}>
+        <View style={{ width: 26 }} />
+        {loading ? (
+          <ActivityIndicator size="small" color={colors.onPrimary} />
+        ) : (
+          <Text style={[typography.labelLg, { color: colors.onPrimary, letterSpacing: 0.3 }]}>{label}</Text>
+        )}
+        <View style={styles.ctaBubble}>
+          <Ionicons name="arrow-forward" size={15} color={colors.primary} />
+        </View>
+      </View>
+    </PressableScale>
+  );
+}
+
+/**
+ * Login — one calm, branded sign-in surface.
  *
- * The campus photograph fills the top ~30% and carries the brand; the white sheet
- * underneath owns the rest of the screen, so the form is never pushed down by an
- * empty green block. Flex ratios + safe-area insets mean the same composition
- * works on a 640 dp phone and a 900 dp one.
+ * A deep green head carries the crest, the campus name and a soft light scene.
+ * The white sheet rises over it and holds the form, so the page reads as brand
+ * first, action second. Every part enters in order: head, sheet, fields, button.
  */
 export default function Login() {
   const router = useRouter();
@@ -38,6 +128,25 @@ export default function Login() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [guestLoading, setGuestLoading] = useState(false);
+
+  /** After any successful sign-in: admins, unverified students, students. */
+  async function enter(result: {
+    user: { role: "student" | "admin"; emailVerified?: boolean; email: string };
+  }) {
+    await refreshSession();
+    if (result.user.role === "admin") {
+      router.replace("/(admin)");
+      return;
+    }
+    if (result.user.emailVerified === false) {
+      router.replace({
+        pathname: "/(auth)/verify-email",
+        params: { email: result.user.email },
+      });
+      return;
+    }
+    router.replace("/(tabs)");
+  }
 
   const login = useCallback(
     async (mode: "student" | "admin") => {
@@ -76,86 +185,46 @@ export default function Login() {
     [email, password]
   );
 
-  /** After any successful sign-in: admins, unverified students, students. */
-  const enter = async (result: {
-    user: { role: "student" | "admin"; emailVerified?: boolean; email: string };
-  }) => {
-    await refreshSession();
-    if (result.user.role === "admin") {
-      router.replace("/(admin)");
-      return;
-    }
-    if (result.user.emailVerified === false) {
-      router.replace({
-        pathname: "/(auth)/verify-email",
-        params: { email: result.user.email },
-      });
-      return;
-    }
-    router.replace("/(tabs)");
-  };
-
-  const loginWithGoogle = useCallback(
-    async () => {
-      if (actionInProgress.current) return;
-      actionInProgress.current = true;
-      setLoading(true);
-      setError("");
-      try {
-        const result = await getApi().loginWithGoogle();
-        await enter(result);
-      } catch (e) {
-        setError(authErrorMessage(e));
-      } finally {
-        actionInProgress.current = false;
-        setLoading(false);
-      }
-    },
-    []
-  );
-
   /**
-   * Guest access is local only: no Firebase call, no network, no user record.
+   * Guest access is local only: no network or user record.
    * It simply stores a typed guest session and opens the existing Dashboard.
    */
-  const exploreAsGuest = useCallback(
-    async () => {
-      if (actionInProgress.current) return;
-      actionInProgress.current = true;
-      setGuestLoading(true);
-      setError("");
-      try {
-        await startGuest();
-        router.replace("/(tabs)");
-      } catch (e) {
-        setError(authErrorMessage(e));
-      } finally {
-        actionInProgress.current = false;
-        setGuestLoading(false);
-      }
-    },
-    []
-  );
+  const exploreAsGuest = useCallback(async () => {
+    if (actionInProgress.current) return;
+    actionInProgress.current = true;
+    setGuestLoading(true);
+    setError("");
+    try {
+      await startGuest();
+      router.replace("/(tabs)");
+    } catch (e) {
+      setError(authErrorMessage(e));
+    } finally {
+      actionInProgress.current = false;
+      setGuestLoading(false);
+    }
+  }, []);
 
   const busy = loading || guestLoading;
 
   return (
     <AuthScreen
       layout="sheet"
-      backdropImage={require("../../assets/login-bg.webp")}
-      header={<AuthHeader onBack={() => router.replace("/(auth)/splash")} />}
+      header={
+        <AuthHeader
+          onBack={() => (router.canGoBack() ? router.back() : router.replace("/(auth)/splash"))}
+          label="SIGN IN"
+        />
+      }
       brand={
-        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
-          <BrandMark size={52} />
+        <View style={styles.brandRow}>
+          <BrandMark size={56} />
           <View style={{ flex: 1 }}>
-            <Text
-              style={[typography.labelMd, { color: colors.onPrimary, letterSpacing: 0.2 }]}
-              numberOfLines={1}
-            >
+            <Text style={[typography.titleMd, { color: colors.onPrimary }]} numberOfLines={1}>
               KAHE Campus Turf
             </Text>
             <Text
-              style={[typography.fine, { color: "rgba(255,255,255,0.78)", marginTop: 2 }]}
+              style={[typography.fine, { color: colors.onPrimaryMuted, marginTop: 3 }]}
               numberOfLines={1}
             >
               Official campus sports booking
@@ -167,27 +236,15 @@ export default function Login() {
       busyLabel={guestLoading ? "Opening guest mode…" : "Signing you in…"}
     >
       <FadeSlideIn offset={12}>
-        <Text
-          style={{
-            color: colors.onSurface,
-            fontSize: 30,
-            lineHeight: 36,
-            fontWeight: "700",
-            letterSpacing: -1,
-          }}
-        >
-          Welcome Back.
-        </Text>
-        <Text
-          style={[typography.bodyMd, { color: colors.onSurfaceMuted, lineHeight: 21, marginTop: 4 }]}
-        >
-          Sign in to continue your campus sports experience.
+        <Text style={[typography.display, { color: colors.onSurface }]}>Welcome back.</Text>
+        <Text style={[typography.bodyMd, { color: colors.onSurfaceMuted, marginTop: 6 }]}>
+          Sign in with your college account to book a slot.
         </Text>
       </FadeSlideIn>
 
-      <FadeSlideIn delay={90} offset={12} style={{ gap: spacing.lg, marginTop: spacing.xl }}>
+      <FadeSlideIn delay={90} offset={12} style={{ gap: spacing.md, marginTop: spacing.xl }}>
         <AuthField
-          label="College Email"
+          label="College email"
           value={email}
           onChangeText={(value) => {
             setEmail(value);
@@ -225,132 +282,147 @@ export default function Login() {
           onPress={() => router.push("/(auth)/forgot-password")}
           accessibilityRole="button"
           hitSlop={8}
-          style={{ alignSelf: "flex-end", marginTop: -spacing.sm }}
+          style={styles.forgot}
         >
-          <Text style={[typography.labelMd, { color: colors.primary }]}>Forgot Password?</Text>
+          <Text style={[typography.labelMd, { color: colors.primary }]}>Forgot password?</Text>
+          <Ionicons name="chevron-forward" size={13} color={colors.primary} />
         </Pressable>
       </FadeSlideIn>
 
       {error ? (
-        <Banner
-          tone="error"
-          message={error}
-          style={[
-            { marginTop: spacing.md },
-            {
+        <FadeSlideIn offset={-6} style={{ marginTop: spacing.md }}>
+          <Banner
+            tone="error"
+            message={error}
+            style={{
               borderRadius: radius.md,
               backgroundColor: colors.errorSoft,
               padding: spacing.md,
-            },
-          ]}
-        />
+            }}
+          />
+        </FadeSlideIn>
       ) : null}
 
-      <FadeSlideIn delay={170} offset={12} style={{ marginTop: spacing.lg, gap: spacing.md }}>
-        <AppButton
+      <FadeSlideIn delay={170} offset={12} style={{ marginTop: spacing.xl, gap: spacing.md }}>
+        <LoginButton
           label="LOGIN"
-          onPress={() => void login("student")}
-          iconRight="arrow-forward"
-          disabled={busy}
           loading={loading}
-          style={{
-            borderRadius: radius.lg,
-            backgroundColor: colors.primary,
-            ...shadows.sm,
-          }}
+          disabled={busy}
+          onPress={() => void login("student")}
         />
 
-        {isTestAdminSignInEnabled() ? (
-          <Pressable
-            onPress={() => void login("admin")}
-            disabled={busy}
-            accessibilityRole="button"
-            style={{
-              alignItems: "center",
-              paddingVertical: spacing.xs,
-              marginTop: spacing.xs,
-            }}
-          >
-            <Text style={[typography.fine, { color: colors.onSurfaceDisabled }]}>
-              Sports Office staff sign in (development — email + password required)
-            </Text>
-          </Pressable>
-        ) : null}
-
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 5,
-            marginTop: spacing.xs,
-          }}
-        >
-          <Text style={[typography.bodySm, { color: colors.onSurfaceMuted }]}>
-            New to KAHE Turf?
-          </Text>
+        <View style={styles.newRow}>
+          <Text style={[typography.bodySm, { color: colors.onSurfaceMuted }]}>New to KAHE Turf?</Text>
           <Pressable
             onPress={() => router.push("/(auth)/register")}
             accessibilityRole="button"
             accessibilityLabel="Create an account"
             hitSlop={8}
           >
-            <Text style={[typography.labelMd, { color: colors.primary }]}>Create an Account</Text>
+            <Text style={[typography.labelMd, { color: colors.primary }]}>Create an account</Text>
           </Pressable>
         </View>
+
+        {isTestAdminSignInEnabled() ? (
+          <Pressable
+            onPress={() => void login("admin")}
+            accessibilityRole="button"
+            style={styles.staffLink}
+          >
+            <Text style={[typography.fine, { color: colors.onSurfaceDisabled }]}>
+              KAHE staff sign in
+            </Text>
+          </Pressable>
+        ) : null}
       </FadeSlideIn>
 
-      {/* Guest access: deliberately secondary to LOGIN. */}
-      <View
-        style={{
-          marginTop: spacing.xl,
-          paddingTop: spacing.lg,
-          borderTopWidth: 1,
-          borderTopColor: colors.outlineVariant,
-          gap: spacing.md,
-        }}
-      >
-        <View style={{ alignItems: "center" }}>
-          <PressableScale
-            accessibilityRole="button"
-            accessibilityLabel="Explore as guest"
-            accessibilityHint="Browse turfs and slot availability without signing in"
-            onPress={() => void exploreAsGuest()}
-          >
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: spacing.sm,
-                height: 44,
-                paddingHorizontal: spacing.lg,
-                borderRadius: radius.full,
-                backgroundColor: colors.surface,
-                borderWidth: 1,
-                borderColor: colors.outlineVariant,
-              }}
-            >
-              <Ionicons name="compass-outline" size={16} color={colors.primary} />
-              <Text style={[typography.labelMd, { color: colors.primary }]}>Explore as Guest</Text>
-              <Ionicons name="arrow-forward" size={14} color={colors.primary} />
-            </View>
-          </PressableScale>
-        </View>
+      {/* A quiet rule, then guest access: deliberately secondary to LOGIN. */}
+      <View style={styles.dividerRow}>
+        <View style={styles.dividerLine} />
+        <Text style={[typography.fine, { color: colors.onSurfaceDisabled }]}>or</Text>
+        <View style={styles.dividerLine} />
+      </View>
 
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: spacing.sm,
-          }}
-        >
-          <Ionicons name="shield-checkmark-outline" size={13} color={colors.onSurfaceMuted} />
-          <Text style={[typography.fine, { color: colors.onSurfaceMuted }]}>
-            Verified @{ALLOWED_EMAIL_DOMAIN} accounts only
-          </Text>
-        </View>
+      <PressableScale
+        accessibilityRole="button"
+        accessibilityLabel="Explore as guest"
+        accessibilityHint="Browse turfs and slot availability without signing in"
+        onPress={() => void exploreAsGuest()}
+        scaleTo={motion.landingPressScale}
+        style={styles.guest}
+      >
+        <Ionicons name="compass-outline" size={18} color={colors.primary} />
+        <Text style={[typography.labelMd, { color: colors.primary, flex: 1 }]}>Explore as guest</Text>
+        <Ionicons name="arrow-forward" size={15} color={colors.primary} />
+      </PressableScale>
+
+      <View style={styles.verifiedRow}>
+        <Ionicons name="shield-checkmark-outline" size={13} color={colors.onSurfaceMuted} />
+        <Text style={[typography.fine, { color: colors.onSurfaceMuted }]}>
+          Verified @{ALLOWED_EMAIL_DOMAIN} accounts only
+        </Text>
       </View>
     </AuthScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  brandRow: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  ctaInner: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingLeft: spacing.lg,
+    paddingRight: spacing.sm,
+    minHeight: 56,
+  },
+  ctaBubble: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.full,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.surface,
+  },
+  ctaSheen: { position: "absolute", top: -40, bottom: -40, width: 120 },
+  forgot: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+    alignSelf: "flex-end",
+    marginTop: -spacing.xs,
+  },
+  newRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+  },
+  staffLink: { alignItems: "center", paddingVertical: spacing.xs },
+  dividerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    marginTop: spacing.xl,
+    marginBottom: spacing.lg,
+  },
+  dividerLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.outlineVariant },
+  guest: {
+    minHeight: 52,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: colors.outlineVariant,
+    backgroundColor: colors.surface,
+  },
+  verifiedRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing.sm,
+    marginTop: spacing.lg,
+  },
+});

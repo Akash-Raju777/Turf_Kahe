@@ -70,7 +70,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       setState({ status: "unauthenticated" });
       setRestoreError(null);
       // On cold start, let the splash route after it finishes.
-      if (!restoring) router.replace("/(auth)/login");
+      if (!restoring) router.replace("/(auth)/splash");
     });
     const initial = refreshSession();
     const request = revision.current;

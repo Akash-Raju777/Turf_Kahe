@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Animated,
   Easing,
@@ -9,7 +9,7 @@ import {
   type TextInputProps,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { colors, motion, spacing, typography } from "../../theme";
+import { colors, motion, radius, spacing, typography } from "../../theme";
 import type { IoniconName } from "../format";
 
 /**
@@ -18,6 +18,12 @@ import type { IoniconName } from "../format";
  * At rest the label sits inside the field; on focus or once a value exists it
  * lifts and shrinks. The border eases into the brand green and the icon brightens
  * at the same time — no shake, no flash.
+ *
+ * Box geometry follows DESIGN_SPEC.md §3.2 (52 px control, `radius.md`, 1 px
+ * hairline at rest, 1.5 px `primary` when focused, 1.5 px `error` when invalid,
+ * `bodyMd` text, `onSurfaceMuted` placeholder). The label floats inside rather
+ * than sitting above, because moving it would re-flow every auth screen — that
+ * is a screen change, not a component change, and screens are out of scope here.
  */
 export function AuthField({
   label,
@@ -56,8 +62,10 @@ export function AuthField({
 }) {
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(secure);
-  const float = useRef(new Animated.Value(value ? 1 : 0)).current;
-  const glow = useRef(new Animated.Value(0)).current;
+  // Held in state (not a ref) so the Animated values are stable across renders
+  // without reading a ref during render.
+  const [float] = useState(() => new Animated.Value(value ? 1 : 0));
+  const [glow] = useState(() => new Animated.Value(0));
 
   const lifted = focused || value.length > 0;
 
@@ -79,7 +87,7 @@ export function AuthField({
   }, [float, focused, lifted, glow]);
 
   const borderColor = error
-    ? colors.primaryDeep
+    ? colors.error
     : glow.interpolate({
         inputRange: [0, 1],
         outputRange: [colors.outlineVariant, colors.primary],
@@ -94,13 +102,13 @@ export function AuthField({
     <View style={{ gap: 6 }}>
       <Animated.View
         style={{
-          minHeight: 60,
+          minHeight: 56,
           flexDirection: "row",
           alignItems: "center",
           gap: spacing.sm,
-          paddingHorizontal: spacing.md + 2,
-          borderRadius: 16,
-          borderWidth: 1.5,
+          paddingHorizontal: spacing.lg,
+          borderRadius: radius.md,
+          borderWidth: error ? 1.5 : glow.interpolate({ inputRange: [0, 1], outputRange: [1, 1.5] }),
           borderColor,
           backgroundColor: background,
           opacity: editable ? 1 : 0.7,
@@ -119,7 +127,7 @@ export function AuthField({
           </Animated.View>
         ) : null}
 
-        <View style={{ flex: 1, height: 58, justifyContent: "center" }}>
+        <View style={{ flex: 1, height: 52, justifyContent: "center" }}>
           <Animated.Text
             pointerEvents="none"
             style={[
@@ -128,12 +136,12 @@ export function AuthField({
                 position: "absolute",
                 left: 0,
                 color: error
-                  ? colors.primaryDeep
+                  ? colors.error
                   : glow.interpolate({
                       inputRange: [0, 1],
                       outputRange: [colors.onSurfaceMuted, colors.primary],
                     }),
-                fontSize: float.interpolate({ inputRange: [0, 1], outputRange: [14.5, 11.5] }),
+                fontSize: float.interpolate({ inputRange: [0, 1], outputRange: [15, 12] }),
                 transform: [
                   { translateY: float.interpolate({ inputRange: [0, 1], outputRange: [0, -11] }) },
                 ],
@@ -147,7 +155,7 @@ export function AuthField({
             value={value}
             onChangeText={onChangeText}
             placeholder={lifted ? placeholder : undefined}
-            placeholderTextColor={colors.onSurfaceDisabled}
+            placeholderTextColor={colors.onSurfaceMuted}
             secureTextEntry={hidden}
             editable={editable}
             autoCapitalize={autoCapitalize}
@@ -162,12 +170,11 @@ export function AuthField({
             onBlur={() => setFocused(false)}
             accessibilityLabel={label}
             style={[
-              typography.bodyLg,
+              typography.bodyMd,
               {
-                marginTop: 15,
+                marginTop: 14,
                 paddingVertical: 0,
                 paddingHorizontal: 0,
-                fontSize: 15.5,
                 color: colors.onSurface,
               },
             ]}
@@ -192,8 +199,8 @@ export function AuthField({
 
       {error ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 2 }}>
-          <Ionicons name="alert-circle" size={13} color={colors.primaryDeep} />
-          <Text style={[typography.fine, { color: colors.primaryDeep, flex: 1 }]}>{error}</Text>
+          <Ionicons name="alert-circle" size={14} color={colors.error} />
+          <Text style={[typography.fine, { color: colors.error, flex: 1 }]}>{error}</Text>
         </View>
       ) : hint ? (
         <Text style={[typography.fine, { color: colors.onSurfaceMuted, paddingHorizontal: 2 }]}>

@@ -2,3 +2,10 @@ target/
 .tools/
 maven.zip
 .env
+.env.*
+!.env.example
+*.p12
+*.jks
+*.pem
+*.key
+secrets.properties

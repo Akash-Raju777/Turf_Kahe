@@ -1,13 +1,12 @@
 import { useCallback, useState } from "react";
 import { Pressable, RefreshControl, Text, View } from "react-native";
-import { Href, useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { getApi } from "@/src/services/api";
-import { ACTIVE_STATUSES, getTodayKolkata } from "@/src/rules";
-import { DEFAULT_SLOTS } from "@/src/config";
-import { Booking, Turf } from "@/src/types";
 import { useSession } from "@/src/auth/session";
-import { colors, radius, spacing, typography } from "@/src/theme";
+import { ACTIVE_STATUSES, getTodayKolkata } from "@/src/rules";
+import { Booking, Turf } from "@/src/types";
+import { colors, radius, shadows, spacing, tints, typography } from "@/src/theme";
 import {
   AdminHeader,
   AdminNavBar,
@@ -18,21 +17,194 @@ import {
   Pill,
   ProgressBar,
   Screen,
-  SectionHeader,
   SkeletonCard,
-  StatTile,
-  StatusBadge,
   formatDateLong,
-  formatTime,
-  greeting,
-  type IoniconName,
 } from "@/src/ui";
 
-const QUICK_ACTIONS: { label: string; caption: string; icon: IoniconName; href: Href; editable?: boolean }[] = [
-  { label: "View Bookings", caption: "Search & filter", icon: "calendar-outline", href: "/(admin)/bookings" },
-  { label: "Manage Turfs", caption: "Open, edit, close", icon: "football-outline", href: "/(admin)/turfs", editable: true },
-  { label: "Availability", caption: "Block or reopen", icon: "time-outline", href: "/(admin)/availability", editable: true },
+const DEFAULT_SLOTS = 6; // Hardcoded for overview display only
+
+function greeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+}
+
+type QuickAction = {
+  label: string;
+  caption: string;
+  icon: "add-circle" | "settings" | "football" | "people";
+  href: string;
+  tone: "primary" | "editable";
+};
+
+const QUICK_ACTIONS: QuickAction[] = [
+  {
+    label: "View Bookings",
+    caption: "All student reservations",
+    icon: "football",
+    href: "/(admin)/bookings",
+    tone: "primary",
+  },
+  {
+    label: "Manage Turfs",
+    caption: "Enable or disable turfs",
+    icon: "settings",
+    href: "/(admin)/turfs",
+    tone: "editable",
+  },
+  {
+    label: "Students",
+    caption: "View student directory",
+    icon: "people",
+    href: "/(admin)/students",
+    tone: "primary",
+  },
+  {
+    label: "Block Slots",
+    caption: "Maintenance or events",
+    icon: "add-circle",
+    href: "/(admin)/availability",
+    tone: "editable",
+  },
 ];
+
+/**
+ * Hero metric tile with large number and icon - clearly non-interactive
+ */
+function HeroMetric({
+  icon,
+  value,
+  label,
+  delay,
+}: {
+  icon: string;
+  value: number | string;
+  label: string;
+  delay: number;
+}) {
+  return (
+    <FadeSlideIn delay={delay} offset={12}>
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: colors.surface,
+          borderRadius: radius.xl,
+          padding: spacing.lg,
+          borderWidth: 1,
+          borderColor: colors.outlineVariant,
+          ...shadows.sm,
+          alignItems: "center",
+          gap: spacing.sm,
+          minHeight: 120,
+          justifyContent: "center",
+        }}
+      >
+        <View
+          style={{
+            width: 48,
+            height: 48,
+            borderRadius: 24,
+            backgroundColor: tints.step12,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <Ionicons name={icon as any} size={24} color={colors.primary} />
+        </View>
+        <Text
+          style={[
+            typography.display,
+            {
+              color: colors.onSurface,
+              fontSize: 40,
+              lineHeight: 46,
+              fontVariant: ["tabular-nums"],
+            },
+          ]}
+        >
+          {value}
+        </Text>
+        <Text
+          style={[
+            typography.labelMd,
+            {
+              color: colors.onSurfaceMuted,
+              textAlign: "center",
+            },
+          ]}
+        >
+          {label}
+        </Text>
+      </View>
+    </FadeSlideIn>
+  );
+}
+
+/**
+ * Interactive action card with clear pressed state and shadow
+ */
+function ActionCard({ action, index }: { action: QuickAction; index: number }) {
+  const router = useRouter();
+  const [pressed, setPressed] = useState(false);
+
+  return (
+    <FadeSlideIn delay={70 + index * 50} offset={12}>
+      <Pressable
+        onPress={() => router.push(action.href as any)}
+        onPressIn={() => setPressed(true)}
+        onPressOut={() => setPressed(false)}
+        accessibilityRole="button"
+        accessibilityLabel={`${action.label}. ${action.caption}`}
+        style={{
+          flex: 1,
+          minWidth: "47%",
+          backgroundColor: pressed ? colors.surfaceContainerLow : colors.surface,
+          borderWidth: 2,
+          borderColor: action.tone === "editable" ? colors.editable : colors.primary,
+          borderRadius: radius.lg,
+          padding: spacing.md,
+          gap: spacing.xs,
+          ...shadows.md,
+          transform: [{ scale: pressed ? 0.97 : 1 }],
+        }}
+      >
+        <View
+          style={{
+            width: 40,
+            height: 40,
+            borderRadius: 12,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: action.tone === "editable" ? colors.editableSoft : tints.step12,
+            marginBottom: 4,
+          }}
+        >
+          <Ionicons
+            name={action.icon}
+            size={20}
+            color={action.tone === "editable" ? colors.editable : colors.primary}
+          />
+        </View>
+        <Text
+          style={[
+            typography.titleMd,
+            {
+              color: action.tone === "editable" ? colors.editable : colors.primary,
+              fontSize: 15,
+            },
+          ]}
+        >
+          {action.label}
+        </Text>
+        <Text style={[typography.fine, { color: colors.onSurfaceMuted }]}>{action.caption}</Text>
+        <View style={{ position: "absolute", top: 12, right: 12 }}>
+          <Ionicons name="arrow-forward" size={16} color={colors.onSurfaceDisabled} />
+        </View>
+      </Pressable>
+    </FadeSlideIn>
+  );
+}
 
 export default function AdminDashboard() {
   const router = useRouter();
@@ -50,7 +222,7 @@ export default function AdminDashboard() {
       setTurfs(turfList);
       setBookings(bookingList);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load the dashboard.");
+      setError(e instanceof Error ? e.message : "Could not load dashboard data.");
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -71,10 +243,6 @@ export default function AdminDashboard() {
   ).length;
   const openTurfs = turfs.filter((turf) => turf.enabled).length;
   const adminName = state.status === "authenticated" ? state.session.user.name.split(" ")[0] : "Admin";
-
-  const schedule = [...activeToday]
-    .sort((a, b) => a.slotStart.localeCompare(b.slotStart))
-    .slice(0, 5);
 
   const header = (
     <AdminHeader
@@ -98,7 +266,7 @@ export default function AdminDashboard() {
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.surfaceTint }}>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
       <Screen
         header={header}
         padded={false}
@@ -135,161 +303,122 @@ export default function AdminDashboard() {
             <ErrorState title="Dashboard unavailable" message={error} onRetry={() => void load()} />
           ) : (
             <>
-              {/* Stats */}
-              <FadeSlideIn offset={12}>
+              {/* Hero Stats - Large, Bold, Non-Interactive */}
+              <View style={{ gap: spacing.md }}>
+                <Text
+                  style={[
+                    typography.labelSm,
+                    {
+                      color: colors.onSurfaceMuted,
+                      textTransform: "uppercase",
+                      letterSpacing: 0.8,
+                    },
+                  ]}
+                >
+                  TODAY&apos;S OVERVIEW
+                </Text>
                 <View style={{ flexDirection: "row", gap: spacing.sm }}>
-                  <StatTile icon="calendar-outline" value={activeToday.length} label="Active Today" />
-                  <StatTile icon="close-circle-outline" value={cancelledToday} label="Cancelled Today" />
-                  <StatTile icon="football-outline" value={`${openTurfs}/${turfs.length}`} label="Active Turfs" />
+                  <HeroMetric icon="calendar-outline" value={activeToday.length} label="Active" delay={0} />
+                  <HeroMetric icon="close-circle-outline" value={cancelledToday} label="Cancelled" delay={40} />
+                  <HeroMetric
+                    icon="football-outline"
+                    value={`${openTurfs}/${turfs.length}`}
+                    label="Turfs Open"
+                    delay={80}
+                  />
                 </View>
-              </FadeSlideIn>
+              </View>
 
-              {/* Quick actions */}
-              <FadeSlideIn delay={70} offset={12}>
-                <View>
-                  <SectionHeader title="Quick Actions" caption="Day-to-day facility operations" />
-                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-                    {QUICK_ACTIONS.map((action) => (
-                      <Pressable
-                        key={action.label}
-                        onPress={() => router.push(action.href)}
-                        accessibilityRole="button"
-                        accessibilityLabel={`${action.label}. ${action.caption}`}
-                        style={({ pressed }) => ({
-                          flexBasis: "47%",
-                          flexGrow: 1,
-                          backgroundColor: colors.surface,
-                          borderWidth: 1,
-                          borderColor: colors.outlineVariant,
-                          borderRadius: radius.lg,
-                          padding: spacing.md,
-                          gap: 3,
-                          opacity: pressed ? 0.9 : 1,
-                          transform: [{ scale: pressed ? 0.98 : 1 }],
-                        })}
+              {/* Quick Actions - Clearly Interactive with Borders and Shadows */}
+              <View style={{ gap: spacing.md }}>
+                <Text
+                  style={[
+                    typography.labelSm,
+                    {
+                      color: colors.onSurfaceMuted,
+                      textTransform: "uppercase",
+                      letterSpacing: 0.8,
+                    },
+                  ]}
+                >
+                  QUICK ACTIONS
+                </Text>
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+                  {QUICK_ACTIONS.map((action, index) => (
+                    <ActionCard key={action.label} action={action} index={index} />
+                  ))}
+                </View>
+              </View>
+
+              {/* Turf Overview - Compact, Information Display */}
+              <FadeSlideIn delay={280} offset={12}>
+                <View style={{ gap: spacing.md }}>
+                  <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                    <Text
+                      style={[
+                        typography.labelSm,
+                        {
+                          color: colors.onSurfaceMuted,
+                          textTransform: "uppercase",
+                          letterSpacing: 0.8,
+                        },
+                      ]}
+                    >
+                      TURF STATUS
+                    </Text>
+                    <Pressable
+                      onPress={() => router.push("/(admin)/turfs")}
+                      hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                      style={({ pressed }) => ({
+                        opacity: pressed ? 0.6 : 1,
+                      })}
+                    >
+                      <Text
+                        style={[
+                          typography.labelMd,
+                          {
+                            color: colors.editable,
+                          },
+                        ]}
                       >
-                        <View
-                          style={{
-                            width: 32,
-                            height: 32,
-                            borderRadius: 10,
-                            alignItems: "center",
-                            justifyContent: "center",
-                            backgroundColor: action.editable ? colors.editableSoft : colors.surfaceContainer,
-                            marginBottom: 3,
-                          }}
-                        >
-                          <Ionicons name={action.icon} size={16} color={action.editable ? colors.editable : colors.primary} />
-                        </View>
-                        <Text style={[typography.labelLg, { color: action.editable ? colors.editable : colors.onSurface, fontSize: 14 }]}>
-                          {action.label}
-                        </Text>
-                        <Text style={[typography.fine, { color: colors.onSurfaceMuted }]}>{action.caption}</Text>
-                      </Pressable>
-                    ))}
-                  </View>
-                </View>
-              </FadeSlideIn>
-
-              {/* Today's schedule */}
-              <FadeSlideIn delay={140} offset={12}>
-                <View>
-                <SectionHeader
-                  title="Today's Schedule"
-                  caption={`${schedule.length} of ${activeToday.length} active slots shown`}
-                  actionLabel="See all"
-                  onAction={() => router.push("/(admin)/bookings")}
-                />
-                <Card padded={false} flat style={{ overflow: "hidden" }}>
-                  {schedule.length === 0 ? (
-                    <View style={{ alignItems: "center", padding: spacing.xl, gap: spacing.xs }}>
-                      <Ionicons name="calendar-clear-outline" size={24} color={colors.onSurfaceDisabled} />
-                      <Text style={[typography.titleMd, { color: colors.onSurface }]}>No active bookings today</Text>
-                      <Text style={[typography.bodySm, { color: colors.onSurfaceMuted }]}>
-                        Student reservations will appear here.
+                        Manage →
                       </Text>
-                    </View>
-                  ) : (
-                    schedule.map((booking, index) => (
-                      <Pressable
-                        key={booking.id}
-                        onPress={() =>
-                          router.push({ pathname: "/(admin)/admin-booking/[id]", params: { id: booking.id } })
-                        }
-                        accessibilityRole="button"
-                        style={({ pressed }) => ({
-                          flexDirection: "row",
-                          alignItems: "center",
-                          gap: spacing.md,
-                          padding: spacing.md,
-                          borderTopWidth: index === 0 ? 0 : 1,
-                          borderTopColor: colors.outlineVariant,
-                          opacity: pressed ? 0.9 : 1,
-                        })}
-                      >
-                        <View style={{ width: 58 }}>
-                          <Text style={[typography.labelMd, { color: colors.primary, fontVariant: ["tabular-nums"] }]}>
-                            {formatTime(booking.slotStart)}
-                          </Text>
-                          <Text style={[typography.fine, { color: colors.onSurfaceMuted, fontVariant: ["tabular-nums"] }]}>
-                            {formatTime(booking.slotEnd)}
-                          </Text>
-                        </View>
-                        <View style={{ flex: 1 }}>
-                          <Text style={[typography.titleMd, { color: colors.onSurface, fontSize: 14 }]} numberOfLines={1}>
-                            {booking.studentName}
-                          </Text>
-                          <Text style={[typography.fine, { color: colors.onSurfaceMuted }]} numberOfLines={1}>
-                            {booking.turfName} · {booking.sport}
-                          </Text>
-                        </View>
-                        <StatusBadge status={booking.status} />
-                      </Pressable>
-                    ))
-                  )}
-                </Card>
-              </View>
-              </FadeSlideIn>
-
-              {/* Turf overview */}
-              <FadeSlideIn delay={210} offset={12}>
-              <View>
-                <SectionHeader
-                  title="Turf Overview"
-                  caption="Utilisation across today's fixed slots"
-                  actionLabel="Manage"
-                  actionTone="editable"
-                  onAction={() => router.push("/(admin)/turfs")}
-                />
-                <View style={{ gap: spacing.sm }}>
-                  {turfs.map((turf) => {
-                    const booked = activeToday.filter((booking) => booking.turfId === turf.id).length;
-                    const total = DEFAULT_SLOTS.length;
-                    const percent = total > 0 ? (booked / total) * 100 : 0;
-                    return (
-                      <Card key={turf.id} flat style={{ padding: spacing.md }}>
-                        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-                          <Text style={[typography.titleMd, { color: colors.onSurface, flex: 1 }]} numberOfLines={1}>
-                            {turf.name}
-                          </Text>
-                          <Pill label={turf.enabled ? "Open" : "Closed"} tone={turf.enabled ? "success" : "danger"} />
-                        </View>
-                        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, marginTop: spacing.sm }}>
-                          <View style={{ flex: 1 }}>
-                            <ProgressBar value={percent} />
+                    </Pressable>
+                  </View>
+                  <Card flat style={{ padding: spacing.md, gap: spacing.md }}>
+                    {turfs.map((turf) => {
+                      const booked = activeToday.filter((booking) => booking.turfId === turf.id).length;
+                      const total = DEFAULT_SLOTS;
+                      const percent = total > 0 ? (booked / total) * 100 : 0;
+                      return (
+                        <View key={turf.id} style={{ gap: spacing.xs }}>
+                          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                            <Text style={[typography.titleMd, { color: colors.onSurface, flex: 1 }]} numberOfLines={1}>
+                              {turf.name}
+                            </Text>
+                            <Pill label={turf.enabled ? "Open" : "Closed"} tone={turf.enabled ? "success" : "danger"} />
                           </View>
-                          <Text style={[typography.fine, { color: colors.onSurfaceMuted, fontVariant: ["tabular-nums"] }]}>
-                            {booked}/{total} slots
+                          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+                            <View style={{ flex: 1 }}>
+                              <ProgressBar value={percent} />
+                            </View>
+                            <Text
+                              style={[
+                                typography.labelMd,
+                                { color: colors.onSurfaceMuted, fontVariant: ["tabular-nums"], width: 60, textAlign: "right" },
+                              ]}
+                            >
+                              {booked}/{total}
+                            </Text>
+                          </View>
+                          <Text style={[typography.fine, { color: colors.onSurfaceMuted }]}>
+                            {turf.sports.join(" · ")}
                           </Text>
                         </View>
-                        <Text style={[typography.fine, { color: colors.onSurfaceMuted, marginTop: 6 }]}>
-                          {turf.sports.join(" · ")}
-                        </Text>
-                      </Card>
-                    );
-                  })}
+                      );
+                    })}
+                  </Card>
                 </View>
-              </View>
               </FadeSlideIn>
 
               {error ? <Text style={[typography.fine, { color: colors.error }]}>{error}</Text> : null}

@@ -14,9 +14,9 @@ import { BlurView } from "expo-blur";
 import Animated, { FadeInDown, ReduceMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppButton } from "./Buttons";
-import { colors, radius, spacing, typography } from "../theme";
+import { colors, motion, radius, shadows, spacing, typography } from "../theme";
 
-const infoSheetEntrance = FadeInDown.duration(220).reduceMotion(ReduceMotion.System);
+const infoSheetEntrance = FadeInDown.duration(motion.base).reduceMotion(ReduceMotion.System);
 
 export type ConfirmDialogProps = {
   visible: boolean;
@@ -81,10 +81,14 @@ export function ConfirmDialog({
         />
         <View
           style={{
+            width: "100%",
+            maxWidth: 300,
+            alignSelf: "center",
             backgroundColor: colors.surface,
             borderRadius: radius.xxl,
-            padding: spacing.xl,
+            padding: spacing.xxl,
             gap: spacing.sm,
+            ...shadows.lg,
           }}
           accessibilityViewIsModal
         >
@@ -105,9 +109,9 @@ export function ConfirmDialog({
               color={destructive ? colors.error : colors.primary}
             />
           </View>
-          <Text style={[typography.headlineMd, { color: colors.onSurface }]}>{title}</Text>
+          <Text style={[typography.titleLg, { color: colors.onSurface }]}>{title}</Text>
           {body ? (
-            <Text style={[typography.bodyMd, { color: colors.onSurfaceMuted, lineHeight: 20 }]}>{body}</Text>
+            <Text style={[typography.bodyMd, { color: colors.onSurfaceMuted }]}>{body}</Text>
           ) : null}
 
           {withReason ? (
@@ -118,16 +122,16 @@ export function ConfirmDialog({
                 onChangeText={setReason}
                 onBlur={() => setTouched(true)}
                 placeholder={reasonPlaceholder}
-                placeholderTextColor={colors.onSurfaceDisabled}
+                placeholderTextColor={colors.onSurfaceMuted}
                 multiline
                 editable={!loading}
                 accessibilityLabel={reasonLabel}
                 style={[
                   typography.bodyMd,
                   {
-                    minHeight: 66,
+                    minHeight: 64,
                     textAlignVertical: "top",
-                    borderWidth: 1.5,
+                    borderWidth: touched && reasonMissing ? 1.5 : 1,
                     borderColor: touched && reasonMissing ? colors.error : colors.outlineVariant,
                     borderRadius: radius.md,
                     padding: spacing.md,
@@ -212,19 +216,30 @@ export function InfoSheet({
       <Animated.View
         entering={blurTarget ? infoSheetEntrance : undefined}
         style={{
-          backgroundColor: blurTarget ? "rgba(255, 255, 255, 0.86)" : colors.surface,
-          borderTopLeftRadius: 26,
-          borderTopRightRadius: 26,
+          backgroundColor: blurTarget ? colors.veil : colors.surface,
+          borderTopLeftRadius: radius.xxl,
+          borderTopRightRadius: radius.xxl,
           paddingHorizontal: spacing.page,
-          paddingTop: spacing.lg,
+          paddingTop: spacing.md,
           paddingBottom: spacing.xl + insets.bottom,
-          maxHeight: "84%",
+          maxHeight: "88%",
+          ...shadows.raised,
         }}
         accessibilityViewIsModal
       >
-        <View style={{ flexDirection: "row", alignItems: "flex-start", gap: spacing.md }}>
+        <View
+          style={{
+            alignSelf: "center",
+            width: 36,
+            height: 4,
+            borderRadius: 2,
+            backgroundColor: colors.disabled,
+            marginTop: spacing.xs,
+          }}
+        />
+        <View style={{ flexDirection: "row", alignItems: "flex-start", gap: spacing.md, marginTop: spacing.sm }}>
           <View style={{ flex: 1 }}>
-            <Text style={[typography.headlineMd, { color: colors.onSurface }]}>{title}</Text>
+            <Text style={[typography.titleLg, { color: colors.onSurface }]}>{title}</Text>
             {subtitle ? (
               <Text style={[typography.bodySm, { color: colors.onSurfaceMuted, marginTop: 3 }]}>
                 {subtitle}
@@ -237,15 +252,15 @@ export function InfoSheet({
             accessibilityRole="button"
             accessibilityLabel="Close"
             style={{
-              width: 36,
-              height: 36,
-              borderRadius: 18,
+              width: 44,
+              height: 44,
+              borderRadius: 22,
               alignItems: "center",
               justifyContent: "center",
-              backgroundColor: colors.surfaceTint,
+              backgroundColor: colors.surfaceContainerLow,
             }}
           >
-            <Ionicons name="close" size={18} color={colors.onSurface} />
+            <Ionicons name="close" size={20} color={colors.onSurface} />
           </Pressable>
         </View>
         <ScrollView
@@ -289,7 +304,7 @@ export function BusyOverlay({ visible, label = "Working…" }: { visible: boolea
         bottom: 0,
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: "rgba(240,250,243,0.6)",
+        backgroundColor: colors.overlaySoft,
       }}
     >
       <ActivityIndicator color={colors.primary} />

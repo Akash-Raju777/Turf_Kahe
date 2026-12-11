@@ -45,15 +45,6 @@ import {
   isTestAdminSignInEnabled,
 } from "../config";
 import { kolkataYear, timeToMinutes, todayKolkata } from "../utils/date";
-import {
-  isFirebaseConfigured,
-  reloadFirebaseUser,
-  registerWithCollegeEmail,
-  sendCollegeVerificationEmail,
-  setFirebaseDisplayName,
-  signInWithCollegeEmail,
-  signOutOfFirebase,
-} from "./firebase";
 import { ACADEMIC_CALENDAR, findDepartment, findProgramme } from "../academic/catalogue";
 import {
   checkRollAgainstSelection,
@@ -480,51 +471,22 @@ export class MockApi implements Api {
 
     if (!password) throw new Error("Enter your password.");
 
-    // Phase 1 (Firebase values absent): match the locally registered profile by
-    // email and verify the stored local password hash before creating a session.
-    // stored on the device — real credential checks require the Firebase config.
-    if (!isFirebaseConfigured()) {
-      const users = await ensureTestAccounts();
-      const existing = users.find((user) => user.email.toLowerCase() === normalizedEmail);
-      if (!existing) {
-        throw new Error("No account found for this email. Create a student account to register.");
-      }
-      const expectedHash = existing.passwordHash ??
-        (TEST_ACCOUNTS.some((account) => account.email.toLowerCase() === normalizedEmail)
-          ? await hashPassword(LOCAL_TEST_PASSWORD)
-          : undefined);
-      const providedHash = await hashPassword(password);
-      if (!hashesMatch(expectedHash, providedHash)) {
-        throw new Error("The email or password is incorrect.");
-      }
-      const token = `local_session_${uid()}`;
-      await setJson(SESSION_KEY, { mode: "authenticated", userId: existing.id, token, createdAt: nowIso() });
-      return { user: existing, token };
-    }
-
-    const credential = await signInWithCollegeEmail(normalizedEmail, password);
     const users = await ensureTestAccounts();
     const existing = users.find((user) => user.email.toLowerCase() === normalizedEmail);
-    const user: User = existing ?? {
-      id: credential.user.uid,
-      uid: credential.user.uid,
-      email: normalizedEmail,
-      name: credential.user.displayName ?? normalizedEmail.split("@")[0],
-      role: "student",
-      emailVerified: credential.user.emailVerified,
-      profileComplete: false,
-      accountStatus: credential.user.emailVerified ? "active" : "pending_verification",
-      createdAt: nowIso(),
-    };
     if (!existing) {
-      users.push(user);
-      await setJson<User[]>(USERS_KEY, users);
+      throw new Error("No account found for this email. Create a student account to register.");
     }
-    const token = await credential.user.getIdToken();
-    await setJson(SESSION_KEY, { mode: "authenticated", userId: user.id, token, createdAt: nowIso() });
-    // Unverified or half-registered accounts are routed by the login screen, not
-    // blocked here, so the student can finish verification.
-    return { user, token };
+    const expectedHash = existing.passwordHash ??
+      (TEST_ACCOUNTS.some((account) => account.email.toLowerCase() === normalizedEmail)
+        ? await hashPassword(LOCAL_TEST_PASSWORD)
+        : undefined);
+    const providedHash = await hashPassword(password);
+    if (!hashesMatch(expectedHash, providedHash)) {
+      throw new Error("The email or password is incorrect.");
+    }
+    const token = `local_session_${uid()}`;
+    await setJson(SESSION_KEY, { mode: "authenticated", userId: existing.id, token, createdAt: nowIso() });
+    return { user: existing, token };
   }
 
   async registerStudent(input: StudentRegistrationInput): Promise<RegistrationResult> {
@@ -575,19 +537,10 @@ export class MockApi implements Api {
       throw new Error(check.problems[0] ?? "The roll number does not match your programme.");
     }
 
-    let uidValue = `local-${uid()}`;
-    let token = `local_session_${uid()}`;
-    let emailVerified = false;
-    let verificationSimulated = true;
-
-    if (isFirebaseConfigured()) {
-      const credential = await registerWithCollegeEmail(email, input.password);
-      uidValue = credential.user.uid;
-      await setFirebaseDisplayName(fullName);
-      emailVerified = credential.user.emailVerified;
-      verificationSimulated = false;
-      token = await credential.user.getIdToken();
-    }
+    const uidValue = `local-${uid()}`;
+    const token = `local_session_${uid()}`;
+    const emailVerified = false;
+    const verificationSimulated = true;
 
     const standing = resolveAcademicStanding({
       admissionYear: input.admissionYear,
@@ -638,7 +591,7 @@ export class MockApi implements Api {
       emailVerificationSimulated: verificationSimulated,
       profileComplete: true,
       accountStatus: emailVerified ? "active" : "pending_verification",
-      passwordHash: isFirebaseConfigured() ? undefined : await hashPassword(input.password),
+      passwordHash: await hashPassword(input.password),
       createdAt: nowIso(),
     };
 
@@ -651,12 +604,7 @@ export class MockApi implements Api {
 
   async resendVerificationEmail(): Promise<void> {
     await this.init();
-    if (!isFirebaseConfigured()) {
-      throw new Error(
-        "Verification emails need Firebase. Add the EXPO_PUBLIC_FIREBASE_* values to .env to enable them."
-      );
-    }
-    await sendCollegeVerificationEmail();
+    throw new Error("We couldn't send that email right now. Try again later.");
   }
 
   async checkEmailVerification(): Promise<EmailVerificationCheck> {
@@ -666,23 +614,12 @@ export class MockApi implements Api {
       return { verified: false, simulated: false };
     }
 
-    if (!isFirebaseConfigured()) {
-      await this.patchUser(session.user.id, {
-        emailVerified: true,
-        emailVerificationSimulated: true,
-        accountStatus: "active",
-      });
-      return { verified: true, simulated: true };
-    }
-
-    const verified = await reloadFirebaseUser();
-    if (verified) {
-      await this.patchUser(session.user.id, {
-        emailVerified: true,
-        accountStatus: "active",
-      });
-    }
-    return { verified, simulated: false };
+    await this.patchUser(session.user.id, {
+      emailVerified: true,
+      emailVerificationSimulated: true,
+      accountStatus: "active",
+    });
+    return { verified: true, simulated: true };
   }
 
   async refreshStudentProfile(): Promise<User> {
@@ -710,7 +647,7 @@ export class MockApi implements Api {
 
   async loginWithTestAdmin(email: string, password: string): Promise<{ user: User; token: string }> {
     if (!isTestAdminSignInEnabled()) {
-      throw new Error("Staff test sign-in is disabled outside development builds.");
+      throw new Error("Staff sign-in is unavailable right now.");
     }
     await this.init();
     const normalizedEmail = email.trim().toLowerCase();
@@ -720,7 +657,7 @@ export class MockApi implements Api {
     if (!password) throw new Error("Enter your password.");
     const users = await ensureTestAccounts();
     const user = users.find((item) => item.role === "admin" && item.email.toLowerCase() === normalizedEmail);
-    if (!user) throw new Error("The Phase 1 staff test account is unavailable.");
+    if (!user) throw new Error("We couldn't find that staff account.");
     const expectedHash = user.passwordHash ?? await hashPassword(LOCAL_TEST_PASSWORD);
     const providedHash = await hashPassword(password);
     if (!hashesMatch(expectedHash, providedHash)) {
@@ -732,7 +669,7 @@ export class MockApi implements Api {
   }
 
   async createGuestSession(): Promise<GuestSession> {
-    // Guest access only initializes local demo data; it never invokes Firebase or network auth.
+    // Guest access only initializes local demo data; it never invokes network auth.
     await this.init();
     const session: GuestSession = {
       id: `guest-${uid()}`,
@@ -782,13 +719,6 @@ export class MockApi implements Api {
 
   async logout(): Promise<void> {
     await storage.remove(SESSION_KEY);
-    if (isFirebaseConfigured()) {
-      try {
-        await signOutOfFirebase();
-      } catch {
-        // Local session is already cleared; a Firebase sign-out failure is safe to ignore.
-      }
-    }
   }
 
   async currentUser(): Promise<{ user: User } | { error: "not_authenticated" }> {
@@ -948,6 +878,7 @@ export class MockApi implements Api {
       studentId: user.id,
       studentName: user.name,
       studentEmail: user.email,
+      studentDepartmentId: user.departmentId,
       status: "confirmed",
       createdAt: nowIso(),
     };

@@ -140,7 +140,7 @@ describe("Student registration", () => {
           password: "abc",
           rollNumber: "25BTAD011",
         }),
-      "8 characters"
+      "10 characters"
     );
   });
 
@@ -169,7 +169,7 @@ describe("Student registration", () => {
     );
   });
 
-  it("simulates email verification only while Firebase is unconfigured", async () => {
+  it("simulates email verification in mock mode", async () => {
     const api = new MockApi();
     await api.loginWithEmail("alden@kahedu.edu.in", "Turf2026pass");
     const check = await api.checkEmailVerification();

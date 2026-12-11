@@ -221,7 +221,7 @@ describe("Legacy booking storage", () => {
       qrToken: "old-token",
       checkedInAt: "2026-01-01T10:00:00Z",
       checkedInBy: "admin",
-      checkedInByName: "Sports Office",
+      checkedInByName: "KAHE Admin",
       checkedInMethod: "qr",
     };
 

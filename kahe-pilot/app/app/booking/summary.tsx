@@ -145,7 +145,7 @@ export default function Summary() {
     >
       <View style={{ paddingTop: spacing.lg }}>
         <FadeSlideIn scaleFrom={0.98} offset={12}>
-        <Card>
+        <Card style={{ borderWidth: 1, borderColor: colors.outlineVariant }}>
           <View style={{ flexDirection: "row", gap: spacing.md, alignItems: "center" }}>
             <Image
               source={getTurfPhoto(turf)}
@@ -196,8 +196,8 @@ export default function Summary() {
               <Ionicons name="pricetag-outline" size={19} color={colors.primary} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={[typography.bodySm, { color: colors.onSurfaceMuted }]}>Booking fee</Text>
-              <Text style={[typography.headlineMd, { color: colors.primary, fontWeight: "800" }]}>FREE</Text>
+              <Text style={[typography.bodySm, { color: colors.onSurfaceMuted }]}>Price</Text>
+              <Text style={[typography.headlineMd, { color: colors.primary }]}>No booking fee</Text>
             </View>
             <View style={{ alignItems: "flex-end" }}>
               <Text style={[typography.labelSm, { color: colors.primary, letterSpacing: 0 }]}>No payment</Text>

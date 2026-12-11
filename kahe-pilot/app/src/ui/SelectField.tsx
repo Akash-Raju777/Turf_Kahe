@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Animated, Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, radius, spacing, typography } from "../theme";
+import { colors, layout, motion, radius, shadows, spacing, typography } from "../theme";
 import type { IoniconName } from "./format";
 import { usePressScale } from "./motion";
 
@@ -43,12 +43,12 @@ export function SelectField({
   searchable?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const { scale, onPressIn, onPressOut } = usePressScale(0.99);
+  const { scale, onPressIn, onPressOut } = usePressScale(motion.pressScaleSoft);
   const selected = options.find((option) => option.value === value);
 
   return (
     <View style={{ gap: 6 }}>
-      <Text style={[typography.labelMd, { color: error ? colors.primaryDeep : colors.onSurfaceVariant }]}>
+      <Text style={[typography.labelMd, { color: error ? colors.error : colors.onSurfaceVariant }]}>
         {label}
       </Text>
       <Animated.View style={{ transform: [{ scale }] }}>
@@ -61,15 +61,15 @@ export function SelectField({
           accessibilityLabel={`${label}: ${selected?.label ?? placeholder}`}
           accessibilityHint="Opens a list of options"
           style={{
-            minHeight: 54,
+            minHeight: layout.inputHeight,
             flexDirection: "row",
             alignItems: "center",
             gap: spacing.sm,
-            paddingHorizontal: spacing.md,
-            borderRadius: radius.lg,
-            borderWidth: 1.5,
-            borderColor: error ? colors.primaryDeep : selected ? colors.primary : colors.outlineVariant,
-            backgroundColor: disabled ? colors.surfaceContainerHigh : colors.surfaceContainerLow,
+            paddingHorizontal: spacing.lg,
+            borderRadius: radius.md,
+            borderWidth: error ? 1.5 : 1,
+            borderColor: error ? colors.error : selected ? colors.primary : colors.outlineVariant,
+            backgroundColor: disabled ? colors.surfaceContainerHigh : colors.surface,
             opacity: disabled ? 0.7 : 1,
           }}
         >
@@ -79,19 +79,19 @@ export function SelectField({
           <Text
             numberOfLines={1}
             style={[
-              typography.bodyLg,
-              { flex: 1, color: selected ? colors.onSurface : colors.onSurfaceDisabled },
+              typography.bodyMd,
+              { flex: 1, color: selected ? colors.onSurface : colors.onSurfaceMuted },
             ]}
           >
             {selected?.label ?? placeholder}
           </Text>
-          <Ionicons name="chevron-down" size={17} color={colors.onSurfaceMuted} />
+          <Ionicons name="chevron-down" size={18} color={colors.onSurfaceMuted} />
         </Pressable>
       </Animated.View>
       {error ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-          <Ionicons name="alert-circle" size={13} color={colors.primaryDeep} />
-          <Text style={[typography.fine, { color: colors.primaryDeep, flex: 1 }]}>{error}</Text>
+          <Ionicons name="alert-circle" size={14} color={colors.error} />
+          <Text style={[typography.fine, { color: colors.error, flex: 1 }]}>{error}</Text>
         </View>
       ) : hint ? (
         <Text style={[typography.fine, { color: colors.onSurfaceMuted }]}>{hint}</Text>
@@ -155,7 +155,7 @@ function OptionSheet({
         progress.setValue(0);
         Animated.timing(progress, {
           toValue: 1,
-          duration: 220,
+          duration: motion.base,
           useNativeDriver: true,
         }).start();
       }}
@@ -170,36 +170,49 @@ function OptionSheet({
         <Animated.View
           style={{
             backgroundColor: colors.surface,
-            borderTopLeftRadius: 26,
-            borderTopRightRadius: 26,
+            borderTopLeftRadius: radius.xxl,
+            borderTopRightRadius: radius.xxl,
             paddingHorizontal: spacing.page,
-            paddingTop: spacing.lg,
+            paddingTop: spacing.md,
             paddingBottom: spacing.xl + insets.bottom,
-            maxHeight: "80%",
+            maxHeight: "88%",
             opacity: progress,
             transform: [
               { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [26, 0] }) },
             ],
+            ...shadows.raised,
           }}
           accessibilityViewIsModal
         >
-          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
-            <Text style={[typography.headlineMd, { color: colors.onSurface, flex: 1 }]}>{title}</Text>
+          <View
+            style={{
+              alignSelf: "center",
+              width: 36,
+              height: 4,
+              borderRadius: 2,
+              backgroundColor: colors.disabled,
+              marginTop: spacing.xs,
+            }}
+          />
+          <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, marginTop: spacing.sm }}>
+            <Text numberOfLines={1} style={[typography.titleLg, { color: colors.onSurface, flex: 1 }]}>
+              {title}
+            </Text>
             <Pressable
               onPress={onClose}
               hitSlop={8}
               accessibilityRole="button"
               accessibilityLabel="Close"
               style={{
-                width: 36,
-                height: 36,
-                borderRadius: 18,
+                width: 44,
+                height: 44,
+                borderRadius: 22,
                 alignItems: "center",
                 justifyContent: "center",
-                backgroundColor: colors.surfaceTint,
+                backgroundColor: colors.surfaceContainerLow,
               }}
             >
-              <Ionicons name="close" size={18} color={colors.onSurface} />
+              <Ionicons name="close" size={20} color={colors.onSurface} />
             </Pressable>
           </View>
           {searchable ? (
@@ -210,19 +223,19 @@ function OptionSheet({
                 gap: spacing.sm,
                 marginTop: spacing.md,
                 paddingHorizontal: spacing.md,
-                height: 46,
+                minHeight: 48,
                 borderRadius: radius.md,
-                borderWidth: 1.5,
+                borderWidth: 1,
                 borderColor: colors.outlineVariant,
                 backgroundColor: colors.surfaceContainerLow,
               }}
             >
-              <Ionicons name="search" size={16} color={colors.onSurfaceMuted} />
+              <Ionicons name="search" size={18} color={colors.onSurfaceMuted} />
               <TextInput
                 value={query}
                 onChangeText={setQuery}
                 placeholder="Search"
-                placeholderTextColor={colors.onSurfaceDisabled}
+                placeholderTextColor={colors.onSurfaceMuted}
                 autoCorrect={false}
                 accessibilityLabel={`Search ${title}`}
                 style={[typography.bodyMd, { flex: 1, color: colors.onSurface, paddingVertical: 0 }]}
@@ -234,7 +247,7 @@ function OptionSheet({
                   accessibilityRole="button"
                   accessibilityLabel="Clear search"
                 >
-                  <Ionicons name="close-circle" size={16} color={colors.onSurfaceDisabled} />
+                  <Ionicons name="close-circle" size={18} color={colors.onSurfaceDisabled} />
                 </Pressable>
               ) : null}
             </View>
@@ -269,13 +282,14 @@ function OptionSheet({
                     flexDirection: "row",
                     alignItems: "center",
                     gap: spacing.md,
+                    minHeight: 48,
                     paddingVertical: spacing.md,
                     paddingHorizontal: spacing.md,
                     marginBottom: 6,
                     borderRadius: radius.md,
-                    borderWidth: 1,
+                    borderWidth: active ? 1.5 : 1,
                     borderColor: active ? colors.primary : colors.outlineVariant,
-                    backgroundColor: active ? colors.surfaceContainer : colors.surface,
+                    backgroundColor: active ? colors.infoSoft : colors.surface,
                   }}
                 >
                   <View style={{ flex: 1 }}>

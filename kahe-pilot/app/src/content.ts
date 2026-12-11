@@ -39,7 +39,7 @@ export const INFO_DOCS: Record<"help" | "privacy" | "terms" | "about", InfoDoc> 
       },
       {
         heading: "Need more help?",
-        body: "The KAHE Sports Office manages turf bookings, student access and cancellations. Contact the office through your department or the campus sports desk.",
+        body: "Karpagam Academy of Higher Education manages turf bookings, student access and cancellations. Contact through your department or the campus desk.",
       },
     ],
   },
@@ -105,7 +105,7 @@ export const INFO_DOCS: Record<"help" | "privacy" | "terms" | "about", InfoDoc> 
       },
       {
         heading: "Version",
-        body: "Version 1.0.0 · Managed by the KAHE Sports Office.",
+        body: "Version 1.3.0 · Managed by Karpagam Academy of Higher Education.",
       },
     ],
   },

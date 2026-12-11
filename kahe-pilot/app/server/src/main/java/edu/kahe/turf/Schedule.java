@@ -77,7 +77,9 @@ class Schedule {
     }
 
     List<ObjectNode> slots(String turf, Integer weekday) {
-        if (weekday != null && (weekday < 0 || weekday > 6)) throw ApiError.invalid("Weekday must be 0 through 6.");
+        if (weekday != null && (weekday < 0 || weekday > 6)) {
+            throw ApiError.invalidField("weekday", "Weekday must be 0 through 6.");
+        }
         return store.list("slot").stream().filter(slot -> is(slot, "turfId", turf))
             .filter(slot -> weekday == null || (slot.path("weekday").asInt() == weekday && slot.path("enabled").asBoolean()))
             .sorted(Comparator.comparingInt(slot -> slot.path("order").asInt())).toList();

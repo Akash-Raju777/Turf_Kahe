@@ -1,9 +1,9 @@
 import type { ComponentProps, ReactElement } from "react";
 import { Redirect, Tabs } from "expo-router";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, Text, View, type ColorValue } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, spacing } from "@/src/theme";
+import { colors, radius, typography } from "@/src/theme";
 import { useSession } from "@/src/auth/session";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
@@ -21,7 +21,7 @@ function TabBarIcon({
     <View style={[styles.icon, focused && styles.indicator]}>
       <Ionicons
         name={focused ? active : inactive}
-        size={20}
+        size={22}
         color={focused ? colors.primary : colors.onSurfaceMuted}
       />
     </View>
@@ -29,9 +29,29 @@ function TabBarIcon({
 }
 
 function tabIcon(active: IconName, inactive: IconName) {
-  return ({ focused }: { focused: boolean }): ReactElement => (
-    <TabBarIcon active={active} inactive={inactive} focused={focused} />
-  );
+  return function TabIcon({ focused }: { focused: boolean }): ReactElement {
+    return <TabBarIcon active={active} inactive={inactive} focused={focused} />;
+  };
+}
+
+/**
+ * Label clipped to its own column (DESIGN_SPEC.md §3.10): one line with a tail
+ * ellipsis and a 1.3× cap on system font scaling, so four labels can never
+ * overlap at 360 px even with large accessibility text sizes.
+ */
+function tabLabel(title: string) {
+  return function TabLabel({ focused, color }: { focused: boolean; color: ColorValue }): ReactElement {
+    return (
+      <Text
+        numberOfLines={1}
+        ellipsizeMode="tail"
+        maxFontSizeMultiplier={1.3}
+        style={[typography.labelTab, { color: focused ? colors.primary : color, textAlign: "center" }]}
+      >
+        {title}
+      </Text>
+    );
+  };
 }
 
 export default function TabsLayout() {
@@ -58,43 +78,57 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         animation: "none",
-        sceneStyle: { backgroundColor: colors.surfaceTint },
+        sceneStyle: { backgroundColor: colors.background },
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.onSurfaceMuted,
         tabBarHideOnKeyboard: true,
+        // §3.10: each tab gets an equal, shrinkable column so four labels fit
+        // at 360 px instead of overflowing their allotted width.
+        tabBarItemStyle: { flex: 1, minWidth: 0 },
         tabBarStyle: {
           borderTopWidth: 1,
           borderTopColor: colors.outlineVariant,
           backgroundColor: colors.surface,
-          paddingTop: spacing.xs,
+          minHeight: 56,
+          paddingTop: 6,
           elevation: 0,
         },
         tabBarLabelStyle: {
-          fontSize: 11,
-          fontWeight: "600",
-          letterSpacing: 0.1,
+          fontSize: typography.labelTab.fontSize,
+          lineHeight: typography.labelTab.lineHeight,
+          fontWeight: typography.labelTab.fontWeight,
+          letterSpacing: typography.labelTab.letterSpacing,
           marginTop: 2,
         },
       }}
     >
       <Tabs.Screen
         name="index"
-        options={{ title: "Home", tabBarIcon: tabIcon("home", "home-outline") }}
+        options={{ title: "Home", tabBarIcon: tabIcon("home", "home-outline"), tabBarLabel: tabLabel("Home") }}
       />
       <Tabs.Screen
         name="bookings"
-        options={{ title: "My Bookings", tabBarIcon: tabIcon("calendar", "calendar-outline") }}
+        options={{
+          title: "Bookings",
+          tabBarIcon: tabIcon("calendar", "calendar-outline"),
+          tabBarLabel: tabLabel("Bookings"),
+        }}
       />
       <Tabs.Screen
         name="notifications"
         options={{
           title: "Notifications",
           tabBarIcon: tabIcon("notifications", "notifications-outline"),
+          tabBarLabel: tabLabel("Notifications"),
         }}
       />
       <Tabs.Screen
         name="profile"
-        options={{ title: "Profile", tabBarIcon: tabIcon("person", "person-outline") }}
+        options={{
+          title: "Profile",
+          tabBarIcon: tabIcon("person", "person-outline"),
+          tabBarLabel: tabLabel("Profile"),
+        }}
       />
     </Tabs>
   );
@@ -107,5 +141,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  indicator: { borderRadius: 14, backgroundColor: colors.surfaceContainer },
+  indicator: { borderRadius: radius.full, backgroundColor: colors.badgeBg },
 });

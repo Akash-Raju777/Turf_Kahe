@@ -1,10 +1,8 @@
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
 import { colors, spacing, typography } from "@/src/theme";
 import { ALLOWED_EMAIL_DOMAIN } from "@/src/config";
-import { isFirebaseConfigured, sendCollegePasswordReset } from "@/src/services/firebase";
 import { AppButton, Banner, FadeSlideIn } from "@/src/ui";
 import { AuthField, AuthHeader, AuthScreen, BrandMark } from "@/src/ui/auth";
 
@@ -13,29 +11,16 @@ export default function ForgotPassword() {
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const loading = false;
 
-  const submit = async () => {
-    if (loading) return;
+  const submit = () => {
     setError("");
     setMessage("");
     if (!email.trim().toLowerCase().endsWith(`@${ALLOWED_EMAIL_DOMAIN}`)) {
       setError(`Use your @${ALLOWED_EMAIL_DOMAIN} college email.`);
       return;
     }
-    if (!isFirebaseConfigured()) {
-      setError("Password reset becomes available after Firebase is configured.");
-      return;
-    }
-    setLoading(true);
-    try {
-      await sendCollegePasswordReset(email);
-      setMessage(email.trim().toLowerCase());
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not send the reset email.");
-    } finally {
-      setLoading(false);
-    }
+    setError("Password reset is unavailable.");
   };
 
   const sent = message.length > 0;
@@ -51,14 +36,7 @@ export default function ForgotPassword() {
       <BrandMark size={48} />
 
       <Text
-        style={{
-          color: colors.onSurface,
-          fontSize: 28,
-          lineHeight: 34,
-          fontWeight: "700",
-          letterSpacing: -0.8,
-          marginTop: spacing.lg,
-        }}
+        style={[typography.headlineLg, { color: colors.onSurface, marginTop: spacing.lg }]}
       >
         {sent ? "Check your inbox." : "Forgot your password?"}
       </Text>
@@ -75,36 +53,13 @@ export default function ForgotPassword() {
 
       {sent ? (
         <View style={{ marginTop: spacing.xl, gap: spacing.lg }}>
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: spacing.md,
-              backgroundColor: colors.surfaceTint,
-              borderRadius: 16,
-              padding: spacing.md,
-            }}
-          >
-            <View
-              style={{
-                width: 38,
-                height: 38,
-                borderRadius: 12,
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: colors.surface,
-              }}
-            >
-              <Ionicons name="mail-open-outline" size={18} color={colors.primary} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={[typography.labelSm, { color: colors.onSurfaceMuted, letterSpacing: 0.6 }]}>
-                RESET LINK SENT TO
-              </Text>
-              <Text style={[typography.bodyMd, { color: colors.onSurface }]} numberOfLines={1}>
-                {message}
-              </Text>
-            </View>
+          <View style={{ gap: 4 }}>
+            <Text style={[typography.labelSm, { color: colors.onSurfaceMuted, letterSpacing: 0.6 }]}>
+              RESET LINK SENT TO
+            </Text>
+            <Text style={[typography.bodyLg, { color: colors.onSurface }]} numberOfLines={1}>
+              {message}
+            </Text>
           </View>
 
           <AppButton label="BACK TO LOGIN" onPress={() => router.replace("/(auth)/login")} iconRight="arrow-forward" />

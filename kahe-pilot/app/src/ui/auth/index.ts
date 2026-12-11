@@ -1,4 +1,5 @@
 export * from "./AuthBackdrop";
+export * from "./AuthHeaderScene";
 export * from "./BrandMark";
 export * from "./AuthField";
 export * from "./AuthScreen";

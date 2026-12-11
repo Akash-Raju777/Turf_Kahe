@@ -6,23 +6,27 @@ import {
   ScrollView,
   StatusBar,
   Text,
+  useWindowDimensions,
   View,
   type ImageSourcePropType,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, shadows, spacing, typography } from "../../theme";
+import Animated, { Easing, FadeInUp } from "react-native-reanimated";
+import { LinearGradient } from "expo-linear-gradient";
+import { colors, radius, shadows, spacing, typography } from "../../theme";
+import { useReducedMotion } from "../motion";
 import { AuthBackdrop } from "./AuthBackdrop";
+import { AuthHeaderScene } from "./AuthHeaderScene";
 import { KaheLoader } from "./KaheLoader";
-import { AmbientBackground } from "../BackgroundMotion";
 
 /**
  * Shared shell for the pre-dashboard flow.
  *
  * layout:
- * - "sheet":   photograph above, white form sheet filling the rest of the screen.
- *              The form owns the visible area, so there is no empty green void.
- *              Used by Login. (Flex ratios, so it scales with any screen height.)
+ * - "sheet":   a deep green head with the brand and a soft light scene, then a
+ *              white sheet that rises into place and carries the form. Used by
+ *              Login. Flex ratios, so it holds from 640 dp to 900 dp.
  * - "bottom":  compact floating sheet above the safe area.
  * - "center":  compact floating sheet centred on screen.
  * - "full":    tall sheet with its own scroll + pinned footer (registration).
@@ -40,7 +44,7 @@ export function AuthScreen({
 }: {
   children: ReactNode;
   header?: ReactNode;
-  /** Content shown in the photographed area above a "sheet" layout. */
+  /** Content shown in the green head above a "sheet" layout. */
   brand?: ReactNode;
   footer?: ReactNode;
   layout?: "sheet" | "bottom" | "center" | "full";
@@ -51,6 +55,8 @@ export function AuthScreen({
   scrollKey?: string | number;
 }) {
   const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const reduced = useReducedMotion();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
   useEffect(() => {
@@ -61,7 +67,7 @@ export function AuthScreen({
     <View
       style={{
         backgroundColor: colors.surface,
-        borderRadius: layout === "full" ? 26 : 28,
+        borderRadius: radius.xxl,
         paddingHorizontal: layout === "full" ? 0 : spacing.xl,
         paddingTop: spacing.xl,
         paddingBottom: layout === "full" ? 0 : spacing.xl,
@@ -76,14 +82,8 @@ export function AuthScreen({
   return (
     <View style={{ flex: 1, backgroundColor: colors.primaryDeep }}>
       <StatusBar barStyle="light-content" />
-      <AuthBackdrop
-        image={backdropImage}
-        variant={layout === "sheet" ? "photo" : "atmosphere"}
-      />
-      {/* Ambient decoration is a flat-screen effect: the pitch outline and
-          football outlines read as ghost tiles when drawn over a photograph,
-          so they stay off the photo-backed login layout. */}
-      {layout !== "sheet" ? <AmbientBackground tone="green" /> : null}
+      {/* The sheet layout has its own green head; the others keep the backdrop. */}
+      <AuthBackdrop image={layout === "sheet" ? undefined : backdropImage} variant="atmosphere" />
 
       {layout === "sheet" ? (
         <KeyboardAvoidingView
@@ -92,38 +92,52 @@ export function AuthScreen({
           keyboardVerticalOffset={Platform.OS === "ios" ? insets.top : 0}
         >
           <View style={{ flex: 1 }}>
-            {/* Photograph area: header + brand. ~30% of the screen, flex-based. */}
+            {/* Green head: brand, back affordance, and one soft light scene. */}
             <View
               style={{
-                flex: 0.42,
+                flex: 0.37,
                 paddingTop: insets.top + spacing.sm,
                 paddingHorizontal: spacing.page,
+                overflow: "hidden",
               }}
             >
+              <AuthHeaderScene size={Math.round(Math.min(width * 1.1, height * 0.46, 440))} />
               {header}
               <View style={{ flex: 1, justifyContent: "center" }}>{brand}</View>
             </View>
 
-            {/* White form sheet: takes every remaining pixel. */}
-            <View
+            {/* White sheet, rising into place over the green. */}
+            <Animated.View
+              entering={
+                reduced
+                  ? undefined
+                  : FadeInUp.duration(560)
+                      .easing(Easing.out(Easing.cubic))
+                      .withInitialValues({ opacity: 0, transform: [{ translateY: 30 }] })
+              }
               style={{
                 flex: 1,
                 backgroundColor: colors.surface,
-                borderTopLeftRadius: 30,
-                borderTopRightRadius: 30,
+                borderTopLeftRadius: radius.xxl,
+                borderTopRightRadius: radius.xxl,
                 overflow: "hidden",
-                borderTopWidth: 1,
-                borderTopColor: colors.outlineVariant,
-                ...shadows.md,
+                ...shadows.lg,
               }}
             >
+              {/* Light from the green head falling onto the sheet. */}
+              <LinearGradient
+                pointerEvents="none"
+                colors={[colors.surfaceContainerLow, colors.surface]}
+                style={{ position: "absolute", top: 0, left: 0, right: 0, height: 120 }}
+              />
+
               <ScrollView
                 ref={scrollRef}
                 style={{ flex: 1 }}
                 contentContainerStyle={{
                   paddingHorizontal: spacing.page,
-                  paddingTop: spacing.xl,
-                  paddingBottom: insets.bottom + spacing.xl,
+                  paddingTop: spacing.xxl,
+                  paddingBottom: insets.bottom + spacing.xxl,
                 }}
                 keyboardShouldPersistTaps="handled"
                 keyboardDismissMode="on-drag"
@@ -131,7 +145,7 @@ export function AuthScreen({
               >
                 {children}
               </ScrollView>
-            </View>
+            </Animated.View>
           </View>
         </KeyboardAvoidingView>
       ) : (
@@ -149,8 +163,8 @@ export function AuthScreen({
                   style={{
                     flex: 1,
                     backgroundColor: colors.surface,
-                    borderTopLeftRadius: 26,
-                    borderTopRightRadius: 26,
+                    borderTopLeftRadius: radius.xxl,
+                    borderTopRightRadius: radius.xxl,
                     overflow: "hidden",
                   }}
                 >
@@ -213,7 +227,7 @@ export function AuthScreen({
             bottom: 0,
             alignItems: "center",
             justifyContent: "center",
-            backgroundColor: "rgba(255,255,255,0.94)",
+            backgroundColor: colors.onPrimarySheet,
           }}
           accessibilityViewIsModal
         >
@@ -250,26 +264,23 @@ export function AuthHeader({
           accessibilityRole="button"
           accessibilityLabel="Go back"
           style={({ pressed }) => ({
-            width: 36,
-            height: 36,
-            borderRadius: 12,
+            width: 44,
+            height: 44,
+            borderRadius: radius.full,
             alignItems: "center",
             justifyContent: "center",
-            backgroundColor: "rgba(255,255,255,0.14)",
+            backgroundColor: colors.onPrimarySoft,
             borderWidth: 1,
-            borderColor: "rgba(255,255,255,0.18)",
+            borderColor: colors.onPrimaryLine,
             opacity: pressed ? 0.7 : 1,
           })}
         >
-          <Ionicons name="arrow-back" size={18} color={colors.onPrimary} />
+          <Ionicons name="arrow-back" size={20} color={colors.onPrimary} />
         </Pressable>
       ) : null}
 
       <Text
-        style={[
-          typography.labelSm,
-          { color: "rgba(255,255,255,0.82)", letterSpacing: 1.4, flex: 1 },
-        ]}
+        style={[typography.labelSm, { color: colors.onPrimaryMuted, letterSpacing: 1.4, flex: 1 }]}
         numberOfLines={1}
       >
         {label ?? ""}

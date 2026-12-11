@@ -239,10 +239,14 @@ describe("Registration validation", () => {
 
   it("requires a reasonable password", () => {
     expect(passwordProblems("short").length > 1).toBeTruthy();
+    expect(passwordProblems("Turf2026p").length > 0).toBeTruthy();
+    expect(passwordProblems("onlyletters").length > 0).toBeTruthy();
+    expect(passwordProblems("password1234").length > 0).toBeTruthy();
     expect(passwordProblems("Turf2026pass").length).toBe(0);
   });
 
-  it("documents the provisional catalogue status", () => {
-    expect(PROVISIONAL_NOTE).toContain("Provisional");
+  it("shows students a helpful, non-internal catalogue note", () => {
+    expect(PROVISIONAL_NOTE).toContain("KAHE can correct it later");
+    expect(PROVISIONAL_NOTE.includes("Provisional")).toBeFalsy();
   });
 });

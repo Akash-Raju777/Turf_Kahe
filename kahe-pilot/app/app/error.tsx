@@ -26,7 +26,7 @@ export default function ErrorScreen() {
   const info = ERRORS[type ?? "generic"] ?? ERRORS.generic;
 
   return (
-    <Screen bg={colors.surfaceTint}>
+    <Screen bg={colors.background}>
       <View style={{ flex: 1, justifyContent: "center", paddingVertical: spacing.huge }}>
         <FadeSlideIn offset={14}>
           <ErrorState

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
-import { Animated, Easing, Text, View } from "react-native";
-import { colors, spacing, typography } from "../../theme";
+import { Animated, Easing, Text } from "react-native";
+import { colors, motion, spacing, typography } from "../../theme";
 import { SuccessMark, useReducedMotion } from "../motion";
 
 /**
@@ -34,14 +34,14 @@ export function SuccessOverlay({
     Animated.sequence([
       Animated.timing(fade, {
         toValue: 1,
-        duration: 240,
+        duration: motion.base,
         easing: Easing.out(Easing.quad),
         useNativeDriver: true,
       }),
       Animated.timing(rise, {
         toValue: 1,
-        duration: 380,
-        delay: 130,
+        duration: motion.slow,
+        delay: motion.fast,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }),

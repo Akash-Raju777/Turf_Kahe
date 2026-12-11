@@ -154,7 +154,7 @@ export default function BookingDetails() {
           <InfoRow label="Date" value={formatDateLong(booking.date)} icon="calendar-outline" />
           <InfoRow label="Time" value={slotRange(booking.slotStart, booking.slotEnd)} icon="time-outline" />
           <InfoRow label="Duration" value={durationLabel(booking.slotStart, booking.slotEnd)} icon="hourglass-outline" />
-          <InfoRow label="Booking fee" value="FREE" icon="pricetag-outline" emphasis />
+          <InfoRow label="Price" value="No booking fee" icon="pricetag-outline" emphasis />
         </Card>
         </FadeSlideIn>
 

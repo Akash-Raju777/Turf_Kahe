@@ -2,7 +2,7 @@ import { Pressable, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Href, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, spacing, typography } from "../theme";
+import { colors, layout, radius, spacing, typography } from "../theme";
 import type { IoniconName } from "./format";
 
 export type AdminTabKey = "dashboard" | "bookings" | "turfs" | "more";
@@ -15,8 +15,9 @@ const ITEMS: { key: AdminTabKey; label: string; icon: IoniconName; activeIcon: I
 ];
 
 /**
- * Admin bottom navigation. Admin routes stay in the existing (admin) stack;
- * this bar only changes how they are presented.
+ * Staff bottom navigation (DESIGN_SPEC.md §3.10): 56 px plus the bottom
+ * inset, one hairline on top, no elevation, and a label box clipped to its
+ * own column so four labels can never collide at large system font sizes.
  */
 export function AdminNavBar({ active }: { active: AdminTabKey }) {
   const router = useRouter();
@@ -30,7 +31,9 @@ export function AdminNavBar({ active }: { active: AdminTabKey }) {
         backgroundColor: colors.surface,
         borderTopWidth: 1,
         borderTopColor: colors.outlineVariant,
-        paddingTop: spacing.xs,
+        elevation: 0,
+        minHeight: layout.tabBarHeight,
+        paddingTop: 6,
         paddingBottom: Math.max(insets.bottom, spacing.sm),
       }}
     >
@@ -43,34 +46,32 @@ export function AdminNavBar({ active }: { active: AdminTabKey }) {
             accessibilityRole="tab"
             accessibilityLabel={item.label}
             accessibilityState={{ selected }}
-            style={{ flex: 1, alignItems: "center", gap: 2, paddingVertical: 2 }}
+            style={{ flex: 1, minWidth: 0, alignItems: "center", gap: 2 }}
           >
             <View
               style={{
-                width: 44,
-                height: 26,
-                borderRadius: 13,
+                width: 48,
+                height: 28,
+                borderRadius: radius.full,
                 alignItems: "center",
                 justifyContent: "center",
-                backgroundColor: selected ? colors.surfaceContainer : "transparent",
+                backgroundColor: selected ? colors.badgeBg : "transparent",
               }}
             >
               <Ionicons
                 name={selected ? item.activeIcon : item.icon}
-                size={19}
-                color={selected ? colors.primary : colors.onSurfaceDisabled}
+                size={22}
+                color={selected ? colors.primary : colors.onSurfaceMuted}
               />
             </View>
             <Text
-              style={[
-                typography.fine,
-                {
-                  fontSize: 10,
-                  fontWeight: selected ? "700" : "500",
-                  color: selected ? colors.primary : colors.onSurfaceMuted,
-                },
-              ]}
               numberOfLines={1}
+              ellipsizeMode="tail"
+              maxFontSizeMultiplier={1.3}
+              style={[
+                typography.labelTab,
+                { color: selected ? colors.primary : colors.onSurfaceMuted, textAlign: "center" },
+              ]}
             >
               {item.label}
             </Text>

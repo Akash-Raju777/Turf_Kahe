@@ -180,6 +180,32 @@ describe("HttpApi", () => {
     expect(requests.map(({ url }) => new URL(url).pathname)).toEqual(["/api/auth/guest"]);
   });
 
+  it("restores a saved token at startup and never puts it in the URL", async () => {
+    const { api, requests } = fixture(() => json(session), "saved-jwt");
+    expect(await api.getSession()).toEqual(session);
+    expect(new Headers(requests[0].options.headers).get("Authorization")).toBe("Bearer saved-jwt");
+    expect(requests[0].url.includes("saved-jwt")).toBe(false);
+  });
+
+  it("calls the backend before deleting the stored token on logout", async () => {
+    let tokenDuringLogout: string | null | undefined;
+    let clearsDuringLogout: number | undefined;
+    const { api, stored, clears } = fixture((url) => {
+      if (url.pathname === "/api/auth/logout") {
+        tokenDuringLogout = stored();
+        clearsDuringLogout = clears();
+      }
+      return new Response(null, { status: 204 });
+    }, "server-jwt");
+
+    await api.logout();
+    // The server still had the token when the logout request was sent.
+    expect(tokenDuringLogout).toBe("server-jwt");
+    expect(clearsDuringLogout).toBe(0);
+    expect(stored()).toBe(null);
+    expect(clears()).toBe(1);
+  });
+
   it("signs out locally during a connection failure and discards the stored token", async () => {
     const { api, requests, stored } = fixture(() => { throw new TypeError("Offline"); }, "server-jwt");
     await api.logout();

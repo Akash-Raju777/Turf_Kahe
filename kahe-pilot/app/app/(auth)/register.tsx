@@ -66,7 +66,7 @@ const STEPS = [
 
 function passwordScore(value: string): number {
   let score = 0;
-  if (value.length >= 8) score += 1;
+  if (value.length >= 10) score += 1;
   if (/[A-Za-z]/.test(value)) score += 1;
   if (/\d/.test(value)) score += 1;
   if (value.length >= 12 || /[^A-Za-z0-9]/.test(value)) score += 1;
@@ -396,7 +396,7 @@ export default function Register() {
                     flexDirection: "row",
                     alignItems: "flex-start",
                     gap: spacing.sm,
-                    backgroundColor: colors.surfaceTint,
+                    backgroundColor: colors.background,
                     borderRadius: radius.md,
                     padding: spacing.md,
                   }}
@@ -484,7 +484,7 @@ export default function Register() {
                     flexDirection: "row",
                     alignItems: "flex-start",
                     gap: spacing.sm,
-                    backgroundColor: colors.surfaceTint,
+                    backgroundColor: colors.background,
                     borderRadius: radius.md,
                     padding: spacing.md,
                   }}
@@ -572,7 +572,7 @@ export default function Register() {
                     setPassword(value);
                     clearError("password");
                   }}
-                  placeholder="At least 8 characters"
+                  placeholder="At least 10 characters"
                   icon="lock-closed-outline"
                   secure
                   autoComplete="new-password"
@@ -618,20 +618,20 @@ export default function Register() {
                 />
 
                 <View style={{ gap: spacing.xs }}>
-                  <PasswordRule met={password.length >= 8} label="At least 8 characters" />
+                  <PasswordRule met={password.length >= 10} label="At least 10 characters" />
                   <PasswordRule met={/[A-Za-z]/.test(password)} label="Contains a letter" />
                   <PasswordRule met={/\d/.test(password)} label="Contains a number" />
                 </View>
 
                 <Text style={[typography.fine, { color: colors.onSurfaceMuted, lineHeight: 16 }]}>
-                  Your password is handled by Firebase Authentication. KAHE Turf never stores it.
+                  Use a password unique to your KAHE Turf account.
                 </Text>
               </>
             ) : null}
 
             {step === 3 ? (
               <>
-                <Card padded={false} flat style={{ paddingHorizontal: spacing.lg, paddingVertical: spacing.sm }}>
+                <View style={{ gap: 0 }}>
                   <InfoRow label="Full Name" value={fullName || "Not set"} emphasis />
                   <Divider />
                   <InfoRow label="College Email" value={email || "Not set"} />
@@ -655,7 +655,7 @@ export default function Register() {
                   />
                   <Divider />
                   <InfoRow label="Graduation Year" value={graduationYear ? String(graduationYear) : "Not set"} />
-                </Card>
+                </View>
 
                 {errors.confirmed ? (
                   <Text style={[typography.fine, { color: colors.primaryDeep }]}>{errors.confirmed}</Text>
@@ -675,7 +675,7 @@ export default function Register() {
                     flexDirection: "row",
                     alignItems: "flex-start",
                     gap: spacing.sm,
-                    backgroundColor: colors.surfaceTint,
+                    backgroundColor: colors.background,
                     borderRadius: radius.md,
                     padding: spacing.md,
                   }}

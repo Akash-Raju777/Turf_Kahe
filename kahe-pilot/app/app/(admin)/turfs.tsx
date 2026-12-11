@@ -6,7 +6,7 @@ import { getApi } from "@/src/services/api";
 import { getTodayKolkata } from "@/src/rules";
 import { DEFAULT_SLOTS } from "@/src/config";
 import { Booking, SlotTemplate, Turf } from "@/src/types";
-import { colors, radius, spacing, typography } from "@/src/theme";
+import { colors, spacing, typography } from "@/src/theme";
 import {
   AdminHeader,
   AdminNavBar,
@@ -93,7 +93,7 @@ export default function ManageTurfs() {
   const totalSlots = DEFAULT_SLOTS.length;
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.surfaceTint }}>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
       <Screen
         header={
           <AdminHeader
@@ -107,7 +107,7 @@ export default function ManageTurfs() {
           {notice ? <Banner tone="success" message={notice} /> : null}
           {error ? <Banner tone="error" message={error} /> : null}
           <Text style={[typography.bodySm, { color: colors.onSurfaceMuted }]}>
-            All three turfs are free for verified students. Opening or closing a turf applies immediately to new
+            Every turf is free for verified students. Opening or closing a turf applies immediately to new
             bookings.
           </Text>
 
@@ -127,6 +127,7 @@ export default function ManageTurfs() {
                   (booking.status === "confirmed")
               ).length;
               const available = Math.max(0, totalSlots - booked);
+              const slotCount = (slotsByTurf[turf.id] ?? []).filter((slot) => slot.enabled).length;
 
               return (
                 <FadeSlideIn key={turf.id} delay={index * 80} offset={14}>
@@ -152,7 +153,7 @@ export default function ManageTurfs() {
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 5, marginTop: 2 }}>
                       <Ionicons name="time-outline" size={14} color={colors.onSurfaceMuted} />
                       <Text style={[typography.bodySm, { color: colors.onSurfaceMuted }]}>
-                        {hoursFor(turf.id)} · 6 fixed slots
+                        {hoursFor(turf.id)} · {slotCount} fixed slot{slotCount === 1 ? "" : "s"}
                       </Text>
                     </View>
 

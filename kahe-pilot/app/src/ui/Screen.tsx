@@ -10,9 +10,8 @@ import {
   ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, motion, spacing } from "../theme";
+import { colors, motion, shadows, spacing } from "../theme";
 import { createRefreshGuard } from "../utils/refresh";
-import { AmbientBackground } from "./BackgroundMotion";
 import { FadeSlideIn } from "./motion";
 
 type RefreshControlElement = ReactElement<ComponentProps<typeof RefreshControl>>;
@@ -70,7 +69,11 @@ export type ScreenProps = {
   scroll?: boolean;
   /** Apply the standard 20pt horizontal page padding. */
   padded?: boolean;
-  /** Fixed header rendered above the scrolling content. */
+  /**
+   * Header rendered at the top of the page. On a scrolling screen it sits
+   * inside the ScrollView, so it scrolls away with the content; on a
+   * non-scrolling screen it stays fixed above the body.
+   */
   header?: ReactNode;
   /** Sticky bottom action area rendered above the device safe area. */
   footer?: ReactNode;
@@ -95,7 +98,7 @@ export function Screen({
   padded = true,
   header,
   footer,
-  bg = colors.surfaceTint,
+  bg = colors.background,
   contentStyle,
   statusBar = "dark-content",
   bottomInset = false,
@@ -104,13 +107,14 @@ export function Screen({
   animate = true,
 }: ScreenProps) {
   const insets = useSafeAreaInsets();
+  const pagePad = padded ? spacing.page : 0;
 
   const body = scroll ? (
     <ScrollView
       style={{ flex: 1 }}
       contentContainerStyle={[
         {
-          paddingHorizontal: padded ? spacing.page : 0,
+          paddingHorizontal: pagePad,
           paddingBottom: footer ? spacing.xxl : spacing.xxxl,
           flexGrow: 1,
         },
@@ -121,6 +125,7 @@ export function Screen({
       keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
       refreshControl={refreshControl}
     >
+      {header ? <View style={{ marginHorizontal: -pagePad }}>{header}</View> : null}
       {children}
     </ScrollView>
   ) : (
@@ -134,10 +139,9 @@ export function Screen({
   ) : body;
 
   return (
-    <View style={{ flex: 1, backgroundColor: bg, overflow: "hidden" }}>
-      <AmbientBackground />
+    <View style={{ flex: 1, backgroundColor: bg }}>
       <StatusBar barStyle={statusBar} />
-      {header}
+      {scroll ? null : header}
       {keyboard ? (
         <KeyboardAvoidingView
           style={{ flex: 1 }}
@@ -156,7 +160,8 @@ export function Screen({
             borderTopColor: colors.outlineVariant,
             paddingHorizontal: spacing.page,
             paddingTop: spacing.md,
-            paddingBottom: spacing.lg + (bottomInset ? insets.bottom : 0),
+            paddingBottom: spacing.md + (bottomInset ? insets.bottom : 0),
+            ...shadows.raised,
           }}
         >
           {footer}
@@ -172,7 +177,7 @@ export function Screen({
  */
 export function AnimatedScreen({ children, ...props }: ScreenProps) {
   return (
-    <View style={{ flex: 1, backgroundColor: props.bg ?? colors.surfaceTint }}>
+    <View style={{ flex: 1, backgroundColor: props.bg ?? colors.background }}>
       <FadeSlideIn offset={8} duration={300} style={{ flex: 1 }}>
         <Screen {...props} animate={false}>
           {children}

@@ -74,8 +74,8 @@ export function GuestPrompt({
           </Text>
 
           <View style={{ gap: spacing.sm, marginTop: spacing.md }}>
-            <AppButton label="SIGN IN" onPress={onSignIn} iconRight="arrow-forward" />
-            <AppButton label="Continue Browsing" onPress={onContinue} variant="outline" />
+            <AppButton label="Sign in" onPress={onSignIn} iconRight="arrow-forward" />
+            <AppButton label="Keep browsing" onPress={onContinue} variant="outline" size="sm" />
           </View>
         </View>
       </View>

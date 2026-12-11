@@ -27,11 +27,12 @@ import {
   usePullToRefresh,
 } from "@/src/ui";
 import { kolkataDateTime } from "@/src/utils/date";
+import { getTodayKolkata } from "@/src/rules";
 
 const QUICK_INFO = [
-  { icon: "football-outline" as const, label: "3 Campus Turfs", value: "Football · Cricket" },
-  { icon: "pricetag-outline" as const, label: "Free Booking", value: "No payment needed" },
-  { icon: "time-outline" as const, label: "6 Daily Slots", value: "Fixed hourly slots" },
+  { icon: "football-outline" as const, label: "Campus turfs", value: "Football · Cricket" },
+  { icon: "pricetag-outline" as const, label: "Free booking", value: "No payment needed" },
+  { icon: "time-outline" as const, label: "Fixed hourly slots", value: "Book any open day" },
 ];
 
 export default function Home() {
@@ -90,22 +91,35 @@ export default function Home() {
 
   const header = (
     <AppBar
-      title={`Hello, ${firstName}`}
+      wash
+      eyebrow="KAHE CAMPUS"
+      title="Hello, "
+      accent={firstName}
       subtitle="Book your turf and play."
       right={
         <>
-          <IconButton
-            name="notifications-outline"
-            accessibilityLabel={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
-            badge={unread > 0}
-            onPress={() => router.push("/(tabs)/notifications")}
-          />
+          {state.status === "authenticated" && state.session.user.role !== "admin" ? (
+            <IconButton
+              name="notifications-outline"
+              accessibilityLabel={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
+              badge={unread > 0}
+              onPress={() => router.push("/(tabs)/notifications")}
+            />
+          ) : null}
           <Pressable
             onPress={() => router.push("/(tabs)/profile")}
             accessibilityRole="button"
             accessibilityLabel="Open profile"
+            style={({ pressed }) => ({
+              borderRadius: radius.full,
+              borderWidth: 2,
+              borderColor: colors.primary,
+              padding: 2,
+              backgroundColor: colors.surface,
+              opacity: pressed ? 0.85 : 1,
+            })}
           >
-            <Avatar name={user?.name} size={42} />
+            <Avatar name={user?.name} size={36} />
           </Pressable>
         </>
       }
@@ -139,13 +153,13 @@ export default function Home() {
   return (
     <Screen header={header} padded={false} refreshControl={refreshControl}>
       <View style={{ paddingHorizontal: spacing.page, paddingTop: spacing.lg }}>
-        {/* Hero */}
+        {/* Hero — refined elevation, cleaner type */}
         <View
           style={{
             borderRadius: radius.xxl,
             overflow: "hidden",
             backgroundColor: colors.primary,
-            minHeight: 196,
+            minHeight: 220,
             justifyContent: "flex-end",
             ...shadows.md,
           }}
@@ -166,20 +180,13 @@ export default function Home() {
             accessible={false}
           />
           <View
-            style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.overlay }}
+            style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.heroScrim }}
           />
-          {/* One gleam crosses the hero once so the card feels lit, not flat. */}
           <LightSweep delay={950} duration={1400} strength={0.22} />
           <FadeSlideIn delay={60} offset={14} style={{ padding: spacing.xl }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: spacing.sm }}>
-              <PulseDot size={5} />
-              <Text style={[typography.labelSm, { color: "rgba(255,255,255,0.85)", letterSpacing: 1 }]}>
-                KAHE CAMPUS SPORTS
-              </Text>
-            </View>
-            <Text style={[typography.display, { color: colors.onPrimary, fontSize: 27 }]}>Book Your Turf</Text>
-            <Text style={[typography.bodyMd, { color: "rgba(255,255,255,0.85)", marginTop: 2 }]}>
-              Play · Compete · Enjoy
+            <Text style={[typography.headlineLg, { color: colors.onPrimary }]}>Book Your Turf</Text>
+            <Text style={[typography.bodyMd, { color: colors.veil, marginTop: spacing.xs }]}>
+              Reserve your pitch in seconds
             </Text>
             <Pressable
               onPress={() => openTurf()}
@@ -191,17 +198,17 @@ export default function Home() {
                 alignSelf: "flex-start",
                 flexDirection: "row",
                 alignItems: "center",
-                gap: 6,
-                backgroundColor: colors.surface,
+                gap: spacing.sm,
+                backgroundColor: colors.onPrimarySheet,
                 borderRadius: radius.full,
                 paddingHorizontal: spacing.lg,
-                paddingVertical: 9,
+                paddingVertical: 10,
                 marginTop: spacing.md,
-                opacity: !firstOpenTurf ? 0.6 : pressed ? 0.9 : 1,
+                opacity: pressed ? 0.9 : 1,
               })}
             >
               <Text style={[typography.labelMd, { color: colors.primary }]}>{firstOpenTurf ? "Find a slot" : "No open turfs"}</Text>
-              <Ionicons name="arrow-forward" size={14} color={colors.primary} />
+              <Ionicons name="arrow-forward" size={15} color={colors.primary} />
             </Pressable>
           </FadeSlideIn>
         </View>
@@ -212,34 +219,55 @@ export default function Home() {
           </Pressable>
         ) : null}
 
-        {/* Our turfs rail */}
-        <View style={{ marginTop: spacing.xxl }}>
-          <SectionHeader title="Our Turfs" caption="3 floodlit arenas on campus" />
+        {/* Campus turfs */}
+        <View style={{ marginTop: spacing.xxxl }}>
+          <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" }}>
+            <Text style={[typography.headlineMd, { color: colors.onSurface }]}>Campus Turfs</Text>
+            {turfs.length > 0 ? (
+              <Text style={[typography.fine, { color: colors.onSurfaceMuted }]}>
+                {turfs.length} arena{turfs.length === 1 ? "" : "s"}
+              </Text>
+            ) : null}
+          </View>
         </View>
       </View>
 
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: spacing.page, gap: spacing.md, paddingBottom: spacing.xs }}
+        contentContainerStyle={{ paddingHorizontal: spacing.page, gap: spacing.md, paddingTop: spacing.lg, paddingBottom: spacing.xs }}
       >
-        {turfs.map((turf, index) => (
-          <FadeSlideIn key={turf.id} delay={100 + index * 90} offset={16}>
-            <TurfCard turf={turf} onPress={() => openTurf(turf.id)} />
-          </FadeSlideIn>
-        ))}
+        {turfs.map((turf, index) => {
+          // Calculate available slots for today based on bookings
+          // Assumes 6 slots per day (typical PM slots as per spec)
+          const today = getTodayKolkata();
+          const todayBookingsForTurf = bookings.filter(
+            (b) => b.turfId === turf.id && b.date === today && b.status === "confirmed"
+          ).length;
+          const totalSlots = 6; // Default slot count
+          const availableSlots = turf.enabled ? Math.max(0, totalSlots - todayBookingsForTurf) : 0;
+
+          return (
+            <FadeSlideIn key={turf.id} delay={100 + index * 70} offset={16}>
+              <TurfCard turf={turf} onPress={() => openTurf(turf.id)} availableSlots={availableSlots} />
+            </FadeSlideIn>
+          );
+        })}
       </ScrollView>
 
       <FadeSlideIn
         delay={220}
         offset={12}
-        style={{ paddingHorizontal: spacing.page, paddingTop: spacing.xxl }}
+        style={{ paddingHorizontal: spacing.page, paddingTop: spacing.xxxl }}
       >
-        <SectionHeader
-          title="Upcoming Booking"
-          actionLabel={bookings.length > 0 ? "View all" : undefined}
-          onAction={() => router.push("/(tabs)/bookings")}
-        />
+        <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", marginBottom: spacing.lg }}>
+          <Text style={[typography.headlineMd, { color: colors.onSurface }]}>Next Booking</Text>
+          {bookings.length > 0 ? (
+            <Pressable onPress={() => router.push("/(tabs)/bookings")} hitSlop={8}>
+              <Text style={[typography.labelMd, { color: colors.primary }]}>View all</Text>
+            </Pressable>
+          ) : null}
+        </View>
         {upcoming ? (
           <BookingCard
             booking={upcoming}
@@ -247,27 +275,13 @@ export default function Home() {
             onPress={() => router.push({ pathname: "/booking/[id]", params: { id: upcoming.id } })}
           />
         ) : (
-          <Card tone="muted" flat>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
-              <View
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 14,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  backgroundColor: colors.surfaceContainer,
-                }}
-              >
-                <Ionicons name="calendar-outline" size={21} color={colors.primary} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={[typography.titleMd, { color: colors.onSurface }]}>No upcoming booking</Text>
-                <Text style={[typography.bodySm, { color: colors.onSurfaceMuted, marginTop: 2 }]}>
-                  Pick a turf and grab a slot — it is free for students.
-                </Text>
-              </View>
-            </View>
+          <Card tone="muted" style={{ alignItems: "center", paddingVertical: spacing.lg }}>
+            <Text style={[typography.titleMd, { color: colors.onSurface, marginBottom: spacing.xs }]}>
+              No upcoming booking
+            </Text>
+            <Text style={[typography.bodyMd, { color: colors.onSurfaceMuted, textAlign: "center", marginBottom: spacing.lg }]}>
+              Pick a turf and grab a slot — it is free for students
+            </Text>
             <AppButton
               label={firstOpenTurf ? "Find a turf" : "No open turfs"}
               disabled={!firstOpenTurf}
@@ -275,54 +289,17 @@ export default function Home() {
               variant="secondary"
               size="sm"
               iconRight="arrow-forward"
-              style={{ marginTop: spacing.md }}
             />
           </Card>
         )}
 
-        <View style={{ marginTop: spacing.xxl }}>
-          <SectionHeader title="Quick Information" />
-          <Card flat style={{ paddingVertical: spacing.lg }}>
-            {QUICK_INFO.map((item, index) => (
-              <View
-                key={item.label}
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: spacing.md,
-                  paddingVertical: spacing.sm,
-                  borderTopWidth: index === 0 ? 0 : 1,
-                  borderTopColor: colors.outlineVariant,
-                }}
-              >
-                <View
-                  style={{
-                    width: 34,
-                    height: 34,
-                    borderRadius: 11,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    backgroundColor: colors.surfaceTint,
-                  }}
-                >
-                  <Ionicons name={item.icon} size={17} color={colors.primary} />
-                </View>
-                <Text style={[typography.bodyMd, { color: colors.onSurface, flex: 1, fontWeight: "500" }]}>
-                  {item.label}
-                </Text>
-                <Text style={[typography.fine, { color: colors.onSurfaceMuted }]}>{item.value}</Text>
-              </View>
-            ))}
-          </Card>
-        </View>
-
         <Text
           style={[
             typography.fine,
-            { color: colors.onSurfaceDisabled, textAlign: "center", marginTop: spacing.xxl, lineHeight: 16 },
+            { color: colors.onSurfaceDisabled, textAlign: "center", marginTop: spacing.xxxl, paddingBottom: spacing.xl },
           ]}
         >
-          Karpagam Academy of Higher Education · Sports Office
+          KAHE · v1.3
         </Text>
       </FadeSlideIn>
     </Screen>

@@ -257,14 +257,15 @@ export default function SlotPicker() {
                   accessibilityState={{ selected: isSelected }}
                   accessibilityLabel={`${formatDateLong(date)}${isClosed ? ", turf closed" : ""}`}
                   style={({ pressed }) => ({
-                    width: 64,
+                    width: 68,
                     alignItems: "center",
-                    paddingVertical: spacing.sm,
+                    paddingVertical: spacing.md,
                     borderRadius: radius.lg,
-                    borderWidth: 1,
+                    borderWidth: isSelected ? 2 : 1,
                     borderColor: isSelected ? colors.primary : colors.outlineVariant,
-                    backgroundColor: isSelected ? colors.primary : colors.surface,
-                    opacity: pressed ? 0.85 : 1,
+                    backgroundColor: isSelected ? colors.primary : pressed ? colors.surfaceContainerLow : colors.surface,
+                    opacity: isClosed ? 0.5 : 1,
+                    transform: [{ scale: pressed ? 0.97 : 1 }],
                   })}
                 >
                   <Text
@@ -273,7 +274,7 @@ export default function SlotPicker() {
                       {
                         fontSize: 9.5,
                         letterSpacing: 0.4,
-                        color: isSelected ? "rgba(255,255,255,0.8)" : colors.onSurfaceMuted,
+                        color: isSelected ? colors.onPrimaryMuted : colors.onSurfaceMuted,
                         fontWeight: "600",
                       },
                     ]}
@@ -294,7 +295,7 @@ export default function SlotPicker() {
                       {
                         fontSize: 9.5,
                         color: isSelected
-                          ? "rgba(255,255,255,0.75)"
+                          ? colors.shimmer
                           : isClosed
                             ? colors.onSurfaceDisabled
                             : colors.onSurfaceMuted,

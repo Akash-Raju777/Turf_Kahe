@@ -62,9 +62,9 @@ export function KaheLoader({
     };
   }, [breathe, reduced, travel]);
 
-  const track = tone === "dark" ? "rgba(255,255,255,0.28)" : colors.surfaceContainer;
+  const track = tone === "dark" ? colors.onPrimaryLine : colors.surfaceContainer;
   const fill = tone === "dark" ? colors.surface : colors.primary;
-  const text = tone === "dark" ? "rgba(255,255,255,0.86)" : colors.onSurfaceMuted;
+  const text = tone === "dark" ? colors.veil : colors.onSurfaceMuted;
 
   return (
     <View
@@ -81,7 +81,7 @@ export function KaheLoader({
           alignItems: "center",
           justifyContent: "center",
           borderWidth: 1,
-          borderColor: tone === "dark" ? "rgba(255,255,255,0.35)" : colors.outlineVariant,
+          borderColor: tone === "dark" ? colors.onPrimaryLineStrong : colors.outlineVariant,
           transform: [
             { scale: breathe.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] }) },
           ],

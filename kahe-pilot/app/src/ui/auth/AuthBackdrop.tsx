@@ -131,42 +131,40 @@ export function AuthBackdrop({
       {photo ? (
         <>
           {/*
-            One continuous gradient instead of stacked bands. The old version
-            used five translucent boxes whose edges showed as faint horizontal
-            lines across the flat sky — this has no internal edges at all.
-            The stops are derived from the photograph's own sky (it already runs
-            #1372D4 at the top to #67B3FA near the horizon) rather than the brand
-            green, so the blue is preserved exactly; it is only a little deeper
-            where the status bar, back button and brand line need contrast, and
-            again at the very bottom so the photograph melts into the white sheet
-            instead of ending on a hard edge.
+            One neutral dark-green wash plus two scrims (DESIGN_SPEC.md §5.1).
+            The old version tuned five stops to the photograph's blue sky, which
+            made the only blue screen in a green app. Now the wash sits under
+            everything, the top scrim protects the status bar and brand line,
+            and the bottom scrim carries the type — three layers, no internal
+            band edges.
           */}
+          <View
+            pointerEvents="none"
+            style={[StyleSheet.absoluteFill, { backgroundColor: colors.heroScrim }]}
+          />
+
           <Animated.View
             pointerEvents="none"
             style={[
               StyleSheet.absoluteFill,
-              {
-                opacity: veil.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }),
-              },
+              { opacity: veil.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) },
             ]}
           >
+            {/* Top 30 %: status bar and brand line. */}
             <LinearGradient
               pointerEvents="none"
-              style={StyleSheet.absoluteFill}
-              colors={[
-                "rgba(6,58,110,0.42)",
-                "rgba(6,58,110,0.12)",
-                "rgba(6,58,110,0)",
-                "rgba(4,44,86,0.12)",
-                "rgba(4,44,86,0.34)",
-              ]}
-              locations={[0, 0.2, 0.45, 0.72, 1]}
+              style={{ position: "absolute", left: 0, right: 0, top: 0, height: "30%" }}
+              colors={[colors.scrimTop, colors.scrimClear]}
+              locations={[0, 1]}
+            />
+            {/* Bottom 55 %: headline, CTA and footnote. */}
+            <LinearGradient
+              pointerEvents="none"
+              style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "55%" }}
+              colors={[colors.scrimClear, colors.scrimBottom]}
+              locations={[0, 1]}
             />
           </Animated.View>
-
-          {/* The bottom of the gradient is handled by the same LinearGradient
-              above: it fades in again toward the sheet so the photograph melts
-              into the white form without ending on a hard edge. */}
         </>
       ) : (
         <>
@@ -174,7 +172,7 @@ export function AuthBackdrop({
           <View
             style={[
               StyleSheet.absoluteFill,
-              { backgroundColor: image ? "rgba(3,58,33,0.52)" : "rgba(7,91,53,1)" },
+              { backgroundColor: image ? colors.scrimTop : colors.primary },
             ]}
           />
 
@@ -252,7 +250,7 @@ export function AuthBackdrop({
               right: 0,
               bottom: 0,
               height: "46%",
-              backgroundColor: "rgba(3,58,33,0.30)",
+              backgroundColor: colors.backdropLayer1,
             }}
           />
           <View
@@ -262,7 +260,7 @@ export function AuthBackdrop({
               right: 0,
               bottom: 0,
               height: "28%",
-              backgroundColor: "rgba(3,58,33,0.30)",
+              backgroundColor: colors.backdropLayer1,
             }}
           />
           <View
@@ -272,7 +270,7 @@ export function AuthBackdrop({
               right: 0,
               bottom: 0,
               height: "12%",
-              backgroundColor: "rgba(3,58,33,0.28)",
+              backgroundColor: colors.backdropLayer2,
             }}
           />
         </>

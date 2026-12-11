@@ -44,7 +44,7 @@ export default function VerifyEmail() {
         return;
       }
       if (result.simulated) {
-        setNotice("Firebase is not configured, so this verification step is simulated locally.");
+        setNotice("Email verified.");
       }
       await refreshSession();
       navigateTimer.current = setTimeout(
@@ -73,7 +73,7 @@ export default function VerifyEmail() {
     }
   };
 
-  const useAnotherAccount = async () => {
+  const switchAccount = async () => {
     await getApi().logout();
     await refreshSession();
     router.replace("/(auth)/login");
@@ -84,7 +84,12 @@ export default function VerifyEmail() {
       layout="bottom"
       busy={checking}
       busyLabel="Checking your email…"
-      header={<AuthHeader onBack={() => router.replace("/(auth)/login")} label="ONE LAST STEP" />}
+      header={
+        <AuthHeader
+          onBack={() => (router.canGoBack() ? router.back() : router.replace("/(auth)/login"))}
+          label="ONE LAST STEP"
+        />
+      }
     >
       <EnvelopeMark />
 
@@ -117,7 +122,7 @@ export default function VerifyEmail() {
             paddingHorizontal: spacing.md,
             paddingVertical: spacing.sm,
             borderRadius: radius.full,
-            backgroundColor: colors.surfaceTint,
+            backgroundColor: colors.background,
           }}
         >
           <Ionicons name="at-outline" size={14} color={colors.primary} />
@@ -143,7 +148,7 @@ export default function VerifyEmail() {
         />
 
         <Pressable
-          onPress={() => void useAnotherAccount()}
+          onPress={() => void switchAccount()}
           accessibilityRole="button"
           style={{ alignSelf: "center", paddingVertical: spacing.sm }}
         >

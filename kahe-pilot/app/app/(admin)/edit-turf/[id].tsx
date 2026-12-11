@@ -112,7 +112,7 @@ export default function EditTurf() {
 
   if (loading) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.surfaceTint }}>
+      <View style={{ flex: 1, backgroundColor: colors.background }}>
         <Screen header={header}>
           <Text style={[typography.bodyMd, { color: colors.onSurfaceMuted, paddingTop: spacing.lg }]}>
             Loading turf…
@@ -124,7 +124,7 @@ export default function EditTurf() {
 
   if (!turf) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.surfaceTint }}>
+      <View style={{ flex: 1, backgroundColor: colors.background }}>
         <Screen header={header}>
           <ErrorState title="Turf unavailable" message={error} onRetry={goBack} retryLabel="Go back" />
         </Screen>
@@ -190,7 +190,7 @@ export default function EditTurf() {
             })}
           </ScrollView>
           <Text style={[typography.fine, { color: colors.onSurfaceMuted, marginTop: spacing.sm }]}>
-            Photos are chosen from the approved campus image set. Image upload is not part of Phase 1.
+            Choose from the approved campus photo set.
           </Text>
         </Card>
         </FadeSlideIn>

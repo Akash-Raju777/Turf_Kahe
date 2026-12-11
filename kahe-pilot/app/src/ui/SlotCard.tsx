@@ -1,8 +1,8 @@
 import { Animated, Pressable, StyleProp, Text, View, ViewStyle } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { colors, radius, spacing, typography } from "../theme";
+import { colors, motion, radius, spacing, typography } from "../theme";
 import { formatTime } from "./format";
-import { FadeSlideIn, staggerDelay, useSelectionPop } from "./motion";
+import { FadeSlideIn, staggerDelay, usePressScale, useSelectionPop } from "./motion";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -13,13 +13,6 @@ const STATUS_LABEL: Record<SlotStatus, string> = {
   booked: "Booked",
   blocked: "Blocked",
   past: "Past",
-};
-
-const STATUS_ICON: Record<SlotStatus, "ellipse-outline" | "lock-closed" | "remove-circle-outline" | "close"> = {
-  available: "ellipse-outline",
-  booked: "lock-closed",
-  blocked: "remove-circle-outline",
-  past: "close",
 };
 
 export type SlotCardProps = {
@@ -36,14 +29,13 @@ export type SlotCardProps = {
 };
 
 /**
- * One fixed time slot.
+ * One fixed time slot (DESIGN_SPEC.md §3.8).
  *
- * The four states are separated without a second colour:
- * - available: white card, green time, open radio ring
- * - selected:  filled deep green, white text, filled tick
- * - booked:    tinted fill, muted text, lock
- * - blocked:   white card with a dashed deep-green border and the reason
- * - past:      tinted fill at reduced opacity
+ * 64 px row, no radio circle: selection is told apart by a tinted fill, a
+ * 1.5 px primary border and a check-circle, which all survive 200 % system
+ * font scale. States — available / selected / booked / past / blocked — each
+ * get their own fill, border and status word, so colour is never the only
+ * signal.
  */
 export function SlotCard({
   startTime,
@@ -56,44 +48,44 @@ export function SlotCard({
   style,
 }: SlotCardProps) {
   const disabled = status !== "available";
-  const pop = useSelectionPop(selected, 1.015);
+  const pop = useSelectionPop(selected, 1.01);
+  const { scale, onPressIn, onPressOut } = usePressScale(motion.pressScaleSoft);
 
   const background = selected
-    ? colors.primary
-    : status === "booked"
-      ? colors.surfaceContainerHigh
-      : status === "past"
-        ? colors.surfaceContainerLow
-        : status === "blocked"
-          ? colors.surface
-          : colors.surface;
+    ? colors.infoSoft
+    : status === "blocked"
+      ? colors.errorSoft
+      : status === "booked" || status === "past"
+        ? colors.surfaceContainer
+        : colors.surface;
 
   const borderColor = selected
     ? colors.primary
-    : status === "blocked"
-      ? colors.primaryDeep
-      : colors.outlineVariant;
+    : status === "available"
+      ? colors.outlineVariant
+      : "transparent";
 
   const timeColor = selected
-    ? colors.onPrimary
-    : status === "past" || status === "booked"
-      ? colors.onSurfaceMuted
+    ? colors.onSurface
+    : status === "booked" || status === "past"
+      ? colors.onSurfaceDisabled
       : colors.onSurface;
 
-  const captionColor = selected ? "rgba(255,255,255,0.78)" : colors.onSurfaceMuted;
   const statusColor = selected
-    ? "rgba(255,255,255,0.92)"
+    ? colors.primary
     : status === "available"
       ? colors.primary
       : status === "blocked"
-        ? colors.primaryDeep
-        : colors.onSurfaceMuted;
+        ? colors.error
+        : colors.onSurfaceDisabled;
 
   return (
-    <FadeSlideIn delay={staggerDelay(index, 45)} offset={10} duration={320}>
+    <FadeSlideIn delay={staggerDelay(index, 50)} offset={8} duration={motion.base}>
       <AnimatedPressable
         disabled={disabled}
         onPress={onPress}
+        onPressIn={onPressIn}
+        onPressOut={onPressOut}
         accessibilityRole="radio"
         accessibilityState={{ checked: selected, disabled }}
         accessibilityLabel={`${formatTime(startTime)} to ${formatTime(endTime)}, ${selected ? "Selected" : STATUS_LABEL[status]}`}
@@ -101,70 +93,65 @@ export function SlotCard({
           {
             flexDirection: "row",
             alignItems: "center",
-            gap: spacing.md,
-            minHeight: 62,
-            paddingHorizontal: spacing.md,
-            paddingVertical: spacing.sm,
+            gap: spacing.lg,
+            minHeight: 68,
+            paddingHorizontal: spacing.lg,
+            paddingVertical: spacing.md,
             borderRadius: radius.lg,
-            borderWidth: 1,
-            borderStyle: status === "blocked" && !selected ? "dashed" : "solid",
+            borderWidth: selected ? 2 : 1,
             borderColor,
             backgroundColor: background,
-            opacity: status === "past" ? 0.62 : 1,
-            transform: [{ scale: pop }],
+            opacity: status === "past" ? 0.5 : 1,
+            overflow: "hidden",
+            transform: [{ scale: disabled ? 1 : Animated.multiply(scale, pop) }],
           },
           style,
         ]}
       >
-        <View
-          style={{
-            width: 36,
-            height: 36,
-            borderRadius: 12,
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: selected
-              ? "rgba(255,255,255,0.16)"
-              : status === "booked"
-                ? colors.surfaceContainer
-                : colors.surfaceTint,
-          }}
-        >
-          <Ionicons
-            name="time-outline"
-            size={17}
-            color={selected ? colors.onPrimary : status === "blocked" ? colors.primaryDeep : colors.primary}
-          />
-        </View>
+        {({ pressed }) => (
+          <>
+            {pressed && !disabled ? (
+              <Animated.View
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  backgroundColor: colors.pressedOverlay,
+                }}
+              />
+            ) : null}
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text
+                style={[
+                  typography.titleMd,
+                  { color: timeColor, fontVariant: ["tabular-nums"] },
+                ]}
+              >
+                {formatTime(startTime)} – {formatTime(endTime)}
+              </Text>
+              <Text style={[typography.bodySm, { color: selected ? colors.onSurfaceVariant : colors.onSurfaceMuted }]}>
+                {status === "blocked" && reason ? reason : "60 min"}
+              </Text>
+            </View>
 
-        <View style={{ flex: 1, gap: 1 }}>
-          <Text
-            style={[
-              typography.labelLg,
-              { color: timeColor, fontVariant: ["tabular-nums"], fontSize: 14.5 },
-            ]}
-          >
-            {formatTime(startTime)} – {formatTime(endTime)}
-          </Text>
-          <Text style={[typography.fine, { color: selected ? "rgba(255,255,255,0.7)" : colors.onSurfaceMuted }]}>
-            {status === "blocked" && reason ? reason : "1 hour · Free"}
-          </Text>
-        </View>
-
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-          <Text style={[typography.labelSm, { color: statusColor, letterSpacing: 0.2 }]}>
-            {selected ? "Selected" : STATUS_LABEL[status]}
-          </Text>
-          {selected ? (
-            <Ionicons name="checkmark-circle" size={19} color={colors.onPrimary} />
-          ) : (
-            <Ionicons
-              name={STATUS_ICON[status]}
-              size={16}
-              color={status === "available" ? colors.outline : captionColor}
-            />
-          )}
-        </View>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+              <Text style={[typography.labelMd, { color: statusColor }]}>
+                {selected ? "Selected" : STATUS_LABEL[status]}
+              </Text>
+              {selected ? (
+                <Ionicons name="checkmark-circle" size={20} color={colors.primary} />
+              ) : status === "available" ? (
+                <Ionicons name="time-outline" size={20} color={colors.primary} />
+              ) : status === "blocked" ? (
+                <Ionicons name="lock-closed" size={20} color={colors.error} />
+              ) : (
+                <Ionicons name="close" size={20} color={colors.onSurfaceDisabled} />
+              )}
+            </View>
+          </>
+        )}
       </AnimatedPressable>
     </FadeSlideIn>
   );

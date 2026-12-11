@@ -5,9 +5,11 @@ import static edu.kahe.turf.HttpSupport.empty;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -20,24 +22,27 @@ class AdminController {
     private final Activity activity;
     private final HttpSupport http;
     private final RequestLimits limits;
+    private final Accounts accounts;
 
-    AdminController(Store store, Schedule schedule, Bookings bookings, Activity activity, HttpSupport http, RequestLimits limits) {
+    AdminController(Store store, Schedule schedule, Bookings bookings, Activity activity, HttpSupport http,
+        RequestLimits limits, Accounts accounts) {
         this.store = store;
         this.schedule = schedule;
         this.bookings = bookings;
         this.activity = activity;
         this.http = http;
         this.limits = limits;
+        this.accounts = accounts;
     }
 
     @PostMapping("/turfs")
-    ResponseEntity<ObjectNode> createTurf(@RequestBody ObjectNode input, HttpServletRequest request) {
-        return created(http.write(request, "admin", actor -> schedule.saveTurf(actor, null, input)));
+    ResponseEntity<ObjectNode> createTurf(@Valid @RequestBody Requests.Turf input, HttpServletRequest request) {
+        return created(http.write(request, "admin", actor -> schedule.saveTurf(actor, null, input.body())));
     }
 
     @PatchMapping("/turfs/{id}")
-    ObjectNode updateTurf(@PathVariable String id, @RequestBody ObjectNode input, HttpServletRequest request) {
-        return http.write(request, "admin", actor -> schedule.saveTurf(actor, id, input));
+    ObjectNode updateTurf(@PathVariable String id, @Valid @RequestBody Requests.Turf input, HttpServletRequest request) {
+        return http.write(request, "admin", actor -> schedule.saveTurf(actor, id, input.body()));
     }
 
     @DeleteMapping("/turfs/{id}")
@@ -49,21 +54,18 @@ class AdminController {
     }
 
     @PutMapping("/turfs/{id}/enabled")
-    ObjectNode enableTurf(@PathVariable String id, @RequestBody ObjectNode input, HttpServletRequest request) {
-        return http.write(request, "admin", actor -> {
-            if (!input.path("enabled").isBoolean()) throw ApiError.invalid("Enabled must be a boolean.");
-            return schedule.saveTurf(actor, id, object("enabled", input.path("enabled")));
-        });
+    ObjectNode enableTurf(@PathVariable String id, @Valid @RequestBody Requests.Enabled input, HttpServletRequest request) {
+        return http.write(request, "admin", actor -> schedule.saveTurf(actor, id, input.body()));
     }
 
     @PostMapping("/slots")
-    ResponseEntity<ObjectNode> createSlot(@RequestBody ObjectNode input, HttpServletRequest request) {
-        return created(http.write(request, "admin", actor -> schedule.saveSlot(actor, null, input)));
+    ResponseEntity<ObjectNode> createSlot(@Valid @RequestBody Requests.Slot input, HttpServletRequest request) {
+        return created(http.write(request, "admin", actor -> schedule.saveSlot(actor, null, input.body())));
     }
 
     @PatchMapping("/slots/{id}")
-    ObjectNode updateSlot(@PathVariable String id, @RequestBody ObjectNode input, HttpServletRequest request) {
-        return http.write(request, "admin", actor -> schedule.saveSlot(actor, id, input));
+    ObjectNode updateSlot(@PathVariable String id, @Valid @RequestBody Requests.Slot input, HttpServletRequest request) {
+        return http.write(request, "admin", actor -> schedule.saveSlot(actor, id, input.body()));
     }
 
     @DeleteMapping("/slots/{id}")
@@ -76,6 +78,7 @@ class AdminController {
 
     @GetMapping("/bookings")
     List<ObjectNode> allBookings(@RequestParam Map<String, String> filters, HttpServletRequest request) {
+        validateBookingFilters(filters);
         return http.read(request, "admin", actor -> bookings.all().stream()
             .filter(row -> matches(row, filters, "date", "turfId", "studentId", "status"))
             .filter(row -> search(row, filters.get("search"), "studentName", "turfName", "id"))
@@ -83,23 +86,23 @@ class AdminController {
     }
 
     @PostMapping("/bookings")
-    ResponseEntity<ObjectNode> createBooking(@RequestBody ObjectNode input,
+    ResponseEntity<ObjectNode> createBooking(@Valid @RequestBody Requests.AdminBooking input,
         @RequestHeader(name = "Idempotency-Key", required = false) String key, HttpServletRequest request) {
         return created(http.write(request, "admin", actor -> {
             limits.book(request.getRemoteAddr(), actor.path("id").asText());
-            ObjectNode student = student(required(input, "studentId"));
-            return bookings.create(actor, student, input, key, true);
+            ObjectNode student = student(input.studentId());
+            return bookings.create(actor, student, input.body(), key, true);
         }));
     }
 
     @PostMapping("/bookings/{id}/cancel")
-    ObjectNode cancel(@PathVariable String id, @RequestBody ObjectNode input, HttpServletRequest request) {
-        return http.write(request, "admin", actor -> bookings.cancel(actor, id, reason(input), true));
+    ObjectNode cancel(@PathVariable String id, @Valid @RequestBody Requests.Reason input, HttpServletRequest request) {
+        return http.write(request, "admin", actor -> bookings.cancel(actor, id, input.reason(), true));
     }
 
     @PostMapping("/bookings/{id}/move")
-    ObjectNode move(@PathVariable String id, @RequestBody ObjectNode input, HttpServletRequest request) {
-        return http.write(request, "admin", actor -> bookings.move(actor, id, input));
+    ObjectNode move(@PathVariable String id, @Valid @RequestBody Requests.Move input, HttpServletRequest request) {
+        return http.write(request, "admin", actor -> bookings.move(actor, id, input.body()));
     }
 
     @GetMapping("/blocks")
@@ -108,8 +111,8 @@ class AdminController {
     }
 
     @PostMapping("/blocks")
-    ResponseEntity<ObjectNode> block(@RequestBody ObjectNode input, HttpServletRequest request) {
-        return created(http.write(request, "admin", actor -> bookings.block(actor, input)));
+    ResponseEntity<ObjectNode> block(@Valid @RequestBody Requests.Block input, HttpServletRequest request) {
+        return created(http.write(request, "admin", actor -> bookings.block(actor, input.body())));
     }
 
     @DeleteMapping("/blocks/{id}")
@@ -128,12 +131,13 @@ class AdminController {
     }
 
     @PutMapping("/settings/{key}")
-    ObjectNode updateSetting(@PathVariable String key, @RequestBody ObjectNode input, HttpServletRequest request) {
-        return http.write(request, "admin", actor -> schedule.updateSetting(actor, key, input));
+    ObjectNode updateSetting(@PathVariable String key, @Valid @RequestBody Requests.Setting input, HttpServletRequest request) {
+        return http.write(request, "admin", actor -> schedule.updateSetting(actor, key, input.body()));
     }
 
     @GetMapping("/students")
     List<ObjectNode> students(@RequestParam Map<String, String> filters, HttpServletRequest request) {
+        validateStudentFilters(filters);
         return http.read(request, "admin", actor -> store.list("user").stream().filter(row -> is(row, "role", "student"))
             .filter(row -> matches(row, filters, "departmentId"))
             .filter(row -> !filters.containsKey("blocked") || row.path("blocked").asBoolean() == Boolean.parseBoolean(filters.get("blocked")))
@@ -143,15 +147,17 @@ class AdminController {
     }
 
     @PostMapping("/students/{id}/block")
-    ObjectNode blockStudent(@PathVariable String id, @RequestBody ObjectNode input, HttpServletRequest request) {
+    ObjectNode blockStudent(@PathVariable String id, @Valid @RequestBody Requests.StudentBlock input, HttpServletRequest request) {
         return http.write(request, "admin", actor -> {
-            String reason = reason(input);
-            String end = input.hasNonNull("until") ? date(required(input, "until")).toString() : null;
+            String reason = input.reason();
+            String end = input.until() == null ? null : date(input.until()).toString();
             ObjectNode before = student(id);
             ObjectNode after = before.deepCopy().put("blocked", true).put("blockReason", reason).put("accountStatus", "blocked");
             if (end == null) after.remove("blockUntil");
             else after.put("blockUntil", end);
             saveStudent(actor, "block_student", before, after, reason);
+            // A paused account loses every open session at once.
+            accounts.revokeAll(id);
             activity.notify(id, "suspension_started", "Booking paused", reason + (end == null ? "" : " Until " + end), null);
             return Accounts.view(after);
         });
@@ -182,9 +188,9 @@ class AdminController {
     }
 
     @PostMapping("/students/{id}/verify")
-    ObjectNode verify(@PathVariable String id, @RequestBody ObjectNode input, HttpServletRequest request) {
+    ObjectNode verify(@PathVariable String id, @Valid @RequestBody Requests.Note input, HttpServletRequest request) {
         return http.write(request, "admin", actor -> {
-            String note = required(input, "note");
+            String note = input.note();
             ObjectNode before = student(id);
             ObjectNode after = before.deepCopy().put("rollNumberVerified", true).put("verifiedAt", activity.now());
             after.set("verifiedBy", actor.path("id"));
@@ -196,11 +202,11 @@ class AdminController {
     }
 
     @PutMapping("/students/{id}/academic-record")
-    ObjectNode academic(@PathVariable String id, @RequestBody ObjectNode input, HttpServletRequest request) {
+    ObjectNode academic(@PathVariable String id, @Valid @RequestBody Requests.AcademicRecord input, HttpServletRequest request) {
         return http.write(request, "admin", actor -> {
-            int year = integer(input, "year", 1, 10);
-            int semester = integer(input, "semester", 1, 20);
-            String reason = reason(input);
+            int year = input.year();
+            int semester = input.semester();
+            String reason = input.reason();
             ObjectNode before = student(id);
             ObjectNode after = before.deepCopy().put("currentYear", year).put("year", year).put("currentSemester", semester)
                 .put("academicSource", "self_reported").put("academicUpdatedAt", activity.now());
@@ -209,9 +215,9 @@ class AdminController {
     }
 
     @PostMapping("/students/{id}/flag")
-    ObjectNode flag(@PathVariable String id, @RequestBody ObjectNode input, HttpServletRequest request) {
+    ObjectNode flag(@PathVariable String id, @Valid @RequestBody Requests.Reason input, HttpServletRequest request) {
         return http.write(request, "admin", actor -> {
-            String reason = reason(input);
+            String reason = input.reason();
             ObjectNode before = student(id);
             ObjectNode after = before.deepCopy().put("rollNumberVerified", false).put("verificationNote", reason);
             return saveStudent(actor, "flag_roll_number", before, after, reason);
@@ -220,7 +226,43 @@ class AdminController {
 
     @GetMapping("/audit-log")
     List<ObjectNode> audit(@RequestParam(required = false) Integer limit, HttpServletRequest request) {
+        if (limit != null && limit > 1000) throw ApiError.invalidField("limit", "Use a limit from 0 to 1000.");
         return http.read(request, "admin", actor -> HttpSupport.limited(activity.recent("audit"), limit));
+    }
+
+    /**
+     * Query filters are part of the input surface too. A date, an enum or a
+     * record ID from the URL is checked before it reaches a comparison, so a
+     * typo is a calm 400 instead of an empty list or an internal error.
+     */
+    private void validateBookingFilters(Map<String, String> filters) {
+        if (filters.containsKey("date")) date(filters.get("date"));
+        if (filters.containsKey("status")
+            && !Set.of("confirmed", "cancelled", "completed", "cancelled_by_admin").contains(filters.get("status"))) {
+            throw ApiError.invalidField("status", "Choose a valid booking status.");
+        }
+        length(filters, "turfId", 60);
+        length(filters, "studentId", 60);
+        length(filters, "search", 100);
+    }
+
+    private void validateStudentFilters(Map<String, String> filters) {
+        length(filters, "departmentId", 40);
+        length(filters, "search", 100);
+        booleanFilter(filters, "blocked");
+        booleanFilter(filters, "needsVerification");
+    }
+
+    private void length(Map<String, String> filters, String name, int max) {
+        String value = filters.get(name);
+        if (value != null && value.length() > max) throw ApiError.invalidField(name, "That " + name + " is too long.");
+    }
+
+    private void booleanFilter(Map<String, String> filters, String name) {
+        String value = filters.get(name);
+        if (value != null && !value.equals("true") && !value.equals("false")) {
+            throw ApiError.invalidField(name, "Use true or false.");
+        }
     }
 
     private ObjectNode student(String id) {

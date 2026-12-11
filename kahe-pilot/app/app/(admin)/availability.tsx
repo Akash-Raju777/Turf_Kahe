@@ -240,7 +240,7 @@ export default function AdminAvailability() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.surfaceTint }}>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
       <Screen
         header={
           <AdminHeader
@@ -324,7 +324,7 @@ export default function AdminAvailability() {
                       typography.fine,
                       {
                         fontSize: 9.5,
-                        color: value === date ? "rgba(255,255,255,0.8)" : colors.onSurfaceMuted,
+                        color: value === date ? colors.onPrimaryMuted : colors.onSurfaceMuted,
                       },
                     ]}
                   >
@@ -401,7 +401,7 @@ export default function AdminAvailability() {
                             borderRadius: 11,
                             alignItems: "center",
                             justifyContent: "center",
-                            backgroundColor: colors.surfaceTint,
+                            backgroundColor: colors.background,
                           }}
                         >
                           <Ionicons name="time-outline" size={16} color={colors.primary} />
