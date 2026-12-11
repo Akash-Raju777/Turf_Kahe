@@ -1,0 +1,86 @@
+KAHE TURF — PROJECT INTRODUCTION AND CHATGPT HANDOFF
+Status recorded on 8 December 2026
+
+1. PROJECT INTRODUCTION
+
+Kahe Turf is an Android-first campus sports booking app for Karpagam Academy of Higher Education (KAHE). Students can browse three campus turfs, check available time slots, and reserve a fixed one-hour slot for free. Sports office staff can manage turf availability, bookings, student eligibility, and booking settings. Guests can explore availability before registering.
+
+The app uses a green-and-white interface, the college branding, and supplied campus turf photos. Booking is free. There are no prices, payments, payment gateways, checkouts, or receipts.
+
+2. WHAT I WANT HELP WITH
+
+I want a standalone Android APK that people can tap to install on their real phones. They should be able to open Kahe Turf from their home screen without Expo Go, Android Studio, or an emulator. The build should use the separate pilot copy so the original project files stay untouched. The app's normal images and other assets can go in the APK. An OBB is unnecessary unless a separate asset delivery mechanism is introduced.
+
+I want my Windows laptop to host the booking API and shared database. Start with a private Wi-Fi test for several users, with room for more than five people. All phones should see the same bookings and slot availability. The laptop must stay online while serving the app. Please help produce and verify the actual installable APK and working shared backend. Use demo accounts and test data for the pilot.
+
+3. STUDENT AND GUEST FEATURES
+
+- Launch and onboarding. A branded campus-photo opener, Get Started, first-visit onboarding, and redirects for students, staff, and accounts awaiting verification.
+- Sign-in. College email and password, validation and error messages, password visibility, forgot-password screen, and links to registration and guest browsing.
+- Registration. Four stages covering personal details, academic details, password, and review. It collects a name, email, roll number, department, programme, admission year, and related academic information. It suggests year and semester from the academic calendar and flags unrecognized roll numbers for staff review.
+- Email verification. A screen for checking or resending verification. The current local mode simulates email verification. Real delivery and password reset require a configured authentication provider.
+- Guest browsing. Read-only access to turfs, photos, sports, amenities, dates, and availability. Booking, personal history, notifications, and staff tools require the appropriate signed-in role.
+- Home and turf details. Browse the three turf listings, view galleries and amenities, see opening days and available sports, and open the booking flow.
+- Slot search. Pick a turf, sport, date, and fixed time slot. Availability reflects closed days, disabled turfs, booking cutoffs, maintenance blocks, and bookings visible to the active data source.
+- Booking review and confirmation. Review the turf, date and times, agree to the turf rules and cancellation policy, submit, and receive a booking ID and confirmation.
+- My Bookings. View bookings, open their details and status timeline, and cancel your own confirmed booking.
+- In-app notifications. View booking updates and mark notifications as read. Push delivery and the one-hour reminder are planned backend features.
+- Profile. View and edit supported profile details, see academic and verification information, open Help, Privacy, Terms and About, and sign out.
+- Shared UI. Loading, empty and retry states are in use. Full device and error-path coverage remains to be tested.
+
+4. ADMIN AND SPORTS OFFICE FEATURES
+
+- Staff dashboard with daily counts, upcoming bookings, and quick actions.
+- Booking list with filters for date, status, turf and sport, and a booking detail view.
+- Move or edit a booking's turf, sport, date or slot, or cancel it with a reason. Booking checks still apply to a move, and the app records an audit entry and student notification.
+- Turf management. List and edit existing turfs, and enable or disable them. Turf creation and deletion are in the data contract. Their dedicated staff screens are not present. Opening-day edits need device verification.
+- Availability management. Manage fixed slot templates per turf and weekday. Add, edit, disable or delete templates and block individual slots with reasons for maintenance, events, rain, or other closures. The screen shows existing whole-day blocks and can remove them. Full date-range closure controls are planned.
+- Student management. Search and filter students, inspect booking history, block or unblock with a reason and optional end date, verify or flag roll numbers, and correct academic standing.
+- Settings. Manage implemented booking settings such as daily limit and booking window. Admin-editable settings are stored as data.
+- Recent audit activity. Mutations record who acted, what changed, when, and the reason and old/new values where applicable. Full searchable audit detail remains to be built.
+- Staff booking creation exists in the service contract but lacks a dedicated UI. Read the source for feature status because older reports describe earlier versions.
+
+5. BOOKING AND ACCESS RULES
+
+- Roles are student and admin. Guest access is read-only. The backend must authorize every privileged action and validate college sign-in. The current allowed domain defaults to kahedu.edu.in and requires college confirmation for real use.
+- Use Asia/Kolkata for all booking dates and times. The backend must decide the current date and time.
+- Default one active confirmed booking per student per day and one active confirmed booking per turf, date and slot. Students may rebook after a cancellation if eligible and a slot is open.
+- Default booking window is today through seven days ahead. Default cutoff is 15 minutes before a slot starts. Reject past slots, closed days, disabled turfs, blocked slots, and ineligible students.
+- Default slots in IST are 15:30–16:30, 16:45–17:45, 18:00–19:00, 19:15–20:15, 20:30–21:30, and 21:45–22:45. Templates, schedules and limits are admin settings.
+- Each booking keeps its own start/end snapshot so editing a template never rewrites an existing reservation.
+- Students can cancel their own confirmed reservations at any time. Staff moves, cancellations and blocks require reasons and audit records. Treat closures that affect existing bookings according to POLICIES.md, including affected-user confirmation and notification.
+- Protect slot and daily uniqueness with database constraints and transactions. If two people submit for the same slot simultaneously, exactly one should succeed. Retried requests should not create duplicate bookings.
+- Real deployment also needs email verification, authentication persistence, rate limiting, account deletion and retention workflows, and device QA. The college needs to confirm policy defaults and admin assignments.
+
+6. TECHNICAL STACK AND FILE MAP
+
+- Expo SDK 58, React Native 0.88, TypeScript, Expo Router, and AsyncStorage. Android package identifier com.karpagam.turf. iOS is supported by the codebase but unverified on a device.
+- app/app/(auth), app/app/(tabs), app/app/(admin), and app/app/booking contain the main routes.
+- app/src/services/api.ts is the data interface and single import boundary used by screens. Keep this interface when adding shared HTTP data access.
+- app/src/services/mockApi.ts and storage.ts implement current local persistence. The local mutation queue prevents competing writes on one device.
+- app/src/rules.ts contains booking and eligibility rules. app/src/config.ts contains defaults, ALLOWED_EMAIL_DOMAIN and API_BASE_URL. app/src/auth/session.tsx owns session state.
+- app/src/services/firebase.ts contains optional Firebase auth helpers. Google sign-in and real verification are unconfigured. Lookup local demo credentials in app/src/config.ts or app/README.md. Use those accounts only for testing. The test admin entry is development-only by default, with an explicit test-build override.
+- POLICIES.md is the rules source of truth. Then read README.md and docs/AUDIT_PROGRESS.md. Check AGENTS.md for the work order and architecture rules. Keep original files untouched and work locally in a separate copy. Do not initialize Git, commit or push.
+- Planned shared stack is Java 21, Spring Boot, PostgreSQL, Flyway migrations, JWT-based sessions, and rate limiting. Cross-device booking and server-side authorization do not exist in the current app.
+
+7. CURRENT APK AND BACKEND STATUS
+
+- The first app version runs with Expo/Metro, which serves the development app. Metro does not share booking data.
+- The pilot copy is kahe-pilot/app. Expo generated its android directory. The original app folder was kept intact. Android Studio is not required for a command-line build.
+- Standalone Android tools and Gradle 9.4.1 were downloaded. The local build is blocked on the required Android NDK 27.1.12297006 (r27b) download. Its full Windows archive is about 781 MB and belongs on the build laptop. A direct download timed out after about 341 MB. The retry with ranged downloads had not produced a verified archive at the last check.
+- The React Native toolchain calls for Android compile SDK 37 and build tools 37.0.0. Google's SDK manager lists the platform package as platforms;android-37.0. Check what is actually installed before retrying.
+- Expected build output is kahe-pilot/app/android/app/build/outputs/apk/release/app-release.apk. The intended handoff file is kahe-pilot/Kahe-Turf.apk. Neither was present at the last check. Build it with Gradle assembleRelease once the toolchain is ready. A locally test-signed APK is for sideloading only. Keep signing consistent for subsequent updates.
+- File size is unmeasured because there is no APK. The NDK is excluded from the APK. The source assets folder is about 67 MB, including about 50 MB of large photographs whose filenames were not found in the app code. The four referenced Turf 1 gallery images total about 12 MB. The generated Android configuration targets four processor architectures.
+- Docker Desktop's engine was unavailable and the Windows Docker service could not be started from the session. No local booking server or shared database is active. Java 21 is available.
+- EXPO_PUBLIC_API_BASE_URL is the single configuration value intended to point the eventual HTTP client at the laptop. Changing it alone has no effect while MockApi is active. Use the laptop's current Wi-Fi address or a stable LAN hostname for phone testing. A phone's localhost points to the phone itself.
+
+8. HOW TO CHECK THE RESULT
+
+- From a working app copy, run npm run typecheck and npm test. The latest run during APK work passed type checking and 77 tests. Lint reported 171 errors and 26 warnings in existing code. No successful native APK install or real-device feature pass was verified.
+- Install the generated APK on a physical Android phone. Verify the launcher opens, onboarding, student and staff sign-in, guest browsing, photos, booking, cancellation, and notifications.
+- With two phones using separate demo student accounts, connect both to the laptop API. Confirm they see the same availability. Have both request the same slot at once, confirm only one succeeds, then cancel and confirm the slot becomes available again when eligible.
+- Check that a regular student cannot call staff actions. Restart the server and verify bookings persist. Test what happens when Wi-Fi drops during booking and on retry.
+
+Suggested first prompt to ChatGPT
+
+“Use this handoff as project context. Help me finish the Android command-line build and connect Kahe Turf to a shared backend on my Windows laptop for a private Wi-Fi pilot. Preserve the original project and work from the pilot copy. Start by checking the installed SDK and why the NDK download is stalled, then help me produce and verify the APK and implement the shared booking API behind the existing interface. Distinguish what you have verified from what is still planned.”
